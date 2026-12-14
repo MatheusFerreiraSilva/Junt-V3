@@ -595,32 +595,110 @@ export interface InstallmentAnticipationResult {
   newRemainingInstallments: number;
 }
 
+export interface ShiftTaxBreakdown {
+  grossAmountCents: Cents;
+  taxReservedCents: Cents;
+  deductionsOrGlosasCents: Cents;
+  netAmountCents: Cents;
+  netHourlyRateCents: Cents;
+}
+
+export interface MonthlyShiftsSummary {
+  monthKey: MonthKey;
+  scope: ViewScope;
+  totalShiftsCount: number;
+  producedGrossCents: Cents;
+  producedNetExpectedCents: Cents;
+  paidReconciledCount: number;
+  receivedNetCents: Cents;
+  taxVaultLockedCents: Cents;
+  pendingReceivableCount: number;
+  pendingNetCents: Cents;
+  scheduledCount: number;
+  scheduledGrossCents: Cents;
+  scheduledNetExpectedCents: Cents;
+  totalHoursWorked: number;
+  averageNetHourlyCents: Cents;
+}
+
+export interface MedicalCareerBreakEvenResult {
+  monthKey: MonthKey;
+  scope: ViewScope;
+  totalMonthlyCareerCostCents: Cents;
+  breakdownByCategory: Record<CareerCostCategory, Cents>;
+  averageNetPerShiftCents: Cents;
+  minimumShiftsPerMonth: number;
+  completedOrPaidShiftsCount: number;
+  careerOverheadPerHourCents: Cents;
+  isBreakEvenReached: boolean;
+}
+
+export interface DreamGoalProjection {
+  id: string;
+  title: string;
+  targetAmountCents: Cents;
+  allocatedAmountCents: Cents;
+  remainingCents: Cents;
+  targetDate: ISODate;
+  monthsRemaining: number;
+  requiredMonthlyContributionCents: Cents;
+  progressPercent: number;
+  icon?: string;
+}
+
 export interface ShieldStatusResult {
   shieldBalanceCents: Cents;
   targetShieldCents: Cents;
+  shieldTargetCents: Cents;
   essentialMonthlyBaseCents: Cents;
   targetMonths: number;
   shieldedMonths: number;
   coveragePercent: number;
+  shieldProgressPercent: number;
+  dreamsBalanceCents: Cents;
+  freedomBalanceCents: Cents;
+  totalWealthCents: Cents;
+  totalInvestedPrincipalCents: Cents;
+  totalMarketYieldCents: Cents;
   phase: 1 | 2 | 3;
   phaseLabel: string;
   shouldPrioritizeShield: boolean;
+  isShieldFloorBreached: boolean;
   mascotMood: MascotMood;
+  dreamProjections: DreamGoalProjection[];
+}
+
+export interface WindfallAllocationResult {
+  windfallAmountCents: Cents;
+  weightsUsed: [number, number, number];
+  shieldAllocationCents: Cents;
+  dreamsAllocationCents: Cents;
+  coupleFreeAllocationCents: Cents;
+  prioritizedShield: boolean;
 }
 
 export interface PartnerEqualizationResult {
   enabled: boolean;
   monthKey: MonthKey;
   totalSharedExpenseCents: Cents;
+  totalSharedCents: Cents;
   partnerAPaidCents: Cents;
   partnerBPaidCents: Cents;
+  paidByPartnerACents: Cents;
+  paidByPartnerBCents: Cents;
   partnerADueCents: Cents;
   partnerBDueCents: Cents;
+  dueQuotaPartnerACents: Cents;
+  dueQuotaPartnerBCents: Cents;
   partnerAWeight: number;
   balanceDeltaACents: Cents;
+  settlementBalancePartnerACents: Cents;
   debtorRole: 'partnerA' | 'partnerB' | 'settled';
   creditorRole: 'partnerA' | 'partnerB' | 'settled';
+  debtorUid: string | null;
+  creditorUid: string | null;
   settlementAmountCents: Cents;
+  transferAmountCents: Cents;
 }
 
 export interface DailyCashflowPoint {
@@ -630,19 +708,46 @@ export interface DailyCashflowPoint {
   inflowsCents: Cents;
   outflowsCents: Cents;
   projectedBalanceCents: Cents;
+  projectedEndBalanceCents: Cents;
   isCashValley: boolean;
   eventLabels: string[];
+}
+
+export interface MonthlyCalendarCashflowResult {
+  monthKey: MonthKey;
+  scope: ViewScope;
+  openingBalanceCents: Cents;
+  days: DailyCashflowPoint[];
+  hasCashValley: boolean;
+  firstValleyDate: ISODate | null;
+  lowestProjectedBalanceCents: Cents;
+  closingProjectedBalanceCents: Cents;
 }
 
 export interface ForecastMonthPoint {
   monthKey: MonthKey;
   projectedInflowsCents: Cents;
+  projectedIncomeCents: Cents;
   fixedOutflowsCents: Cents;
   committedInstallmentsCents: Cents;
+  projectedFixedAndInstallmentsCents: Cents;
   variableOutflowsCents: Cents;
+  projectedVariableExpensesCents: Cents;
   netMonthlyDeltaCents: Cents;
+  projectedNetSavingsCents: Cents;
   projectedCashEndCents: Cents;
+  cumulativeWealthCents: Cents;
   isCashValley: boolean;
+}
+
+export interface MacroCashflowForecastResult {
+  startMonth: MonthKey;
+  horizonMonths: 3 | 6 | 12 | 24;
+  scope: ViewScope;
+  openingCashCents: Cents;
+  points: ForecastMonthPoint[];
+  valleyMonthsCount: number;
+  minProjectedCashCents: Cents;
 }
 
 export interface NotificationItem {
