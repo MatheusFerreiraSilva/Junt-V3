@@ -375,6 +375,8 @@ export interface SafeToSpendMemoryStep {
   label: string;
   amountCents: Cents;
   operator: '+' | '-' | '=';
+  sign: '+' | '-' | '=';
+  group: 'income' | 'protected' | 'consumption' | 'result';
   hint?: string;
 }
 
@@ -382,14 +384,18 @@ export interface SafeToSpendResult {
   monthKey: MonthKey;
   scope: ViewScope;
   availableReceiptsCents: Cents;
+  availableIncomeCents: Cents;
   protectedCommitmentsCents: Cents;
   currentConsumptionCents: Cents;
+  currentInvoiceTotalCents: Cents;
   safeToSpendCents: Cents;
+  rawNetBalanceCents: Cents;
   deficitCents: Cents;
   dailySafeQuotaCents: Cents;
   daysRemainingInMonth: number;
   billReserveVaultCents: Cents;
   taxReserveVaultCents: Cents;
+  pendingShiftsReceivableCents: Cents;
   mascotMood: MascotMood;
   calculationMemory: SafeToSpendMemoryStep[];
 }
