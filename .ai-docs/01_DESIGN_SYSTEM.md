@@ -1,0 +1,135 @@
+# 01_DESIGN_SYSTEM — Identidade Visual "Tactile Pop-Bento"
+
+---
+
+## 1. Filosofia Estética
+
+O **Juntô** adota a linguagem visual **Tactile Pop-Bento**: a combinação de **precisão financeira de alta legibilidade** (alinhamento tabular estrito, hierarquia numérica clara, contraste WCAG AA) com **formas geométricas táteis e lúdicas** (`rounded-2xl` e `rounded-3xl`, superfícies com separação física limpa, pastas empilhadas e mascotes vetoriais que comunicam saúde financeira sem gerar ansiedade ou culpa).
+
+### Princípios Visuais Inegociáveis
+- **Zero Poluição de Telemetria:** Nenhum badge de status técnico ("Synced", "LocalDB", logs) aparece na interface principal.
+- **Zero Pill-Sprawl:** Pílulas (`rounded-full`) são reservadas estritamente para a `FloatingPillDock`, botões de ação primária compactos, segmentos de gauge e dias do `WeeklyPulseStrip`. Cards de conteúdo usam `rounded-2xl` (`16px`) ou `rounded-3xl` (`24px`).
+- **Densidade Respirável:** Máximo de 3 blocos visuais na primeira dobra do Cockpit (`HomeScreen`), com espaçamento consistente (`gap-4` / `gap-5` em mobile, `gap-6` em desktop).
+
+---
+
+## 2. Temas e Tokens CSS Custom Properties
+
+O aplicativo suporta alternância instantânea entre **Obsidian Studio (Dark Mode)** e **Warm Paper (Light Mode)** via atributo `data-theme="obsidian" | "warm-paper"` no `<html>` (ou classe equivalente sincronizada com `localStorage`).
+
+### Dark Mode — `"Obsidian Studio"`
+| Token CSS | Valor | Uso |
+| :--- | :--- | :--- |
+| `--bg-canvas` | `#0E0F12` | Fundo principal da tela + brilho radial ambiente sutil (`radial-gradient(circle at 15% 10%, rgba(210, 248, 101, 0.05), transparent 40%), radial-gradient(circle at 85% 20%, rgba(75, 107, 251, 0.07), transparent 45%)`) |
+| `--bg-surface` | `#18191E` | Cards Bento primários, painéis e gavetas |
+| `--bg-surface-elevated` | `#22242B` | Subcards, inputs, linhas selecionadas e hover de superfície |
+| `--border-subtle` | `rgba(255, 255, 255, 0.08)` | Bordas finas de 1px para definição tátil no escuro |
+| `--text-primary` | `#F8FAFC` | Títulos, valores monetários principais e rótulos ativos |
+| `--text-secondary` | `#94A3B8` | Subtítulos, metadados, datas e textos auxiliares |
+
+### Light Mode — `"Warm Paper"`
+| Token CSS | Valor | Uso |
+| :--- | :--- | :--- |
+| `--bg-canvas` | `#F7F5EE` | Fundo creme editorial quente (reduz fadiga ocular em leitura diurna) |
+| `--bg-surface` | `#FFFFFF` | Cards Bento primários com sombra suave (`0 2px 12px rgba(20, 21, 24, 0.04)`) |
+| `--bg-surface-elevated` | `#EFECE4` | Subcards, fundos de acordeão, inputs e controles secundários |
+| `--border-subtle` | `rgba(20, 21, 24, 0.08)` | Bordas finas de 1px |
+| `--text-primary` | `#141518` | Títulos, valores monetários principais e texto sobre cores Pop |
+| `--text-secondary` | `#52525B` | Subtítulos, descrições e metadados |
+
+---
+
+## 3. Paleta Pop-Semântica Estrita
+
+> **Regra:** É estritamente proibido inventar cores arbitrárias fora destes tokens semânticos. Cada cor possui significado financeiro único no Juntô.
+
+| Token Semântico | Hex Primário | Hex Secundário / Hover | Texto Sobre Fundo | Significado Exclusivo no Domínio |
+| :--- | :--- | :--- | :--- | :--- |
+| **Acid Lime** (`--pop-lime`) | `#D2F865` | `#C8E66B` | `#141518` (sempre escuro) | Item ativo na `FloatingPillDock`, momentum positivo, dias disciplinados no heatmap, destaque de ação principal |
+| **Emerald** (`--pop-emerald`) | `#10B981` | `#059669` | `#FFFFFF` / `#064E3B` | `SafeToSpend` saudável, receitas confirmadas, Pote 1 (Escudo) completo, saldo positivo |
+| **Cobalt Blue** (`--pop-cobalt`) | `#4B6BFB` | `#3B82F6` | `#FFFFFF` | Cofres carimbados (`BillReserveVault`, `TaxReserveVault`), destaque do Calendário, tanque líquido do Escudo |
+| **Marigold Yellow** (`--pop-marigold`) | `#F9C846` | `#FBBF24` | `#141518` | Atenção de ritmo/pacing (`attention`), dia selecionado no calendário, alertas moderados (`warning`) |
+| **Coral / Vermilion** (`--pop-coral`) | `#F15B4C` | `#F43F5E` | `#FFFFFF` | Estouro de categoria, bloqueio de teto de parcelas (`blocked`), vale de caixa projetado (`< 0`), glosas |
+| **Bubblegum Pink** (`--pop-pink`) | `#F472B6` | `#F9A8D4` | `#141518` | Botão central `+` (Omni-Input), banner de Insights de IA, identidade visual do Hub do Casal |
+| **Violet** (`--pop-violet`) | `#8B5CF6` | `#A78BFA` | `#FFFFFF` | Protocolo X (Potes 2 e 3), Sonhos/Objetivos, badges de plantão médico |
+
+### Regra de Contraste WCAG AA
+- Sobre **Acid Lime (`#D2F865`)**, **Marigold (`#F9C846`)** e **Bubblegum Pink (`#F472B6`)**, usar obrigatoriamente texto escuro `#141518` (contraste `>= 7:1`). Nunca usar texto branco sobre Acid Lime ou Marigold.
+- Em **Warm Paper**, badges de texto em Emerald ou Coral devem usar fundo tintado suave (`rgba(..., 0.12)`) com texto escurecido (`#047857` / `#BE123C`) para manter leitura nítida.
+
+---
+
+## 4. Tipografia e Alinhamento Numérico
+
+- **Display Editorial:** `'Fraunces', Georgia, serif` — pesos `600` (SemiBold) e `700` (Bold).
+  - Uso: Saudações do Cockpit (`"Bom dia, Marina e Lucas"`), títulos de tela (`H1`), e frases empáticas dos mascotes.
+- **Interface & Dados:** `'Plus Jakarta Sans', system-ui, sans-serif` — pesos `400`, `500`, `600`, `700`.
+  - Uso: Corpo de texto, labels de formulário, tabelas, extratos, chips e valores monetários.
+- **Regra Inviolável `.tabular-nums`:**
+  ```css
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+  ```
+  Todo valor monetário (`R$ 1.234,56`), percentual (`24,5%`), contagem regressiva (`D+14`) ou número de parcela (`03/12`) **DEVE** receber a classe `tabular-nums`.
+
+---
+
+## 5. Anatomia dos 6 Componentes Assinatura
+
+1. **`<JuntôMascot />`**
+   - Personagens geométricos em **SVG puro** (sem dependências externas nem rasterização), com olhos expressivos e micro-animação CSS sutil (`motion` ou keyframes suaves respeitando `prefers-reduced-motion`).
+   - **5 Estados Semânticos Mapeados:**
+     - `sun_cheerful` (Sol Amarelo `#F9C846` sorridente com raios arredondados): `SafeToSpend` folgado e metas em dia.
+     - `flower_wink` (Flor Rosa `#F472B6` piscando um olho): Economia realizada, desconto à vista vantajoso no VPL ou meta batida.
+     - `cloud_calm` (Nuvem Azul/Lilás `#4B6BFB` / `#A78BFA` serena): Fluxo estável, reservas protegidas e sem vales de caixa.
+     - `mountain_sweating` (Montanha Verde `#10B981` com faixa esportiva e gotas de suor): Ritmo de alimentação/variáveis acelerado (`pacingRatio > 1.05` e `<= 1.25`).
+     - `coral_alert` (Bloco Coral `#F15B4C` preocupado/alerta): Estouro de orçamento, vale de caixa (`< 0`) ou bloqueio pelo teto de parcelas.
+
+2. **`<SegmentedArcGauge />`**
+   - Anel circular ou semi-circular espesso composto por **pílulas coloridas arredondadas individuais** (ex: 18 a 24 segmentos SVG discretos) com preenchimento progressivo conforme a proporção e **score/valor central grande** em `tabular-nums`.
+   - Usado no `SafeToSpendCard` (composição do orçamento) e no `SmartSpendingScoreCard` (`0–100`).
+
+3. **`<StackedFolderCards />`**
+   - Cards empilhados estilo pasta de arquivo física com **aba superior arredondada** à esquerda, borda contrastante e cores distintas da paleta Pop (Acid Lime, Marigold, Coral ou Cobalt), contendo um **botão pílula escuro** (`#141518` com texto claro) para ação direta de 1 clique.
+   - Usado para: Contas Fixas / Cofre (`BillReserveVault`), Carnês de Parcelas e Placar de Hospitais (`Hospital Scoreboard`).
+
+4. **`<WeeklyPulseStrip />`**
+   - Tira horizontal compacta com **7 pílulas verticais** (`Seg`, `Ter`, `Qua`, `Qui`, `Sex`, `Sáb`, `Dom`).
+   - Cada pílula exibe um **mini-rosto geométrico** indicando: dentro da cota diária segura (`Acid Lime` sorridente), próximo do limite (`Marigold` neutro), acima da cota (`Coral` tenso) ou dia futuro (`surface-elevated`).
+
+5. **`<DisciplineHeatmap />`**
+   - Matriz `7 linhas x N semanas` (estilo contribution grid) marcando dias sem gastos supérfluos / dentro da cota em **Acid Lime** (`#D2F865`) e dias neutros/moderados em **Marigold** (`#F9C846`), permitindo visualizar consistência mensal sem punição.
+
+6. **`<FloatingPillDock />`**
+   - Barra inferior flutuante centralizada em cápsula escura permanente (`#141518`, borda `rgba(255,255,255,0.10)`, backdrop-blur), contendo **4 destinos de navegação** e um **botão circular central `+` elevado** em **Bubblegum Pink (`#F472B6`)** com ícone escuro `#141518`.
+   - O item ativo recebe pílula de destaque em **Acid Lime (`#D2F865`)** com texto/ícone escuro `#141518`.
+
+---
+
+## 6. Glossário Humanizado de Microcopy
+
+> **Regra:** Termos técnicos de arquitetura não vazam para a UI. Sempre use a tradução humanizada abaixo.
+
+| Identificador no Código | Texto Obrigatório na UI | Subtítulos / Rótulos Permitidos |
+| :--- | :--- | :--- |
+| `InvoiceTripartitePanel` | **"Raio-X da Fatura"** | *Herança de meses anteriores* / *Parcelas novas* / *Gastos deste mês* |
+| `InstallmentCapHeroCard` | **"Teto de Parcelas"** | *Comprometimento mensal das parcelas* |
+| `FoodPacingCard` | **"Ritmo de Gastos"** | *Velocidade de consumo no mês* |
+| `MarkToMarketPotModal` | **"Atualizar Rendimento"** | *Informar saldo atualizado do pote* |
+| `PartnerEqualizationCard` & `CoupleAgreement` | **"Combinados do Casal & Acerto"** | *Regras acordadas* / *Acerto do mês* |
+| `BillReserveVault` | **"Cofre de Contas Fixas"** | *Dinheiro já separado para boletos* |
+| `TaxReserveVault` | **"Cofre de Impostos"** | *Reserva automática dos plantões* |
+| `SafeToSpend` | **"Livre para Gastar"** | *Cota diária segura* |
+| `isCashValley` | **"Alerta de Caixa Negativo"** | *Dia projetado no vermelho* |
+
+---
+
+## 7. Estados Obrigatórios de Interface
+
+Toda tela (`screens/*`) e todo card de dados (`components/*`) deve implementar explicitamente 4 estados:
+1. **`Default`:** Estado populado com hierarquia clara e `tabular-nums`.
+2. **`Loading (Skeleton)`:** Placeholders geométricos pulsantes suaves respeitando exatamente a altura do card final (zero layout shift).
+3. **`Empty State`:** Ilustração com `<JuntôMascot />` (`cloud_calm` ou `sun_cheerful`), mensagem amigável explicando o próximo passo e **1 CTA claro** (ex: `"Registrar primeiro lançamento"` ou `"Adicionar conta fixa"`).
+4. **`Error State`:** Card com borda sutil em Coral (`--pop-coral`), mensagem em linguagem simples explicando a causa e botão `"Tentar novamente"`.

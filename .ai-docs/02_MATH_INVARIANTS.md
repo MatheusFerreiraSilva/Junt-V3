@@ -1,0 +1,218 @@
+# 02_MATH_INVARIANTS — Leis Invioláveis & Equações Puras do Domínio
+
+> **Regra Zero:** Todos os valores monetários são inteiros representando **centavos** (`100` = `R$ 1,00`). Qualquer multiplicação ou divisão por taxa real usa `Math.round(...)` ao converter de volta para centavos inteiros. Nunca retorne `NaN`, `Infinity` ou `-0`.
+
+---
+
+## 1. As 10 Leis Invioláveis do Domínio
+
+1. **Lei 1 — Fonte Única:** Toda derivada numérica exibida na UI provém de `src/domain/domainSelectors.ts`. Componentes React apenas recebem e formatam os resultados.
+2. **Lei 2 — Caixa Verificável:** Dinheiro carimbado em `BillReserveVault` (reservas de contas fixas) ou `TaxReserveVault` (impostos segregados de plantões) é **subtraído** da liquidez livre (`SafeToSpend`), mesmo estando fisicamente na conta corrente.
+3. **Lei 3 — Tripartição da Fatura:** Toda fatura de cartão de crédito `YYYY-MM` é decomposta exatamente em três parcelas cuja soma iguala o total da fatura do ciclo:
+   - `legacyInstallmentsCents`: parcelas antigas (`installmentIndex >= 2`, i.e., `2/N .. N/N`).
+   - `newInstallmentsCents`: parcelas novas iniciadas neste ciclo (`installmentIndex === 1`, i.e., `1/N`).
+   - `spotExpensesCents`: compras à vista no crédito (`1/1`).
+4. **Lei 4 — Orçamento Unificado com Proveniência Rastreável:** Remanejamentos entre categorias exigem origem e destino explícitos (`BudgetReinforcement`), preservando sempre a soma total do orçamento mensal (`sum_k(O_{k,efetivo}) === sum_k(O_{k,base})`).
+5. **Lei 5 — Ocorrência Única de Parcelamento:** Compra parcelada existe uma única vez como `InstallmentPurchase`; todas as parcelas mensais são projeções virtuais determinísticas em `occurrenceProjection.ts`.
+6. **Lei 6 — Ciclo de Vida do Plantão Médico:** Estados estritos `scheduled` → `completed_pending` → `paid_reconciled` (ou `cancelled` / `glosa_partial`). Apenas `paid_reconciled` entra no caixa real e dispara segregação automática para o `TaxReserveVault`.
+7. **Lei 7 — Escudo Patrimonial (Pote 1 como Base):** O Pote 1 (`shield`) é a base obrigatória do Protocolo X. Se `MesesBlindados < 3`, aportes nos Potes 2 ou 3 disparam recomendação de proteção prioritária.
+8. **Lei 8 — Integridade dos Combinados e Modo Copiloto:** Acertos entre parceiros calculam a diferença real com base em pesos acordados (`50/50`, `proportional` ou `custom_category`), sem alterar o patrimônio agregado do casal quando um acerto interno é quitado.
+9. **Lei 9 — Soma Zero em Transferências Internas:** Transferências entre contas bancárias (`account_transfer`), pagamentos de fatura (`card_payment` tratado como quitação de passivo já reconhecido ou liquidação sem dupla contagem), aportes entre conta e potes (`pot_deposit` / `pot_withdraw`) e acertos internos entre parceiros (`partner_settlement`) **têm impacto líquido zero** em Receitas Totais, Despesas Totais e Patrimônio Líquido Consolidado.
+10. **Lei 10 — Coerência Temporal:** Competência `YYYY-MM` rege orçamentos, tripartição de faturas, pacing e equalização mensal; Caixa rege saldos acumulados reais das contas bancárias e o `SafeToSpend` presente.
+
+---
+
+## 2. Fórmulas Matemáticas Exatas por Motor
+
+### 2.1. `currency.ts` — Invariantes de Precisão Inteira
+```ts
+sanitizeCents(n: number): number
+  -> se !Number.isFinite(n) || Number.isNaN(n) retorna 0
+  -> r = Math.round(n)
+  -> retorna r === 0 ? 0 : r // elimina -0
+```
+- Soma segura: `addCents(...values)` reduz aplicando `sanitizeCents` em cada operando.
+- Percentual seguro: `applyRateCents(amountCents, rateFloat)` = `sanitizeCents(sanitizeCents(amountCents) * rateFloat)`.
+- Rateio exato sem perda de centavos: ao dividir `totalCents` por peso `wA` (`0..1`), `shareA = sanitizeCents(totalCents * wA)` e `shareB = totalCents - shareA` (garante `shareA + shareB === totalCents` sempre).
+
+---
+
+### 2.2. `safeToSpendEngine.ts` — Liquidez Verificável
+Para o mês corrente `monthKey` (`YYYY-MM`) e escopo `scope`:
+
+1. **Caixa Inicial / Disponível Confirmado:**
+   $$\text{SaldoBancarioTotal} = \sum_{a \in \text{Accounts(scope)}} a.\text{currentBalanceCents}$$
+   $$\text{TaxReserveVault} = \sum_{s \in \text{PaidShifts(scope)}} s.\text{taxReservedCents} - \text{ImpostosJaPagos}$$
+   $$\text{BillReserveVault} = \sum_{b \in \text{FixedBills(monthKey, status='reserved')}} b.\text{amountCents}$$
+   $$\text{ReceitaDisponivel} = \text{SaldoBancarioTotal} - \text{TaxReserveVault} - \text{BillReserveVault}$$
+   *(Nota de modelagem: `ReceitaDisponivel` parte dos saldos bancários atuais já líquidos de despesas já debitadas; caso calcule pelo fluxo do mês a partir de `SaldoInicialVerificavel + ReceitasConfirmadasNoMes - DespesasJaDebitado`, o resultado deve ser matematicamente equivalente! O motor expõe ambos na memória de cálculo para total transparência:)*
+   - `SaldoInicialVerificavel`: saldo acumulado nas contas antes dos lançamentos de caixa do mês + saldo livre corrente.
+   - `ReceitasConfirmadasNoMes`: soma de `Transaction` tipo `income` confirmadas em conta no mês `monthKey` + repasses de plantões `paid_reconciled` no mês.
+   - `ReceitaDisponivel = SaldoInicialVerificavel + ReceitasConfirmadasNoMes`
+
+2. **Compromissos Protegidos (`CompromissosProtegidos`):**
+   - `ContasFixasPendentes`: soma das `FixedBill` do mês com status `pending` ou `reserved` (valores ainda devidos/comprometidos contra o saldo bruto).
+   - `ReservaImpostosPlantoes`: `TaxReserveVault` acumulado ainda não recolhido ao fisco.
+   - `AportesProgramados`: metas de aporte mensal configuradas nos Potes ainda não executadas no mês.
+   $$\text{CompromissosProtegidos} = \text{ContasFixasPendentes} + \text{ReservaImpostosPlantoes} + \text{AportesProgramados}$$
+
+3. **Consumo Corrente (`ConsumoCorrente`):**
+   - `DespesasDebitoPix`: soma das transações pagas no mês via `debit` / `pix` / `cash`.
+   - `FaturaAtual`: total das faturas abertas/fechadas do mês corrente (`spotExpensesCents + newInstallmentsCents + legacyInstallmentsCents`) ainda não quitadas.
+   $$\text{ConsumoCorrente} = \text{DespesasDebitoPix} + \text{FaturaAtual}$$
+
+4. **Liquidez Livre & Cota Diária:**
+   $$\text{SafeToSpend} = \max\Big(0,\; \text{ReceitaDisponivel} - \text{CompromissosProtegidos} - \text{ConsumoCorrente}\Big)$$
+   $$\text{CotaDiariaSegura} = \text{Math.round}\left(\frac{\text{SafeToSpend}}{\max(1,\; \text{DiasRestantesNoMes})}\right)$$
+   - `projectedShortfallCents`: caso `ReceitaDisponivel - CompromissosProtegidos - ConsumoCorrente < 0`, o módulo desse déficit é exposto em `deficitCents` para acionar alertas sem quebrar `SafeToSpend >= 0`.
+   - O retorno inclui obrigatoriamente `calculationMemory: SafeToSpendMemoryStep[]` com cada linha explicativa (`label`, `amountCents`, `operator: '+' | '-' | '='`, `hint`).
+
+---
+
+### 2.3. `rebalanceBudgetEngine.ts` — Orçamento com Proveniência
+Para cada categoria `i` no mês `monthKey`:
+- **Gasto Realizado (`G_i`):** soma de despesas da categoria `i` (débito/pix + crédito à vista + parcela do mês na categoria `i`).
+- **Teto Efetivo (`O_{i,efetivo}`):**
+  $$O_{i,\text{efetivo}} = O_{i,\text{base}} + \sum_{r \in \text{Reinforcements}(to=i)} r.\text{amountCents} - \sum_{r \in \text{Reinforcements}(from=i)} r.\text{amountCents}$$
+- **Déficit de Categoria Estourada:**
+  $$\Delta_i = \max(0,\; G_i - O_{i,\text{efetivo}})$$
+- **Invariante Obrigatória (Conservação Orçamentária):**
+  $$\sum_k O_{k,\text{efetivo}} \equiv \sum_k O_{k,\text{base}}$$
+  *(Validação: nenhum remanejamento pode criar dinheiro do nada ou reduzir o teto de uma categoria doadora abaixo de `0`.)*
+- **Algoritmo de Sugestão Automática:**
+  1. Calcula a folga disponível de cada categoria `j !== i`: `slack_j = Math.max(0, O_{j,efetivo} - G_j)`.
+  2. Ordena doadoras por `slack_j` decrescente.
+  3. Aloca sequencialmente `transfer_j = Math.min(remainingDeficit, slack_j)` até zerar `remainingDeficit` ou exaurir as folgas disponíveis, retornando sugestões prontas de `BudgetReinforcement`.
+
+---
+
+### 2.4. `foodPacingEngine.ts` — Ritmo de Gastos
+Para a categoria de Alimentação (ou grupo de gastos variáveis configurado) no mês `monthKey`:
+- `GastoAlimentacao`: total gasto no mês até `currentDay`.
+- `OrcamentoEfetivoAlimentacao`: `O_{food,efetivo}` (se `<= 0`, usa `1` apenas para evitar divisão por zero e marca `noBudgetConfigured = true`).
+- `percentGasto = GastoAlimentacao / OrcamentoEfetivoAlimentacao`
+- `percentTempo = currentDay / totalDaysInMonth`
+- `pacingRatio = percentGasto / Math.max(0.03, percentTempo)`
+- **Classificação:**
+  - `pacingRatio <= 1.05` → `status: 'healthy'`, `mascot: 'sun_cheerful'`
+  - `1.05 < pacingRatio <= 1.25` → `status: 'attention'`, `mascot: 'mountain_sweating'`
+  - `pacingRatio > 1.25` → `status: 'critical'`, `mascot: 'coral_alert'`
+- **Dia Projetado de Esgotamento:**
+  $$\text{dailyBurnRate} = \frac{\text{GastoAlimentacao}}{\max(1,\; \text{currentDay})}$$
+  $$\text{projectedExhaustionDay} = \text{dailyBurnRate} > 0 ? \text{Math.ceil}\left(\frac{\text{OrcamentoEfetivoAlimentacao}}{\text{dailyBurnRate}}\right) : \text{null}$$
+
+---
+
+### 2.5. `creditDebitEngine.ts` — Tripartite, Teto, VPL & Score
+1. **Tripartição da Fatura (`monthKey`):**
+   - `legacyInstallmentsCents`: $\sum$ parcelas projetadas no ciclo com `installmentNumber >= 2`.
+   - `newInstallmentsCents`: $\sum$ parcelas projetadas no ciclo com `installmentNumber === 1` e `totalInstallments >= 2`.
+   - `spotExpensesCents`: $\sum$ lançamentos de crédito `1/1` no ciclo.
+   - `totalInvoiceCents = legacyInstallmentsCents + newInstallmentsCents + spotExpensesCents`.
+
+2. **Teto de Parcelas (12 meses `m .. m+11`):**
+   - Comprometimento mensal de parcelas (apenas parcelas com `totalInstallments >= 2`):
+     $$P_m = \sum_{k \in \text{ActiveInstallments}(m)} \text{InstallmentAmount}_{k,m}$$
+   - Índice de Comprometimento:
+     $$IC_m = \left(\frac{P_m}{\max(1,\; \text{RendaLiquidaBase})}\right) \times 100$$
+   - Teto padrão configurável: `25%` (`capPercent`, permitido entre `20%` e `30%`).
+
+3. **Comparador À Vista vs. Parcelado via VPL (Valor Presente Líquido):**
+   - Dados: `V_total` (centavos), desconto à vista `d` (ex: `0.08` para 8%), número de parcelas `n >= 2`, taxa líquida mensal livre de risco `r` (padrão CDI líquido `0.0075` = 0,75% a.m.).
+   - Valor à vista:
+     $$V_{\text{vista}} = \text{Math.round}(V_{\text{total}} \times (1 - d))$$
+   - Valor da parcela nominal: $p = V_{\text{total}} / n$
+   - Valor Presente Líquido do parcelamento:
+     $$VPL_{\text{parcelado}} = \text{Math.round}\left(\sum_{t=1}^{n} \frac{p}{(1 + r)^t}\right)$$
+   - Ganho real líquido:
+     - Se `V_vista < VPL_parcelado`: recomendação `cash_with_discount`, ganho real = `VPL_parcelado - V_vista`.
+     - Se `VPL_parcelado <= V_vista`: recomendação `installment_invest_difference`, vantagem financeira = `V_vista - VPL_parcelado`.
+   - **Veredito de Impacto no Teto (Simulação nos próximos 12 meses `m .. m+11`):**
+     - Para cada mês `t` afetado pela nova parcela `p_int = Math.round(V_total / n)`:
+       $$IC'_t = \frac{P_t + p_{\text{int}}}{\max(1,\; \text{RendaLiquidaBase})} \times 100$$
+     - Se $\max_t(IC'_t) > \text{capPercent}$ → `verdict = 'blocked'`
+     - Senão se $\max_t(IC'_t) > \text{capPercent} \times 0.85$ → `verdict = 'warning'`
+     - Senão → `verdict = 'approved'`
+
+4. **Radar de Fragmentação:**
+   - Filtra `InstallmentPurchase` ativas cujo `totalAmountCents < 15000` (`R$ 150,00`) e `totalInstallments >= 2`.
+   - Se `fragmentedCount >= 3`, ativa `hasFragmentationAlert = true` com lista de compras e total mensal travado por micro-parcelas.
+
+5. **Smart Spending Score (`0 a 100`):**
+   - Base `100`, ponderando:
+     - Distância do `IC_m` ao teto (`-40` pts se `IC_m >= capPercent`, proporcional se `> 70%` do teto).
+     - Presença de alerta de fragmentação (`-15` pts se `>= 3` micro-parcelas, `-5` pts por cada extra até `-25`).
+     - Concentração de vencimentos (`-10` pts se >70% das faturas vencem na mesma semana causando vale de caixa).
+     - Bônus de uso consciente à vista / liquidação sem rotativo (`+5` a `+10`, limitado em `[0, 100]`).
+
+---
+
+### 2.6. Motores Médicos (`shiftsEngine.ts`, `taxShiftEngine.ts`, `careerCostEngine.ts`)
+- **Imposto e Valor-Hora por Plantão `s`:**
+  - Regimes e alíquotas padrão (`alpha_regime`):
+    - `pf_carne_leao`: `0.275` (27,5% referencial ajustável)
+    - `pj_simples_iii`: `0.06` (6,0% inicial Fator R >= 28%)
+    - `pj_simples_v`: `0.155` (15,5% inicial)
+    - `pj_lucro_presumido`: `0.1133` (11,33% a 14,53% padrão `0.1133`)
+    - `custom`: usa `customTaxRate` configurado no household.
+  - Cálculo:
+    $$T_s = \text{Math.round}(B_s \times \alpha_{\text{regime}})$$
+    $$L_s = \max(0,\; B_s - T_s - \text{DescontosGlosas}_s)$$
+    $$\text{ValorHoraLiquido}_s = \text{Math.round}\left(\frac{L_s}{\max(1,\; \text{DuracaoHoras}_s)}\right)$$
+- **Hospital Scoreboard (por `hospitalName`):**
+  - `averagePayoutDays` (`D+X`): média de `(paidAt - shiftDate)` em dias para plantões `paid_reconciled`.
+  - `delayRatePercent`: `%` de plantões cuja data de pagamento ultrapassou o prazo contratual (`expectedPayoutDays`, padrão 30 dias) ou está `completed_pending` vencido.
+  - `glosaRatePercent`: `sum(glosaCents) / sum(grossAmountCents) * 100`.
+- **Break-Even da Carreira Médica (`careerCostEngine.ts`):**
+  - `CustosFixosCarreiraMensal`: soma normalizada mensal de CRM, seguro responsabilidade civil, contabilidade PJ, associação/Sindicato, aluguel de consultório, educação continuada.
+  - `MediaLiquidaPorPlantao`: média de `L_s` dos últimos plantões ou valor-referência configurado.
+  - $$\text{PlantoesMinimosMes} = \text{Math.ceil}\left(\frac{\text{CustosFixosCarreiraMensal}}{\max(1,\; \text{MediaLiquidaPorPlantao})}\right)$$
+
+---
+
+### 2.7. `shieldEngine.ts` — Protocolo X (3 Potes)
+- `MetaEscudo = BaseMensalSobrevivencia * MesesAlvo` (`MesesAlvo` padrão `6`, configurável `6..12`).
+- `MesesBlindados = SaldoPote1 / Math.max(1, BaseMensalSobrevivencia)` (arredondado em 1 casa decimal na exibição, ex: `4.2` meses).
+- `shieldCoveragePercent = Math.min(100, Math.round((SaldoPote1 / Math.max(1, MetaEscudo)) * 100))`.
+- **Fases do Protocolo X:**
+  - `phase = 1` (`Blindagem`): enquanto `SaldoPote1 < MetaEscudo`.
+  - `phase = 2` (`Aceleração Equilibrada`): `SaldoPote1 >= MetaEscudo` e `SaldoPote2 < MetaPote2` (ou objetivos ativos).
+  - `phase = 3` (`Independência & Multiplicação`): Escudo completo + metas de curto/médio prazo protegidas, foco no Pote 3.
+- **Gatilho de Proteção:** `shouldPrioritizeShield = MesesBlindados < 3`. Quando ativo, tentativas de aporte no Pote 2 ou Pote 3 exibem banner preventivo recomendando reforçar o Pote 1.
+
+---
+
+### 2.8. `partnerEqualizationEngine.ts` — Acerto do Casal
+Para despesas com `ownership === 'shared'` no mês `monthKey`:
+- `P_A`: soma paga pelo Parceiro A (considerando `purchaseSplits` quando existir rateio misto).
+- `P_B`: soma paga pelo Parceiro B.
+- `D_comp = P_A + P_B`.
+- Peso `w_A` conforme `CoupleAgreement`:
+  - `50_50`: `w_A = 0.5`
+  - `proportional`: `w_A = Renda_A / Math.max(1, Renda_A + Renda_B)`
+  - `custom_category`: média ponderada ou peso específico por categoria (`categoryWeights[category] ?? defaultWeightA`).
+- Cálculo exato (sem perda de centavos):
+  $$\text{CotaDevida}_A = \text{Math.round}(D_{\text{comp}} \times w_A)$$
+  $$\text{CotaDevida}_B = D_{\text{comp}} - \text{CotaDevida}_A$$
+  $$\text{SaldoAcerto}_A = P_A - \text{CotaDevida}_A$$
+- **Interpretação:**
+  - Se `SaldoAcerto_A > 0`: **Parceiro B deve transferir `SaldoAcerto_A` para Parceiro A**.
+  - Se `SaldoAcerto_A < 0`: **Parceiro A deve transferir `Math.abs(SaldoAcerto_A)` para Parceiro B**.
+  - Se `SaldoAcerto_A === 0`: **Casal quitado (`0`)**.
+- Quando `coupleMode === 'individual_solo'`, o motor retorna `enabled: false` e `settlementAmountCents: 0`.
+
+---
+
+### 2.9. `calendarEngine.ts` & `cashflowForecastEngine.ts`
+- **`calendarEngine.ts`:**
+  - Para cada dia `1 .. daysInMonth` de `monthKey`:
+    - `openingBalanceCents`: saldo final do dia anterior (para dia 1, saldo verificável de abertura do mês).
+    - `inflowsCents`: receitas confirmadas/previstas no dia + plantões com previsão de repasse no dia.
+    - `outflowsCents`: contas fixas vencendo no dia + vencimento de faturas de cartão no dia + gastos variáveis do dia.
+    - `projectedBalanceCents = openingBalanceCents + inflowsCents - outflowsCents`.
+    - `isCashValley = projectedBalanceCents < 0`.
+- **`cashflowForecastEngine.ts`:**
+  - Projeta horizontes `3`, `6`, `12` e `24` meses a partir do mês atual:
+    - Entradas: renda base recorrente + média/agenda de plantões líquidos (`completed_pending` + `scheduled`).
+    - Saídas: contas fixas recorrentes + **parcelas reais contratadas** (`occurrenceProjection`) + média móvel de gastos variáveis.
+    - Retorna `monthlyPoints[]` com `projectedCashEndCents`, `committedInstallmentsCents`, `netMonthlyDeltaCents` e `valleyMonthsCount`.
