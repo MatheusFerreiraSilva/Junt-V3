@@ -1,0 +1,503 @@
+/**
+ * Contrato Único de Tipagem do Domínio Financeiro "Juntô".
+ *
+ * REGRA INVIOLÁVEL:
+ * Todo valor monetário neste domínio é representado como inteiro em centavos (`Cents`).
+ * Ex.: R$ 1.234,56 -> 123456.
+ */
+
+/**
+ * Valor monetário inteiro em centavos de BRL.
+ * Ex.: `123456` representa `R$ 1.234,56`.
+ */
+export type Cents = number;
+
+/** Data no formato ISO estrito `YYYY-MM-DD`. */
+export type ISODate = string;
+
+/** Competência mensal no formato estrito `YYYY-MM`. */
+export type MonthKey = string;
+
+export type ProfileMode =
+  | 'couple_standard'
+  | 'medical_shift'
+  | 'college_mode'
+  | 'individual_solo';
+
+export type ExperienceTier = 'essential' | 'advanced';
+
+export type ViewScope = 'couple' | 'partnerA' | 'partnerB';
+
+export type MemberRole = 'owner' | 'partner';
+
+export type ThemeMode = 'obsidian_dark' | 'warm_paper_light' | 'system';
+
+export type MascotMood =
+  | 'sun_cheerful'
+  | 'flower_wink'
+  | 'cloud_calm'
+  | 'mountain_sweating'
+  | 'coral_alert';
+
+export type SplitRuleMode = '50_50' | 'proportional' | 'custom_category';
+
+export type TaxRegimeType =
+  | 'pf_carne_leao'
+  | 'pj_simples_iii'
+  | 'pj_simples_v'
+  | 'pj_lucro_presumido'
+  | 'custom';
+
+export interface Member {
+  uid: string;
+  name: string;
+  monogram: string;
+  color: string;
+  role: MemberRole;
+  /** Peso de renda para rateio proporcional (0 a 1). */
+  incomeWeight: number;
+  isCopilotPassive?: boolean;
+  monthlyIncomeCents?: Cents;
+  isMedicalProfessional?: boolean;
+}
+
+export interface HouseholdSettings {
+  cycleClosingDay: number;
+  /** Teto percentual de comprometimento com parcelas (padrão 25). */
+  installmentCapPercent: number;
+  splitRuleMode: SplitRuleMode;
+  /** Peso do Parceiro A (0 a 1) por categoryId quando splitRuleMode === 'custom_category'. */
+  customCategorySplits?: Record<string, number>;
+  taxRegime: TaxRegimeType;
+  /** Alíquota customizada (0 a 1) usada quando taxRegime === 'custom'. */
+  customTaxRate?: number;
+  /** Meta de meses para o Pote 1 Escudo Patrimonial (padrão 6). */
+  shieldTargetMonths: number;
+  essentialMonthlyCostCents: Cents;
+  /** Taxa mensal livre de risco para VPL (padrão 0.0075 = 0,75% a.m.). */
+  riskFreeMonthlyRate: number;
+  unilateralSpendAlertCents: Cents;
+  theme?: ThemeMode;
+  foodBudgetCategoryId?: string;
+}
+
+export interface Household {
+  id: string;
+  name: string;
+  profileMode: ProfileMode;
+  experienceTier: ExperienceTier;
+  inviteCode: string;
+  members: Record<string, Member>;
+  settings: HouseholdSettings;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BankAccount {
+  id: string;
+  name: string;
+  institution: string;
+  ownerUid: string | 'joint';
+  initialBalanceCents: Cents;
+  currentBalanceCents: Cents;
+  isVaultAccount?: boolean;
+  color?: string;
+}
+
+export interface CreditCard {
+  id: string;
+  name: string;
+  lastFourDigits?: string;
+  ownerUid: string | 'joint';
+  limitCents: Cents;
+  /** Dia de fechamento da fatura (1..31). */
+  closingDay: number;
+  /** Dia de vencimento da fatura (1..31). */
+  dueDay: number;
+  color: string;
+}
+
+export type PaymentMethod =
+  | 'pix'
+  | 'debit'
+  | 'credit'
+  | 'cash'
+  | 'transfer'
+  | 'boleto';
+
+export type TransactionType =
+  | 'income'
+  | 'expense'
+  | 'internal_transfer'
+  | 'invoice_payment'
+  | 'vault_reserve'
+  | 'pot_movement';
+
+export type TriageStatus = 'verified' | 'pending_triage' | 'possible_duplicate';
+
+export interface PurchaseSplit {
+  id: string;
+  categoryId: string;
+  amountCents: Cents;
+  paidForScope: ViewScope;
+  customPartnerAWeight?: number;
+  note?: string;
+}
+
+export interface Transaction {
+  id: string;
+  householdId: string;
+  type: TransactionType;
+  description: string;
+  /** Sempre >= 0; a direção financeira é definida por `type`. */
+  amountCents: Cents;
+  date: ISODate;
+  monthKey: MonthKey;
+  categoryId: string;
+  paymentMethod: PaymentMethod;
+  accountId?: string;
+  /** Obrigatório quando type === 'internal_transfer'. */
+  targetAccountId?: string;
+  creditCardId?: string;
+  paidByUid: string;
+  scope: ViewScope;
+  /** Invariante: se presente, soma de `splits.amountCents` === `amountCents`. */
+  splits?: PurchaseSplit[];
+  installmentPurchaseId?: string;
+  installmentNumber?: number;
+  isProgrammed?: boolean;
+  isSettled: boolean;
+  triageStatus: TriageStatus;
+  duplicateOfId?: string;
+  importedFrom?: 'manual' | 'nlp' | 'csv' | 'ofx';
+  notes?: string;
+  createdAt: string;
+}
+
+export interface InstallmentPurchase {
+  id: string;
+  householdId: string;
+  description: string;
+  totalAmountCents: Cents;
+  installmentCount: number;
+  installmentAmountCents: Cents;
+  firstInstallmentMonth: MonthKey;
+  purchaseDate: ISODate;
+  creditCardId: string;
+  categoryId: string;
+  paidByUid: string;
+  scope: ViewScope;
+  /** Parcelas já antecipadas/quitadas antes do vencimento natural. */
+  anticipatedCount: number;
+  anticipationDiscountCents: Cents;
+  isActive: boolean;
+  createdAt?: string;
+}
+
+export interface VirtualInstallmentOccurrence {
+  installmentPurchaseId: string;
+  description: string;
+  creditCardId: string;
+  categoryId: string;
+  monthKey: MonthKey;
+  installmentNumber: number;
+  installmentCount: number;
+  amountCents: Cents;
+  layer: 'old_installment' | 'new_installment';
+  paidByUid: string;
+  scope: ViewScope;
+}
+
+export type FixedBillStatus = 'pending' | 'reserved' | 'paid';
+
+export interface FixedBill {
+  id: string;
+  householdId: string;
+  title: string;
+  amountCents: Cents;
+  dueDay: number;
+  categoryId: string;
+  accountId?: string;
+  statusByMonth: Record<MonthKey, FixedBillStatus>;
+  scope: ViewScope;
+  isRecurring: boolean;
+}
+
+export interface CategoryDefinition {
+  id: string;
+  name: string;
+  icon: string;
+  colorToken: string;
+  isFoodOrVariableHighFreq?: boolean;
+  isCollegeCategory?: boolean;
+}
+
+export interface BudgetReinforcement {
+  id: string;
+  monthKey: MonthKey;
+  fromCategoryId: string | 'free_reserve';
+  toCategoryId: string;
+  amountCents: Cents;
+  reason?: string;
+  createdAt: string;
+}
+
+export interface CategoryBudget {
+  id: string;
+  monthKey: MonthKey;
+  categoryId: string;
+  baseLimitCents: Cents;
+}
+
+export type ShiftType =
+  | 'day_12h'
+  | 'night_12h'
+  | 'full_24h'
+  | 'outpatient_procedure';
+
+export type ShiftLifecycleStatus =
+  | 'scheduled'
+  | 'completed_pending'
+  | 'paid_reconciled';
+
+export interface MedicalShift {
+  id: string;
+  householdId: string;
+  hospitalName: string;
+  date: ISODate;
+  monthKey: MonthKey;
+  shiftType: ShiftType;
+  durationHours: number;
+  grossAmountCents: Cents;
+  expectedPaymentDate: ISODate;
+  actualPaymentDate?: ISODate;
+  status: ShiftLifecycleStatus;
+  doctorUid: string;
+  taxRateSnapshot: number;
+  taxReservedCents: Cents;
+  deductionsOrGlosasCents: Cents;
+  netReceivedCents?: Cents;
+  targetAccountId?: string;
+  notes?: string;
+}
+
+export interface HospitalStats {
+  hospitalName: string;
+  totalShifts: number;
+  /** Prazo médio real de repasse em dias (D+X). */
+  averagePayoutDays: number;
+  delayRatePercent: number;
+  glosaRatePercent: number;
+  averageNetHourlyCents: Cents;
+  pendingAmountCents: Cents;
+}
+
+export type CareerCostCategory =
+  | 'crm_rqe'
+  | 'insurance'
+  | 'accounting'
+  | 'postgrad'
+  | 'equipment_transport';
+
+export interface CareerCost {
+  id: string;
+  householdId: string;
+  title: string;
+  category: CareerCostCategory;
+  monthlyEquivalentCents: Cents;
+  doctorUid: string;
+  isActive: boolean;
+}
+
+export type PotPillar = 'shield_p1' | 'dreams_p2' | 'freedom_p3';
+
+export interface DreamGoal {
+  id: string;
+  title: string;
+  targetAmountCents: Cents;
+  allocatedAmountCents: Cents;
+  targetDate: ISODate;
+  icon?: string;
+}
+
+export interface Pot {
+  id: string;
+  pillar: PotPillar;
+  name: string;
+  balanceCents: Cents;
+  investedPrincipalCents: Cents;
+  dreams?: DreamGoal[];
+  monthlyContributionGoalCents?: Cents;
+  targetCents?: Cents;
+}
+
+export type PotMovementType =
+  | 'contribution'
+  | 'redemption'
+  | 'internal_pot_transfer'
+  | 'mark_to_market'
+  | 'windfall_split';
+
+export interface PotMovement {
+  id: string;
+  potId: string;
+  targetPotId?: string;
+  type: PotMovementType;
+  /** Pode ser negativo em `mark_to_market`. */
+  amountCents: Cents;
+  date: ISODate;
+  monthKey: MonthKey;
+  justification?: string;
+  linkedAccountId?: string;
+}
+
+export interface CoupleAgreementHistoryEntry {
+  previousValue: string;
+  newValue: string;
+  changedAt: string;
+  changedByUid: string;
+}
+
+export interface CoupleAgreement {
+  id: string;
+  householdId: string;
+  title: string;
+  description: string;
+  ruleType: 'installment_cap' | 'unilateral_spend' | 'split_rule' | 'custom';
+  valueLabel: string;
+  updatedAt: string;
+  updatedByUid: string;
+  history: CoupleAgreementHistoryEntry[];
+}
+
+export interface SafeToSpendMemoryStep {
+  id: string;
+  label: string;
+  amountCents: Cents;
+  operator: '+' | '-' | '=';
+  hint?: string;
+}
+
+export interface SafeToSpendResult {
+  monthKey: MonthKey;
+  scope: ViewScope;
+  availableReceiptsCents: Cents;
+  protectedCommitmentsCents: Cents;
+  currentConsumptionCents: Cents;
+  safeToSpendCents: Cents;
+  deficitCents: Cents;
+  dailySafeQuotaCents: Cents;
+  daysRemainingInMonth: number;
+  billReserveVaultCents: Cents;
+  taxReserveVaultCents: Cents;
+  mascotMood: MascotMood;
+  calculationMemory: SafeToSpendMemoryStep[];
+}
+
+export interface FoodPacingResult {
+  monthKey: MonthKey;
+  categoryId: string;
+  spentCents: Cents;
+  effectiveBudgetCents: Cents;
+  percentSpent: number;
+  percentTimeElapsed: number;
+  pacingRatio: number;
+  status: 'healthy' | 'attention' | 'critical';
+  mascotMood: MascotMood;
+  dailyBurnRateCents: Cents;
+  projectedExhaustionDay: number | null;
+  noBudgetConfigured: boolean;
+}
+
+export interface InvoiceTripartiteSummary {
+  monthKey: MonthKey;
+  creditCardId: string | 'all';
+  legacyInstallmentsCents: Cents;
+  newInstallmentsCents: Cents;
+  spotExpensesCents: Cents;
+  totalInvoiceCents: Cents;
+  legacyRatioPercent: number;
+  newRatioPercent: number;
+  spotRatioPercent: number;
+}
+
+export interface PurchaseSimulationMonthImpact {
+  monthKey: MonthKey;
+  commitmentBeforePercent: number;
+  commitmentAfterPercent: number;
+}
+
+export interface PurchaseSimulationResult {
+  totalAmountCents: Cents;
+  cashDiscountPercent: number;
+  cashPriceCents: Cents;
+  installmentCount: number;
+  monthlyInstallmentCents: Cents;
+  installmentNpvCents: Cents;
+  netAdvantageCents: Cents;
+  recommendation: 'cash_with_discount' | 'installment_invest_difference';
+  verdict: 'approved' | 'warning' | 'blocked';
+  maxProjectedCommitmentPercent: number;
+  capPercent: number;
+  impactedMonths: PurchaseSimulationMonthImpact[];
+}
+
+export interface ShieldStatusResult {
+  shieldBalanceCents: Cents;
+  targetShieldCents: Cents;
+  essentialMonthlyBaseCents: Cents;
+  targetMonths: number;
+  shieldedMonths: number;
+  coveragePercent: number;
+  phase: 1 | 2 | 3;
+  phaseLabel: string;
+  shouldPrioritizeShield: boolean;
+  mascotMood: MascotMood;
+}
+
+export interface PartnerEqualizationResult {
+  enabled: boolean;
+  monthKey: MonthKey;
+  totalSharedExpenseCents: Cents;
+  partnerAPaidCents: Cents;
+  partnerBPaidCents: Cents;
+  partnerADueCents: Cents;
+  partnerBDueCents: Cents;
+  partnerAWeight: number;
+  balanceDeltaACents: Cents;
+  debtorRole: 'partnerA' | 'partnerB' | 'settled';
+  creditorRole: 'partnerA' | 'partnerB' | 'settled';
+  settlementAmountCents: Cents;
+}
+
+export interface DailyCashflowPoint {
+  date: ISODate;
+  dayOfMonth: number;
+  openingBalanceCents: Cents;
+  inflowsCents: Cents;
+  outflowsCents: Cents;
+  projectedBalanceCents: Cents;
+  isCashValley: boolean;
+  eventLabels: string[];
+}
+
+export interface ForecastMonthPoint {
+  monthKey: MonthKey;
+  projectedInflowsCents: Cents;
+  fixedOutflowsCents: Cents;
+  committedInstallmentsCents: Cents;
+  variableOutflowsCents: Cents;
+  netMonthlyDeltaCents: Cents;
+  projectedCashEndCents: Cents;
+  isCashValley: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  severity: 'info' | 'warning' | 'critical';
+  title: string;
+  message: string;
+  actionRoute?: 'cockpit' | 'flow' | 'credit' | 'medical' | 'wealth' | 'couple';
+  createdAt: string;
+  isRead: boolean;
+}

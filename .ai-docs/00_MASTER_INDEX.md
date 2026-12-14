@@ -172,7 +172,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 
 ### Onda 1 — Fundação, Tipagem & Casca Visual
 - [x] **Etapa 01:** Gênese da Memória `.ai-docs/` (este arquivo e os 5 documentos irmãos)
-- [ ] **Etapa 02:** Tipagem Estrita (`src/types/finance.ts`) & Aritmética em Centavos (`src/utils/currency.ts`)
+- [x] **Etapa 02:** Tipagem Estrita (`src/types/finance.ts`) & Aritmética em Centavos (`src/utils/currency.ts`)
 - [ ] **Etapa 03:** AppShell, Temas Obsidian/Warm Paper & Dock Adaptativa (`FloatingPillDock`)
 
 ### Onda 2 — Núcleo Matemático Puro & Testes Unitários
