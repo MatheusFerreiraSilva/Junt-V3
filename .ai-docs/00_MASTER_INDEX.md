@@ -178,7 +178,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 ### Onda 2 — Núcleo Matemático Puro & Testes Unitários
 - [x] **Etapa 04:** Motores de Livro-Razão (`unifiedLedger`), Parcelas Virtuais (`occurrenceProjection`) & Liquidez (`safeToSpendEngine`)
 - [x] **Etapa 05:** Motores de Orçamento com Proveniência (`rebalanceBudgetEngine`) & Ritmo (`foodPacingEngine`)
-- [ ] **Etapa 06:** Motor de Crédito Tripartite, Teto, VPL & Score (`creditDebitEngine`)
+- [x] **Etapa 06:** Motor de Crédito Tripartite, Teto, VPL & Score (`creditDebitEngine`)
 - [ ] **Etapa 07:** Motores Médicos (`shiftsEngine`, `taxShiftEngine`, `careerCostEngine`), Escudo (`shieldEngine`), Casal (`partnerEqualizationEngine`), Calendário (`calendarEngine`) & Previsão (`cashflowForecastEngine`)
 - [ ] **Etapa 08:** Fachada Única `domainSelectors.ts` & Dataset Realista por Perfil (`seedHouseholdData.ts`)
 

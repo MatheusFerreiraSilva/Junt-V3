@@ -495,34 +495,104 @@ export interface FoodPacingResult {
 export interface InvoiceTripartiteSummary {
   monthKey: MonthKey;
   creditCardId: string | 'all';
+  oldInstallmentsCents: Cents;
   legacyInstallmentsCents: Cents;
   newInstallmentsCents: Cents;
+  spotCreditCents: Cents;
   spotExpensesCents: Cents;
   totalInvoiceCents: Cents;
+  oldPercent: number;
+  newPercent: number;
+  spotPercent: number;
   legacyRatioPercent: number;
   newRatioPercent: number;
   spotRatioPercent: number;
+  totalLimitCents: Cents;
+  committedLimitCents: Cents;
+  availableLimitCents: Cents;
+  closingDay: number | null;
+  dueDay: number | null;
+  bestPurchaseDay: number | null;
+}
+
+export interface InstallmentCapMonthPoint {
+  monthKey: MonthKey;
+  committedInstallmentsCents: Cents;
+  capLimitCents: Cents;
+  commitmentIndexPercent: number;
+  freeMarginCents: Cents;
+  isOverCap: boolean;
+}
+
+export interface InstallmentCapHorizonResult {
+  targetMonth: MonthKey;
+  monthlyNetIncomeBaseCents: Cents;
+  installmentCapPercent: number;
+  capLimitCents: Cents;
+  currentCommitmentCents: Cents;
+  currentCommitmentPercent: number;
+  maxCommitmentPercent: number;
+  dropOffHorizonMonth: MonthKey | null;
+  months: InstallmentCapMonthPoint[];
 }
 
 export interface PurchaseSimulationMonthImpact {
   monthKey: MonthKey;
+  committedBeforeCents: Cents;
+  addedInstallmentCents: Cents;
+  committedAfterCents: Cents;
   commitmentBeforePercent: number;
   commitmentAfterPercent: number;
+  projectedICPercent: number;
 }
 
 export interface PurchaseSimulationResult {
+  description: string;
   totalAmountCents: Cents;
   cashDiscountPercent: number;
   cashPriceCents: Cents;
   installmentCount: number;
   monthlyInstallmentCents: Cents;
   installmentNpvCents: Cents;
+  npvInstallmentsCents: Cents;
   netAdvantageCents: Cents;
+  realGainCents: Cents;
   recommendation: 'cash_with_discount' | 'installment_invest_difference';
+  financiallyBetterOption: 'cash' | 'installments' | 'neutral';
   verdict: 'approved' | 'warning' | 'blocked';
+  bottleneckMonth: MonthKey | null;
+  mascotMood: MascotMood;
+  humanHeadline: string;
+  humanExplanation: string;
   maxProjectedCommitmentPercent: number;
   capPercent: number;
+  firstInstallmentMonth: MonthKey;
   impactedMonths: PurchaseSimulationMonthImpact[];
+}
+
+export interface CreditHealthScoreResult {
+  score: number;
+  gradeLabel: string;
+  showFragmentationAlert: boolean;
+  fragmentedCount: number;
+  fragmentationMonthlyNoiseCents: Cents;
+  fragmentedPurchases: InstallmentPurchase[];
+  pillars: {
+    capRespectPts: number;
+    spotVsInstallmentPts: number;
+    antiFragmentationPts: number;
+    limitHeadroomPts: number;
+  };
+  tips: string[];
+}
+
+export interface InstallmentAnticipationResult {
+  installmentPurchaseId: string;
+  anticipatedCount: number;
+  grossAnticipatedCents: Cents;
+  discountAmountCents: Cents;
+  netToPayTodayCents: Cents;
+  newRemainingInstallments: number;
 }
 
 export interface ShieldStatusResult {
