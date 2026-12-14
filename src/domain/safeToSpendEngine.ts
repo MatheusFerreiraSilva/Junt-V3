@@ -209,8 +209,8 @@ export function calculateSafeToSpend({
         taxReserveVaultCents,
         shift.taxReservedCents,
       );
-    } else {
-      // Lei #6: scheduled ou completed_pending NUNCA inflam o SafeToSpend presente
+    } else if (shift.status === 'completed_pending') {
+      // Lei #6: completed_pending (e scheduled) NUNCA inflam o SafeToSpend presente
       const expectedNet = Math.max(
         0,
         safeSub(

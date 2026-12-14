@@ -738,7 +738,64 @@ export interface NotificationItem {
   createdAt: string;
   isRead: boolean;
 }
+
+export interface DomainSnapshotInput {
+  household: Household;
+  accounts: BankAccount[];
+  creditCards: CreditCard[];
+  categories: CategoryDefinition[];
+  transactions: Transaction[];
+  installments: InstallmentPurchase[];
+  fixedBills: FixedBill[];
+  budgets: CategoryBudget[];
+  reinforcements: BudgetReinforcement[];
+  medicalShifts: MedicalShift[];
+  careerCosts: CareerCost[];
+  pots: Pot[];
+  potMovements: PotMovement[];
+  agreements: CoupleAgreement[];
+}
+
+export interface SelectorQueryParams {
+  targetMonth: MonthKey;
+  referenceDate: ISODate;
+  viewScope: ViewScope;
+  selectedCreditCardId?: string | 'all';
+  forecastHorizonMonths?: 3 | 6 | 12 | 24;
+}
+
+export interface VisibilityFlags {
+  showCoupleFeatures: boolean;
+  showMedicalModule: boolean;
+  showCollegeBanner: boolean;
+  isAdvancedTier: boolean;
+  showVplSimulator: boolean;
+  showProtocolXDetails: boolean;
+}
+
+export interface FullAppDomainSnapshot {
+  effectiveScope: ViewScope;
+  visibilityFlags: VisibilityFlags;
+  cockpit: CockpitDomainData;
+  flowHub: FlowHubDomainData;
+  credit: CreditScreenDomainData;
+  medical: MedicalCareerDomainData;
+  wealth: WealthProtocolXDomainData;
+  couple: CoupleHubDomainData;
+  notifications: NotificationItem[];
+}
 ```
+
+---
+
+## 4. Fachada Única `src/domain/domainSelectors.ts` & Seeds `src/data/seedHouseholdData.ts`
+
+- **`domainSelectors.ts` (Lei Inviolável #1):**
+  - `resolveEffectiveScopeAndVisibility(household, requestedScope)`: força `effectiveScope = 'partnerA'` em `individual_solo` e deriva `VisibilityFlags` determinísticas (`showCoupleFeatures`, `showMedicalModule`, `showCollegeBanner`, `isAdvancedTier`, `showVplSimulator`, `showProtocolXDetails`).
+  - Seletores exportados: `selectCockpitData`, `selectFlowHubData`, `selectCreditScreenData`, `selectMedicalCareerData`, `selectWealthProtocolXData`, `selectCoupleHubData`, `selectNotifications` e `selectFullAppSnapshot`.
+- **`src/data/seedHouseholdData.ts`:**
+  - `createSeedSnapshot(scenario: 'medical_shift' | 'couple_standard' | 'college_mode' | 'clean_slate', referenceDate?: ISODate): DomainSnapshotInput`.
+  - Garante datasets auditados, sem `NaN`/`Infinity`, com datas relativas à `referenceDate`.
 
 ---
 

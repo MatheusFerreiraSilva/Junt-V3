@@ -759,3 +759,152 @@ export interface NotificationItem {
   createdAt: string;
   isRead: boolean;
 }
+
+export interface DomainSnapshotInput {
+  household: Household;
+  accounts: BankAccount[];
+  creditCards: CreditCard[];
+  categories: CategoryDefinition[];
+  transactions: Transaction[];
+  installments: InstallmentPurchase[];
+  fixedBills: FixedBill[];
+  budgets: CategoryBudget[];
+  reinforcements: BudgetReinforcement[];
+  medicalShifts: MedicalShift[];
+  careerCosts: CareerCost[];
+  pots: Pot[];
+  potMovements: PotMovement[];
+  agreements: CoupleAgreement[];
+}
+
+export interface SelectorQueryParams {
+  targetMonth: MonthKey;
+  referenceDate: ISODate;
+  viewScope: ViewScope;
+  selectedCreditCardId?: string | 'all';
+  forecastHorizonMonths?: 3 | 6 | 12 | 24;
+}
+
+export interface VisibilityFlags {
+  showCoupleFeatures: boolean;
+  showMedicalModule: boolean;
+  showCollegeBanner: boolean;
+  isAdvancedTier: boolean;
+  showVplSimulator: boolean;
+  showProtocolXDetails: boolean;
+}
+
+export interface ResolvedScopeAndVisibility {
+  effectiveScope: ViewScope;
+  visibilityFlags: VisibilityFlags;
+}
+
+export interface FixedBillStatusItem {
+  bill: FixedBill;
+  status: FixedBillStatus;
+  effectiveAmountCents: Cents;
+}
+
+export interface FixedBillsMonthSummary {
+  monthKey: MonthKey;
+  totalCount: number;
+  paidCount: number;
+  reservedCount: number;
+  pendingCount: number;
+  totalAmountCents: Cents;
+  paidAmountCents: Cents;
+  reservedAmountCents: Cents;
+  pendingAmountCents: Cents;
+  items: FixedBillStatusItem[];
+}
+
+export interface CockpitDomainData {
+  effectiveScope: ViewScope;
+  visibilityFlags: VisibilityFlags;
+  safeToSpend: SafeToSpendResult;
+  budgetsReport: CategoryBudgetsReport;
+  foodPacing: FoodPacingResult;
+  fixedBillsSummary: FixedBillsMonthSummary;
+  programmedExpenses: Transaction[];
+}
+
+export interface ActiveInstallmentCarnet {
+  purchase: InstallmentPurchase;
+  currentInstallmentNumber: number | null;
+  remainingInstallments: number;
+  remainingBalanceCents: Cents;
+  nextSliceCents: Cents;
+}
+
+export interface CreditScreenDomainData {
+  effectiveScope: ViewScope;
+  monthlyNetIncomeBaseCents: Cents;
+  tripartiteSummary: InvoiceTripartiteSummary;
+  capHorizon: InstallmentCapHorizonResult;
+  creditScore: CreditHealthScoreResult;
+  activeCarnets: ActiveInstallmentCarnet[];
+}
+
+export interface MedicalCareerDomainData {
+  effectiveScope: ViewScope;
+  shiftsSummary: MonthlyShiftsSummary;
+  emTransitoCents: Cents;
+  taxReserveVaultCents: Cents;
+  hospitalScoreboard: HospitalStats[];
+  careerBreakEven: MedicalCareerBreakEvenResult;
+}
+
+export interface WealthProtocolXDomainData {
+  effectiveScope: ViewScope;
+  shieldStatus: ShieldStatusResult;
+  pots: Pot[];
+  potMovements: PotMovement[];
+  defaultWindfallSuggestion: WindfallAllocationResult;
+}
+
+export interface CoupleHubDomainData {
+  effectiveScope: ViewScope;
+  equalization: PartnerEqualizationResult;
+  agreements: CoupleAgreement[];
+  copilotWhatsAppText: string;
+}
+
+export interface FlowHubDomainData {
+  effectiveScope: ViewScope;
+  ledgerEntriesCount: number;
+  pendingTriageCount: number;
+  possibleDuplicateCount: number;
+  calendarCashflow: MonthlyCalendarCashflowResult;
+  macroForecast: MacroCashflowForecastResult;
+}
+
+export interface FullAppDomainSnapshot {
+  effectiveScope: ViewScope;
+  visibilityFlags: VisibilityFlags;
+  cockpit: CockpitDomainData;
+  flowHub: Omit<FlowHubDomainData, 'ledgerEntriesCount'> & {
+    ledgerEntries: Array<{
+      id: string;
+      date: ISODate;
+      monthKey: MonthKey;
+      description: string;
+      categoryId: string;
+      effectiveAmountCents: Cents;
+      originalAmountCents: Cents;
+      flowDirection: 'inflow' | 'outflow' | 'neutral_transfer';
+      sourceKind: 'transaction' | 'virtual_installment';
+      paymentMethod: PaymentMethod;
+      creditCardId?: string;
+      paidByUid: string;
+      scope: ViewScope;
+      isSettled: boolean;
+      triageStatus: TriageStatus;
+      badgeLabel?: string;
+    }>;
+  };
+  credit: CreditScreenDomainData;
+  medical: MedicalCareerDomainData;
+  wealth: WealthProtocolXDomainData;
+  couple: CoupleHubDomainData;
+  notifications: NotificationItem[];
+}
