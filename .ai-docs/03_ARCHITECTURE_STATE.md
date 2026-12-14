@@ -379,18 +379,95 @@ export interface SafeToSpendResult {
   calculationMemory: SafeToSpendMemoryStep[];
 }
 
+export interface BudgetProvenanceEntry {
+  id: string;
+  direction: 'in' | 'out';
+  counterpartyCategoryId: string | 'free_reserve';
+  counterpartyName: string;
+  amountCents: Cents;
+  reason?: string;
+  createdAt: string;
+}
+
+export interface CategoryBudgetStatus {
+  categoryId: string;
+  categoryName: string;
+  icon: string;
+  colorToken: string;
+  isFoodOrVariableHighFreq: boolean;
+  monthKey: MonthKey;
+  scope: ViewScope;
+  baseLimitCents: Cents;
+  receivedReinforcementsCents: Cents;
+  cededReinforcementsCents: Cents;
+  effectiveLimitCents: Cents;
+  spentCents: Cents;
+  remainingCents: Cents;
+  overrunCents: Cents;
+  usagePercent: number;
+  provenanceTrail: BudgetProvenanceEntry[];
+}
+
+export interface BudgetInvariantCheck {
+  totalBaseCents: Cents;
+  totalEffectiveCents: Cents;
+  freeReserveInjectedCents: Cents;
+  isBalanced: boolean;
+}
+
+export interface CategoryBudgetsReport {
+  monthKey: MonthKey;
+  scope: ViewScope;
+  statuses: CategoryBudgetStatus[];
+  invariantCheck: BudgetInvariantCheck;
+  totalSpentCents: Cents;
+  totalRemainingCents: Cents;
+}
+
+export interface RebalanceDonorOption {
+  categoryId: string;
+  categoryName: string;
+  availableSlackCents: Cents;
+  suggestedTransferCents: Cents;
+}
+
+export interface RebalanceSuggestion {
+  deficitCategoryId: string;
+  deficitCategoryName: string;
+  deficitAmountCents: Cents;
+  recommendedDonorCategoryId: string;
+  donorCategoryName: string;
+  suggestedAmountCents: Cents;
+  coversFullDeficit: boolean;
+  alternativeDonors: RebalanceDonorOption[];
+}
+
 export interface FoodPacingResult {
   monthKey: MonthKey;
   categoryId: string;
+  monitoredCategoryIds: string[];
   spentCents: Cents;
+  totalSpentCents: Cents;
   effectiveBudgetCents: Cents;
+  totalEffectiveBudgetCents: Cents;
   percentSpent: number;
   percentTimeElapsed: number;
+  elapsedDays: number;
+  totalDaysInMonth: number;
+  elapsedTimeRatio: number;
+  budgetUsedRatio: number;
   pacingRatio: number;
+  idealSpentByTodayCents: Cents;
+  deltaFromIdealCents: Cents;
   status: 'healthy' | 'attention' | 'critical';
   mascotMood: MascotMood;
+  headline: string;
+  humanMessage: string;
   dailyBurnRateCents: Cents;
+  dailyAverageSpentCents: Cents;
+  projectedEndOfMonthCents: Cents;
   projectedExhaustionDay: number | null;
+  suggestedDailyQuotaCents: Cents;
   noBudgetConfigured: boolean;
 }
 
