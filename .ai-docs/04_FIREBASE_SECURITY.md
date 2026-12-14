@@ -7,20 +7,20 @@
 O **Juntô** opera com arquitetura **Local-First Otimista**:
 1. **Latência `< 16ms` na UI:** Toda ação do usuário escreve imediatamente em memória (`FinanceStateContext`) e persiste de forma síncrona/otimista em `localStorage` via `src/services/localStore.ts` (chave versionada `junto_v1_state`).
 2. **Modo Demonstração / Offline Pleno:** O usuário consegue explorar todos os perfis (`couple_standard`, `medical_shift`, `college_mode`, `individual_solo`), lançar transações, simular compras e visualizar o Cockpit sem precisar criar conta ou fazer login.
-3. **Sincronização Firebase Opcional & Progressiva:** Quando autenticado (Firebase Auth) e com Firebase configurado (`firebase-applet-config.json`):
+3. **Sincronização Firebase Opcional & Progressiva:** Quando autenticado (Firebase Auth) e com Firebase configurado (`firebase-applet-config.json` ou variáveis `VITE_FIREBASE_*`):
    - Alterações disparam enfileiramento em `src/services/entitySync.ts` (debounce + retry exponencial quando offline).
    - `src/services/coupleSnapshot.ts` mantém sincronização em tempo real (`onSnapshot`) entre os membros do mesmo `householdId`, além de gerar/validar `inviteCode` de 6 caracteres para pareamento do casal.
 
 ---
 
-## 2. Hierarquia de Coleções no Cloud Firestore
+## 2. Hierarquia de Coleções no Cloud Firestore (Alinhada a `src/types/finance.ts`)
 
 ```text
 users/{userId}
   ├── name: string
   ├── email: string
   ├── activeHouseholdId: string
-  ├── preferences: { theme: 'obsidian' | 'warm-paper', experienceTier: 'essential' | 'advanced' }
+  ├── preferences: { theme: 'obsidian_dark' | 'warm_paper_light' | 'system', experienceTier: 'essential' | 'advanced' }
   └── fcmTokens: string[]
 
 households/{householdId}
@@ -34,25 +34,27 @@ households/{householdId}
   ├── createdAt: string
   ├── updatedAt: string
   │
-  └── Subcoleções Isoladas por Household:
-      ├── accounts/{accId}             // BankAccount
-      ├── creditCards/{cardId}         // CreditCard
-      ├── transactions/{txId}          // Transaction
-      ├── installments/{instId}        // InstallmentPurchase (OCORRÊNCIA ÚNICA!)
-      ├── fixedBills/{billId}          // FixedBill
-      ├── budgets/{monthKey}           // { monthKey, categories: CategoryBudget[], reinforcements: BudgetReinforcement[] }
-      ├── medicalShifts/{shiftId}      // MedicalShift
-      ├── careerCosts/{costId}         // CareerCost
-      ├── pots/{potId}                 // Pot
-      ├── potMovements/{movId}         // PotMovement
-      └── coupleAgreements/{agrId}     // CoupleAgreement
+  └── Subcoleções Isoladas por Household (1:1 com DomainSnapshotInput):
+      ├── accounts/{accId}             // BankAccount (initialBalanceCents, currentBalanceCents)
+      ├── creditCards/{cardId}         // CreditCard (limitCents, closingDay 1..31, dueDay 1..31)
+      ├── categories/{catId}           // CategoryDefinition
+      ├── transactions/{txId}          // Transaction (type, amountCents, date, monthKey, scope, splits?)
+      ├── installments/{instId}        // InstallmentPurchase (OCORRÊNCIA ÚNICA! installmentCount, firstInstallmentMonth, anticipatedCount)
+      ├── fixedBills/{billId}          // FixedBill (amountCents, dueDay, statusByMonth)
+      ├── budgets/{budgetId}           // CategoryBudget (monthKey, categoryId, baseLimitCents)
+      ├── reinforcements/{reinfId}     // BudgetReinforcement (monthKey, fromCategoryId, toCategoryId, amountCents)
+      ├── medicalShifts/{shiftId}      // MedicalShift (date, monthKey, grossAmountCents, taxReservedCents, deductionsOrGlosasCents)
+      ├── careerCosts/{costId}         // CareerCost (monthlyEquivalentCents, category, isActive)
+      ├── pots/{potId}                 // Pot (pillar, balanceCents, investedPrincipalCents, targetCents?)
+      ├── potMovements/{movId}         // PotMovement (type, amountCents, date, monthKey)
+      └── agreements/{agrId}           // CoupleAgreement (ruleType, valueLabel, history[])
 ```
 
 ---
 
 ## 3. Especificação das Regras de Segurança (`firestore.rules`)
 
-Toda regra no arquivo `firestore.rules` (a ser gerado na Etapa 09 após aprovisionamento Firebase) deve obedecer estritamente aos seguintes invariantes de segurança:
+Toda regra no arquivo `firestore.rules` (a ser gerado e validado na integração Firebase da Onda 3) deve obedecer estritamente aos seguintes invariantes de segurança, espelhando os campos exatos de `src/types/finance.ts`:
 
 1. **Isolamento Estrito por Membro do Household:**
    - Nenhum usuário não autenticado pode ler ou gravar qualquer documento.
@@ -60,20 +62,20 @@ Toda regra no arquivo `firestore.rules` (a ser gerado na Etapa 09 após aprovisi
    - Em `users/{userId}`, leitura e escrita são permitidas apenas quando `request.auth.uid == userId`.
 
 2. **Validação Estrita de Schema em Centavos Inteiros (`is int`):**
-   - Campos monetários (`amountCents`, `totalAmountCents`, `currentBalanceCents`, `grossAmountCents`, `glosaCents`, `taxReservedCents`, `limitCents`, `baseLimitCents`) devem validar:
-     - `val is int`
-     - `val >= 0` (exceto `currentBalanceCents` / `initialMonthBalanceCents` em conta bancária, que podem ser negativos caso haja cheque especial, mas ainda obrigatoriamente `is int`).
+   - Campos monetários (`amountCents`, `totalAmountCents`, `installmentAmountCents`, `grossAmountCents`, `deductionsOrGlosasCents`, `taxReservedCents`, `limitCents`, `baseLimitCents`, `monthlyEquivalentCents`, `balanceCents`, `investedPrincipalCents`) devem validar `val is int`.
+   - `BankAccount.currentBalanceCents` e `BankAccount.initialBalanceCents` permitem inteiros negativos (cheque especial), mas exigem `is int`.
+   - `PotMovement.amountCents` permite inteiro negativo apenas quando `type == 'mark_to_market'` (desvalorização a mercado), e `>= 0` nos demais tipos.
 
 3. **Validação Temporal ISO (`YYYY-MM-DD` e `YYYY-MM`):**
-   - Datas como `date`, `purchaseDate`, `shiftDate` devem casar com regex `^[0-9]{4}-[0-9]{2}-[0-9]{2}$`.
-   - Competências como `competenceMonth`, `monthKey`, `firstCompetenceMonth` devem casar com regex `^[0-9]{4}-[0-9]{2}$`.
+   - Datas como `date`, `purchaseDate` devem casar com regex `^[0-9]{4}-[0-9]{2}-[0-9]{2}$`.
+   - Competências como `monthKey`, `firstInstallmentMonth` devem casar com regex `^[0-9]{4}-[0-9]{2}$`.
 
 4. **Invariante de Soma Zero em Transferências Internas:**
-   - Documentos em `transactions/{txId}` com `kind == 'account_transfer'` devem exigir `targetAccountId is string && targetAccountId != accountId && amountCents > 0`.
-   - Documentos em `transactions/{txId}` com `kind in ['pot_deposit', 'pot_withdraw', 'partner_settlement']` não podem alterar receitas ou despesas globais e exigem validação de valores inteiros positivos.
+   - Documentos em `transactions/{txId}` com `type == 'internal_transfer'` devem exigir `targetAccountId is string && targetAccountId != accountId && amountCents > 0`.
+   - Documentos em `transactions/{txId}` com `type in ['invoice_payment', 'vault_reserve', 'pot_movement']` exigem `amountCents >= 0` e validação inteira.
 
-5. **Proteção de Parcelamentos:**
-   - Documentos em `installments/{instId}` exigem `totalInstallments is int && totalInstallments >= 2 && totalInstallments <= 60` e `totalAmountCents is int && totalAmountCents > 0`.
+5. **Proteção de Parcelamentos (Lei Inviolável #5):**
+   - Documentos em `installments/{instId}` exigem `installmentCount is int && installmentCount >= 2 && installmentCount <= 60`, `totalAmountCents is int && totalAmountCents > 0`, `anticipatedCount is int && anticipatedCount >= 0 && anticipatedCount <= installmentCount`.
 
 ### Modelo Base Planejado para `firestore.rules`
 ```javascript
@@ -110,8 +112,8 @@ service cloud.firestore {
       match /accounts/{accId} {
         allow read: if isHouseholdMember(householdId);
         allow write: if isHouseholdMember(householdId)
-          && request.resource.data.currentBalanceCents is int
-          && request.resource.data.initialMonthBalanceCents is int;
+          && request.resource.data.initialBalanceCents is int
+          && request.resource.data.currentBalanceCents is int;
       }
 
       match /creditCards/{cardId} {
@@ -121,20 +123,36 @@ service cloud.firestore {
           && request.resource.data.limitCents >= 0
           && request.resource.data.closingDay is int
           && request.resource.data.closingDay >= 1
-          && request.resource.data.closingDay <= 28;
+          && request.resource.data.closingDay <= 31
+          && request.resource.data.dueDay is int
+          && request.resource.data.dueDay >= 1
+          && request.resource.data.dueDay <= 31;
+      }
+
+      match /categories/{catId} {
+        allow read, write: if isHouseholdMember(householdId);
       }
 
       match /transactions/{txId} {
         allow read: if isHouseholdMember(householdId);
         allow write: if isHouseholdMember(householdId)
+          && request.resource.data.type in [
+            'income',
+            'expense',
+            'internal_transfer',
+            'invoice_payment',
+            'vault_reserve',
+            'pot_movement'
+          ]
           && request.resource.data.amountCents is int
           && request.resource.data.amountCents >= 0
           && isIsoDate(request.resource.data.date)
-          && isMonthKey(request.resource.data.competenceMonth)
+          && isMonthKey(request.resource.data.monthKey)
           && (
-            request.resource.data.kind != 'account_transfer'
+            request.resource.data.type != 'internal_transfer'
             || (request.resource.data.targetAccountId is string
-                && request.resource.data.targetAccountId != request.resource.data.accountId)
+                && request.resource.data.targetAccountId != request.resource.data.accountId
+                && request.resource.data.amountCents > 0)
           );
       }
 
@@ -143,9 +161,14 @@ service cloud.firestore {
         allow write: if isHouseholdMember(householdId)
           && request.resource.data.totalAmountCents is int
           && request.resource.data.totalAmountCents > 0
-          && request.resource.data.totalInstallments is int
-          && request.resource.data.totalInstallments >= 2
-          && isIsoDate(request.resource.data.purchaseDate);
+          && request.resource.data.installmentCount is int
+          && request.resource.data.installmentCount >= 2
+          && request.resource.data.installmentCount <= 60
+          && request.resource.data.anticipatedCount is int
+          && request.resource.data.anticipatedCount >= 0
+          && request.resource.data.anticipatedCount <= request.resource.data.installmentCount
+          && isIsoDate(request.resource.data.purchaseDate)
+          && isMonthKey(request.resource.data.firstInstallmentMonth);
       }
 
       match /fixedBills/{billId} {
@@ -153,12 +176,26 @@ service cloud.firestore {
         allow write: if isHouseholdMember(householdId)
           && request.resource.data.amountCents is int
           && request.resource.data.amountCents >= 0
-          && isMonthKey(request.resource.data.competenceMonth);
+          && request.resource.data.dueDay is int
+          && request.resource.data.dueDay >= 1
+          && request.resource.data.dueDay <= 31
+          && request.resource.data.statusByMonth is map;
       }
 
-      match /budgets/{monthKey} {
+      match /budgets/{budgetId} {
         allow read: if isHouseholdMember(householdId);
-        allow write: if isHouseholdMember(householdId) && isMonthKey(monthKey);
+        allow write: if isHouseholdMember(householdId)
+          && isMonthKey(request.resource.data.monthKey)
+          && request.resource.data.baseLimitCents is int
+          && request.resource.data.baseLimitCents >= 0;
+      }
+
+      match /reinforcements/{reinfId} {
+        allow read: if isHouseholdMember(householdId);
+        allow write: if isHouseholdMember(householdId)
+          && isMonthKey(request.resource.data.monthKey)
+          && request.resource.data.amountCents is int
+          && request.resource.data.amountCents > 0;
       }
 
       match /medicalShifts/{shiftId} {
@@ -168,36 +205,43 @@ service cloud.firestore {
           && request.resource.data.grossAmountCents >= 0
           && request.resource.data.taxReservedCents is int
           && request.resource.data.taxReservedCents >= 0
-          && isIsoDate(request.resource.data.shiftDate);
+          && request.resource.data.deductionsOrGlosasCents is int
+          && request.resource.data.deductionsOrGlosasCents >= 0
+          && isIsoDate(request.resource.data.date)
+          && isMonthKey(request.resource.data.monthKey);
       }
 
       match /careerCosts/{costId} {
         allow read: if isHouseholdMember(householdId);
         allow write: if isHouseholdMember(householdId)
-          && request.resource.data.amountCents is int
-          && request.resource.data.amountCents >= 0;
+          && request.resource.data.monthlyEquivalentCents is int
+          && request.resource.data.monthlyEquivalentCents >= 0;
       }
 
       match /pots/{potId} {
         allow read: if isHouseholdMember(householdId);
         allow write: if isHouseholdMember(householdId)
-          && request.resource.data.currentBalanceCents is int
-          && request.resource.data.currentBalanceCents >= 0
-          && request.resource.data.targetCents is int
-          && request.resource.data.targetCents >= 0;
+          && request.resource.data.balanceCents is int
+          && request.resource.data.balanceCents >= 0
+          && request.resource.data.investedPrincipalCents is int
+          && request.resource.data.investedPrincipalCents >= 0
+          && (!('targetCents' in request.resource.data)
+              || (request.resource.data.targetCents is int
+                  && request.resource.data.targetCents >= 0));
       }
 
       match /potMovements/{movId} {
         allow read: if isHouseholdMember(householdId);
         allow write: if isHouseholdMember(householdId)
           && request.resource.data.amountCents is int
-          && request.resource.data.amountCents >= 0
-          && isIsoDate(request.resource.data.date);
+          && (request.resource.data.type == 'mark_to_market'
+              || request.resource.data.amountCents >= 0)
+          && isIsoDate(request.resource.data.date)
+          && isMonthKey(request.resource.data.monthKey);
       }
 
-      match /coupleAgreements/{agrId} {
-        allow read: if isHouseholdMember(householdId);
-        allow write: if isHouseholdMember(householdId);
+      match /agreements/{agrId} {
+        allow read, write: if isHouseholdMember(householdId);
       }
     }
   }

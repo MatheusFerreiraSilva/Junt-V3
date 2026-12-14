@@ -56,16 +56,25 @@ Em vez de fluxos burocráticos de "aprovação dupla formal" para cada gasto:
 
 ---
 
-## 4. Progressive Disclosure (`essential` vs. `advanced`)
+## 4. Progressive Disclosure & Matriz `VisibilityFlags` (`src/domain/domainSelectors.ts`)
 
-- **Modo `essential` (Padrão no Dia 1):**
-  - Mantém o usuário focado no essencial sem intimidação: Cockpit, Omni-Input (`+`), Fluxo (Extrato + Calendário), Crédito (Raio-X da Fatura + Carnês), Plantões (se `medical_shift`) e Pote 1 (Escudo).
-- **Modo `advanced` (Ativado por 1 toggle nos Ajustes ou ao atingir marcos):**
-  - Destrava ferramentas estratégicas avançadas:
-    - **Simulador VPL** (`SmartPurchaseSimulatorDrawer`: À Vista com desconto vs. Parcelado);
-    - **Radar de Fragmentação** & **Smart Spending Score** detalhado;
-    - **Protocolo X Completo** (Potes 2 e 3 + `MarkToMarketPotModal` + `WealthCompassChart`);
-    - **Projeções 3–24 meses** e **Break-Even da Carreira Médica**.
+A visibilidade de módulos e fluxos na UI nunca deve ser inferida ad-hoc pelos componentes. Ela é derivada de forma determinística por `resolveEffectiveScopeAndVisibility(household, requestedScope)` em `src/domain/domainSelectors.ts`:
+
+### Matriz por `ProfileMode` (4 Perfis)
+| Flag / Comportamento | `couple_standard` | `medical_shift` | `college_mode` | `individual_solo` |
+| :--- | :--- | :--- | :--- | :--- |
+| `effectiveScope` | `requestedScope` (`couple`/`partnerA`/`partnerB`) | `requestedScope` | `requestedScope` | **Forçado `'partnerA'`** |
+| `showCoupleFeatures` | `true` | `true` | `true` | **`false`** (oculta rateio, avatar duplo e seletor de escopo) |
+| `showMedicalModule` | `false` | **`true`** (ativa Dock 4 `Plantões` e `MedicalShiftsScreen`) | `false` | `false` |
+| `showCollegeBanner` | `false` | `false` | **`true`** (destaca `cat_faculdade` e metas estudantis) | `false` |
+
+### Matriz por `ExperienceTier` (2 Níveis)
+| Flag | `essential` (Padrão Dia 1) | `advanced` (1 Toggle em Ajustes) |
+| :--- | :--- | :--- |
+| `isAdvancedTier` | `false` | `true` |
+| `showVplSimulator` | `false` | **`true`** (`SmartPurchaseSimulatorDrawer`: À Vista com desconto vs. Parcelado) |
+| `showProtocolXDetails` | `false` (foco no Pote 1 Escudo) | **`true`** (Potes 2 e 3 + `MarkToMarketPotModal` + `WealthCompassChart`) |
+| Ferramentas liberadas na UI | Cockpit, Omni-Input (`+`), Fluxo (Extrato + Calendário), Crédito (Tripartite + Carnês), Plantões (se `medical_shift`) e Escudo | Tudo do `essential` + Simulador VPL, Radar de Fragmentação, Score detalhado, Projeções 3–24 meses e Break-Even Médico |
 
 ---
 
@@ -78,32 +87,32 @@ Ao digitar no campo rápido do `OmniQuickActionModal`, o parser analisa tokens e
 2. **Parcelas:** Detecta padrões `\b(\d{1,2})x\b` ou `\bem (\d{1,2}) parcelas?\b` (ex: `2x`, `10x`).
 3. **Tipo de Lançamento:**
    - Palavras-chave de **Plantão Médico:** `plantao`, `plantão`, `sobreaviso`, `ambulatorio`, `procedimento` → seleciona aba/tipo `MedicalShift`.
-     - Turnos reconhecidos: `noturno` (`night_12h`, `12h`), `diurno` (`day_12h`, `12h`), `24h` (`24h`, `24h`).
-   - Palavras-chave de **Receita:** `salario`, `salário`, `recebi`, `reembolso`, `freela`, `bolsa`, `mesada`, `rendimento`, `dividendo` → seleciona `kind: 'income'`.
-   - Caso contrário → `kind: 'expense'`.
+     - Turnos reconhecidos: `noturno` (`night_12h`, `12h`), `diurno` (`day_12h`, `12h`), `24h` (`full_24h`, `24h`).
+   - Palavras-chave de **Receita:** `salario`, `salário`, `recebi`, `reembolso`, `freela`, `bolsa`, `mesada`, `rendimento`, `dividendo` → seleciona `type: 'income'`.
+   - Caso contrário → `type: 'expense'`.
 4. **Meio de Pagamento & Cartão/Conta:**
-   - `credito` / `crédito` / nome de cartão cadastrado (ex: `nubank`, `inter`, `itaú`, `btg`, `xp`, `c6`) → `paymentMethod: 'credit_spot'` (ou parcelado se houver `Nx`) e vincula ao `creditCardId` correspondente.
+   - `credito` / `crédito` / nome de cartão cadastrado (ex: `nubank`, `inter`, `itaú`, `btg`, `xp`, `c6`) → `paymentMethod: 'credit'` (gera `InstallmentPurchase` se `installmentCount >= 2`, ou `Transaction` à vista no cartão) e vincula ao `creditCardId` correspondente.
    - `pix` → `paymentMethod: 'pix'`.
    - `debito` / `débito` → `paymentMethod: 'debit'`.
-5. **Divisão / Propriedade (`OwnershipType`):**
-   - `50/50`, `meio a meio`, `casal`, `nós`, `juntos`, `casa` → `ownership: 'shared'`.
-   - `meu`, `pessoal`, `individual` → `ownership: 'partnerA'` (ou usuário ativo).
+5. **Divisão / Propriedade (`ViewScope`):**
+   - `50/50`, `meio a meio`, `casal`, `nós`, `juntos`, `casa` → `scope: 'couple'`.
+   - `meu`, `pessoal`, `individual` → `scope: 'partnerA'` (ou usuário ativo).
 6. **Categorização Semântica por Dicionário:**
-   - `mercado`, `supermercado`, `ifood`, `restaurante`, `padaria`, `cafe`, `almoço` → `Alimentação`.
-   - `uber`, `99`, `gasolina`, `posto`, `estacionamento`, `metro` → `Transporte`.
-   - `farmacia`, `farmácia`, `remedio`, `exame`, `consulta` → `Saúde`.
-   - `aluguel`, `condominio`, `luz`, `agua`, `internet`, `energia` → `Moradia`.
+   - `mercado`, `supermercado`, `ifood`, `restaurante`, `padaria`, `cafe`, `almoço` → `Alimentação & Mercado` (`cat_food`).
+   - `uber`, `99`, `gasolina`, `posto`, `estacionamento`, `metro` → `Transporte & Mobilidade` (`cat_transporte`).
+   - `farmacia`, `farmácia`, `remedio`, `exame`, `consulta` → `Saúde & Bem-estar` (`cat_saude`).
+   - `aluguel`, `condominio`, `luz`, `agua`, `internet`, `energia` → `Moradia & Contas` (`cat_moradia`).
 
 ### Exemplos Oficiais de Referência (Casos de Teste Obrigatórios)
 - **`"Mercado 240,50 credito nubank 2x 50/50"`**
-  - `kind`: `'expense'` (InstallmentPurchase)
+  - `entityType`: `'installment_purchase'` (`type: 'expense'`)
   - `description`: `'Mercado'`
-  - `amountCents`: `24050`
-  - `category`: `'Alimentação'`
+  - `totalAmountCents`: `24050`
+  - `categoryId`: `'cat_food'`
   - `paymentMethod`: `'credit'` (parcelado `2x`)
   - `cardHint`: `'nubank'`
-  - `totalInstallments`: `2`
-  - `ownership`: `'shared'` (`50/50`)
+  - `installmentCount`: `2`
+  - `scope`: `'couple'` (`50/50`)
 - **`"Plantao Santa Casa 1200 noturno"`**
   - `entityType`: `'medical_shift'`
   - `hospitalName`: `'Santa Casa'`
@@ -111,7 +120,8 @@ Ao digitar no campo rápido do `OmniQuickActionModal`, o parser analisa tokens e
   - `shiftType`: `'night_12h'`
   - `durationHours`: `12`
 - **`"Salario 6500"`**
-  - `kind`: `'income'`
+  - `type`: `'income'`
   - `description`: `'Salário'`
-  - `category`: `'Salário'`
+  - `categoryId`: `'cat_renda'`
   - `amountCents`: `650000`
+

@@ -216,3 +216,20 @@ Para despesas com `ownership === 'shared'` no mês `monthKey`:
     - Entradas: renda base recorrente + média/agenda de plantões líquidos (`completed_pending` + `scheduled`).
     - Saídas: contas fixas recorrentes + **parcelas reais contratadas** (`occurrenceProjection`) + média móvel de gastos variáveis.
     - Retorna `monthlyPoints[]` com `projectedCashEndCents`, `committedInstallmentsCents`, `netMonthlyDeltaCents` e `valleyMonthsCount`.
+
+---
+
+## 3. Mapa de Implementação Real (`src/domain/`)
+
+| Lei Inviolável | Arquivo(s) em `src/domain/` | Funções Exatas Implementadas |
+| :--- | :--- | :--- |
+| **Lei #1 — Fonte Única** | `src/domain/domainSelectors.ts` | `resolveEffectiveScopeAndVisibility`, `selectCockpitData`, `selectFlowHubData`, `selectCreditScreenData`, `selectMedicalCareerData`, `selectWealthProtocolXData`, `selectCoupleHubData`, `selectNotifications`, `selectFullAppSnapshot` |
+| **Lei #2 — Caixa Verificável** | `src/domain/safeToSpendEngine.ts` | `calculateSafeToSpend` (deduz `billReserveVaultCents`, `taxReserveVaultCents` e `programmedCommitmentsCents` do `availableIncomeCents` e gera `calculationMemory`) |
+| **Lei #3 — Tripartição da Fatura** | `src/domain/creditDebitEngine.ts` | `buildInvoiceTripartiteSummary` (`oldInstallmentsCents` + `newInstallmentsCents` + `spotCreditCents === totalInvoiceCents`), `calculateInstallmentCapHorizon`, `simulatePurchaseDecision`, `evaluateCreditHealthScore`, `calculateInstallmentAnticipation` |
+| **Lei #4 — Orçamento com Proveniência** | `src/domain/rebalanceBudgetEngine.ts`, `src/domain/foodPacingEngine.ts` | `calculateCategorySpentCents`, `computeCategoryBudgetsStatus`, `validateBudgetRebalance`, `suggestBudgetRebalance`, `calculateFoodPacing` |
+| **Lei #5 — Ocorrência Única de Parcelamento** | `src/domain/occurrenceProjection.ts`, `src/domain/unifiedLedger.ts` | `resolveFirstInstallmentMonth`, `projectInstallmentForMonth`, `projectAllInstallmentsForMonth`, `buildUnifiedLedger` (ignora `tx.installmentPurchaseId` legado) |
+| **Lei #6 — Ciclo de Vida do Plantão Médico** | `src/domain/shiftsEngine.ts`, `src/domain/taxShiftEngine.ts`, `src/domain/careerCostEngine.ts` | `summarizeMedicalShiftsForMonth`, `buildHospitalScoreboard`, `resolveEffectiveTaxRate`, `calculateShiftNetBreakdown`, `calculateMedicalCareerBreakEven` |
+| **Lei #7 — Escudo Patrimonial (Protocolo X)** | `src/domain/shieldEngine.ts` | `evaluateProtocolXStatus`, `calculateWindfallAllocation` |
+| **Lei #8 — Combinados & Modo Copiloto** | `src/domain/partnerEqualizationEngine.ts` | `calculatePartnerEqualization`, `buildCopilotWhatsAppSummary` |
+| **Lei #9 — Soma Zero em Transferências Internas** | `src/domain/unifiedLedger.ts`, `src/domain/safeToSpendEngine.ts` | `buildUnifiedLedger` (`flowDirection: 'neutral_transfer'`), `calculateSafeToSpend` (exclui `internal_transfer`, `invoice_payment`, `vault_reserve`, `pot_movement` do consumo) |
+| **Lei #10 — Coerência Temporal** | `src/domain/calendarEngine.ts`, `src/domain/cashflowForecastEngine.ts` | `buildMonthlyCalendarCashflow` (fluxo diário com detecção de `isCashValley`), `buildMacroCashflowForecast` (3/6/12/24 meses) |

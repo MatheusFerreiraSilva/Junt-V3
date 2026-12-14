@@ -773,11 +773,114 @@ export interface VisibilityFlags {
   showProtocolXDetails: boolean;
 }
 
+export interface ResolvedScopeAndVisibility {
+  effectiveScope: ViewScope;
+  visibilityFlags: VisibilityFlags;
+}
+
+export interface FixedBillStatusItem {
+  bill: FixedBill;
+  status: FixedBillStatus;
+  effectiveAmountCents: Cents;
+}
+
+export interface FixedBillsMonthSummary {
+  monthKey: MonthKey;
+  totalCount: number;
+  paidCount: number;
+  reservedCount: number;
+  pendingCount: number;
+  totalAmountCents: Cents;
+  paidAmountCents: Cents;
+  reservedAmountCents: Cents;
+  pendingAmountCents: Cents;
+  items: FixedBillStatusItem[];
+}
+
+export interface CockpitDomainData {
+  effectiveScope: ViewScope;
+  visibilityFlags: VisibilityFlags;
+  safeToSpend: SafeToSpendResult;
+  budgetsReport: CategoryBudgetsReport;
+  foodPacing: FoodPacingResult;
+  fixedBillsSummary: FixedBillsMonthSummary;
+  programmedExpenses: Transaction[];
+}
+
+export interface ActiveInstallmentCarnet {
+  purchase: InstallmentPurchase;
+  currentInstallmentNumber: number | null;
+  remainingInstallments: number;
+  remainingBalanceCents: Cents;
+  nextSliceCents: Cents;
+}
+
+export interface CreditScreenDomainData {
+  effectiveScope: ViewScope;
+  monthlyNetIncomeBaseCents: Cents;
+  tripartiteSummary: InvoiceTripartiteSummary;
+  capHorizon: InstallmentCapHorizonResult;
+  creditScore: CreditHealthScoreResult;
+  activeCarnets: ActiveInstallmentCarnet[];
+}
+
+export interface MedicalCareerDomainData {
+  effectiveScope: ViewScope;
+  shiftsSummary: MonthlyShiftsSummary;
+  emTransitoCents: Cents;
+  taxReserveVaultCents: Cents;
+  hospitalScoreboard: HospitalStats[];
+  careerBreakEven: MedicalCareerBreakEvenResult;
+}
+
+export interface WealthProtocolXDomainData {
+  effectiveScope: ViewScope;
+  shieldStatus: ShieldStatusResult;
+  pots: Pot[];
+  potMovements: PotMovement[];
+  defaultWindfallSuggestion: WindfallAllocationResult;
+}
+
+export interface CoupleHubDomainData {
+  effectiveScope: ViewScope;
+  equalization: PartnerEqualizationResult;
+  agreements: CoupleAgreement[];
+  copilotWhatsAppText: string;
+}
+
+export interface FlowHubDomainData {
+  effectiveScope: ViewScope;
+  ledgerEntriesCount: number;
+  pendingTriageCount: number;
+  possibleDuplicateCount: number;
+  calendarCashflow: MonthlyCalendarCashflowResult;
+  macroForecast: MacroCashflowForecastResult;
+}
+
 export interface FullAppDomainSnapshot {
   effectiveScope: ViewScope;
   visibilityFlags: VisibilityFlags;
   cockpit: CockpitDomainData;
-  flowHub: FlowHubDomainData;
+  flowHub: Omit<FlowHubDomainData, 'ledgerEntriesCount'> & {
+    ledgerEntries: Array<{
+      id: string;
+      date: ISODate;
+      monthKey: MonthKey;
+      description: string;
+      categoryId: string;
+      effectiveAmountCents: Cents;
+      originalAmountCents: Cents;
+      flowDirection: 'inflow' | 'outflow' | 'neutral_transfer';
+      sourceKind: 'transaction' | 'virtual_installment';
+      paymentMethod: PaymentMethod;
+      creditCardId?: string;
+      paidByUid: string;
+      scope: ViewScope;
+      isSettled: boolean;
+      triageStatus: TriageStatus;
+      badgeLabel?: string;
+    }>;
+  };
   credit: CreditScreenDomainData;
   medical: MedicalCareerDomainData;
   wealth: WealthProtocolXDomainData;
@@ -788,65 +891,89 @@ export interface FullAppDomainSnapshot {
 
 ---
 
-## 4. Fachada Única `src/domain/domainSelectors.ts` & Seeds `src/data/seedHouseholdData.ts`
+## 2. Fachada Única `src/domain/domainSelectors.ts` & Seeds `src/data/seedHouseholdData.ts`
 
-- **`domainSelectors.ts` (Lei Inviolável #1):**
-  - `resolveEffectiveScopeAndVisibility(household, requestedScope)`: força `effectiveScope = 'partnerA'` em `individual_solo` e deriva `VisibilityFlags` determinísticas (`showCoupleFeatures`, `showMedicalModule`, `showCollegeBanner`, `isAdvancedTier`, `showVplSimulator`, `showProtocolXDetails`).
-  - Seletores exportados: `selectCockpitData`, `selectFlowHubData`, `selectCreditScreenData`, `selectMedicalCareerData`, `selectWealthProtocolXData`, `selectCoupleHubData`, `selectNotifications` e `selectFullAppSnapshot`.
-- **`src/data/seedHouseholdData.ts`:**
-  - `createSeedSnapshot(scenario: 'medical_shift' | 'couple_standard' | 'college_mode' | 'clean_slate', referenceDate?: ISODate): DomainSnapshotInput`.
-  - Garante datasets auditados, sem `NaN`/`Infinity`, com datas relativas à `referenceDate`.
+### `src/domain/domainSelectors.ts` (Lei Inviolável #1)
+- `resolveEffectiveScopeAndVisibility(household, requestedScope): ResolvedScopeAndVisibility`
+  - Em `profileMode === 'individual_solo'`, força `effectiveScope = 'partnerA'` e deriva `VisibilityFlags` determinísticas (`showCoupleFeatures`, `showMedicalModule`, `showCollegeBanner`, `isAdvancedTier`, `showVplSimulator`, `showProtocolXDetails`).
+- `selectCockpitData(state: DomainSnapshotInput, params: SelectorQueryParams): CockpitDomainData`
+- `selectFlowHubData(state: DomainSnapshotInput, params: SelectorQueryParams)` (retorna `effectiveScope`, `ledgerEntries` de `buildUnifiedLedger`, `pendingTriageCount`, `possibleDuplicateCount`, `calendarCashflow`, `macroForecast`)
+- `selectCreditScreenData(state: DomainSnapshotInput, params: SelectorQueryParams): CreditScreenDomainData`
+- `selectMedicalCareerData(state: DomainSnapshotInput, params: SelectorQueryParams): MedicalCareerDomainData`
+- `selectWealthProtocolXData(state: DomainSnapshotInput, params: SelectorQueryParams): WealthProtocolXDomainData`
+- `selectCoupleHubData(state: DomainSnapshotInput, params: SelectorQueryParams): CoupleHubDomainData`
+- `selectNotifications(state: DomainSnapshotInput, params: SelectorQueryParams): NotificationItem[]`
+- `selectFullAppSnapshot(state: DomainSnapshotInput, params: SelectorQueryParams): FullAppDomainSnapshot`
 
----
-
-## 2. Arquitetura de Estado Reativo (`FinanceContext`)
-
-Para evitar re-renderizações em cascata em todo o aplicativo quando apenas um campo muda, o contexto é estritamente dividido em **dois contextos independentes**:
-
-1. **`FinanceStateContext`:**
-   - Contém: `household`, `accounts`, `creditCards`, `transactions`, `installments`, `fixedBills`, `budgets`, `reinforcements`, `medicalShifts`, `careerCosts`, `pots`, `potMovements`, `coupleAgreements`, `notifications`.
-   - Contém estado efêmero de navegação/filtros: `activeMonthKey` (`YYYY-MM`), `viewScope` (`'couple' | 'partnerA' | 'partnerB'`), `isHydrated`, `syncStatus` (`'local' | 'syncing' | 'synced' | 'error'`).
-
-2. **`FinanceDispatchContext`:**
-   - Expõe apenas funções memoizadas (`useCallback` / `dispatch` estável) que **nunca mudam de referência**:
-     - `setProfileMode(mode: ProfileMode)` & `loadSeedForProfile(mode: ProfileMode)`
-     - `setExperienceTier(tier: ExperienceTier)`
-     - `setViewScope(scope: ViewScope)` & `setActiveMonth(monthKey: string)`
-     - `setTheme(theme: ThemeMode)` & `updateHouseholdSettings(partial: Partial<HouseholdSettings>)`
-     - `addTransaction(payload)` (suporta `purchaseSplits` e atualiza saldo da conta atômicamente se não for crédito)
-     - `deleteTransaction(txId)` / `resolveDuplicateTransaction(txId, action: 'keep' | 'merge' | 'discard')`
-     - `addInstallmentPurchase(payload)` (cria **1 único** `InstallmentPurchase`, nunca `N` transactions)
-     - `prepayInstallments(installmentId, count, discountCents, accountId)`
-     - `reserveFixedBill(billId)` / `payFixedBill(billId, accountId)` / `addFixedBill(payload)`
-     - `rebalanceBudget(fromCategory, toCategory, amountCents, reason?)`
-     - `addMedicalShift(payload)` / `updateMedicalShiftStatus(shiftId, nextStatus)`
-     - `reconcileMedicalShift(shiftId, { actualGrossCents, glosaCents, paidAt, accountId })` (muda para `paid_reconciled`, calcula imposto via `taxShiftEngine`, credita conta líquida e registra no `TaxReserveVault`)
-     - `addCareerCost(payload)` / `toggleCareerCost(costId)`
-     - `movePotBalance(potId, kind: 'deposit' | 'withdraw', amountCents, accountId)` (garante Soma Zero)
-     - `markToMarketPot(potId, newActualBalanceCents, note?)` (gera `PotMovement` tipo `yield_adjustment`)
-     - `recordPartnerSettlement(fromRole, toRole, amountCents, fromAccountId, toAccountId)`
-     - `updateCoupleAgreement(agreementId, patch, changedBy)`
-     - `importBankStatementTransactions(items)`
+### `src/data/seedHouseholdData.ts`
+- Tipo `SeedScenarioKey = 'medical_shift' | 'couple_standard' | 'college_mode' | 'clean_slate'`
+- `buildDefaultCategories(includeCollege = false): CategoryDefinition[]`
+- `createSeedSnapshot(scenario: SeedScenarioKey, referenceDate?: ISODate): DomainSnapshotInput`
+  - Gera datasets auditados em centavos inteiros, sem `NaN`/`Infinity`, com datas relativas à `referenceDate` (padrão `'2026-12-14'`).
 
 ---
 
-## 3. Funcionamento de `occurrenceProjection.ts` & `unifiedLedger.ts`
+## 3. Arquitetura de Estado Reativo & Persistência (Contrato da Etapa 09: `FinanceContext` + `localStore`)
+
+Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 100% de separação entre estado puro e ações estáveis, a Etapa 09 implementará dois contextos independentes em `src/context/FinanceContext.tsx`:
+
+1. **`FinanceStateContext` (`DomainSnapshotInput` + UI/Sync meta):**
+   - Mantém o `DomainSnapshotInput` completo (`household`, `accounts`, `creditCards`, `categories`, `transactions`, `installments`, `fixedBills`, `budgets`, `reinforcements`, `medicalShifts`, `careerCosts`, `pots`, `potMovements`, `agreements`).
+   - Mantém estado de navegação, seleção e persistência:
+     - `activeMonthKey: MonthKey` (`YYYY-MM`)
+     - `referenceDate: ISODate` (`YYYY-MM-DD`)
+     - `viewScope: ViewScope` (`'couple' | 'partnerA' | 'partnerB'`)
+     - `selectedCreditCardId: string | 'all'`
+     - `forecastHorizonMonths: 3 | 6 | 12 | 24`
+     - `activeSeedScenario: SeedScenarioKey`
+     - `readNotificationIds: string[]`
+     - `isHydrated: boolean`
+     - `syncStatus: 'local' | 'syncing' | 'synced' | 'offline_queued' | 'error'`
+   - Expõe snapshot computado via `useMemo` chamando `selectFullAppSnapshot(snapshotInput, queryParams)`.
+
+2. **`FinanceDispatchContext` (Ações memoizadas / estáveis):**
+   - `setProfileMode(mode: ProfileMode)` e `loadSeedScenario(scenario: SeedScenarioKey)` (inicializa via `createSeedSnapshot`)
+   - `setExperienceTier(tier: ExperienceTier)`
+   - `setViewScope(scope: ViewScope)` e `setActiveMonth(monthKey: MonthKey)`
+   - `setSelectedCreditCardId(cardId: string | 'all')` e `setForecastHorizon(horizon: 3 | 6 | 12 | 24)`
+   - `setTheme(theme: ThemeMode)` e `updateHouseholdSettings(partial: Partial<HouseholdSettings>)`
+   - `addTransaction(payload)` (suporta `splits?: PurchaseSplit[]` e atualiza `currentBalanceCents` de `BankAccount` atomicamente quando não for `credit` e `isSettled === true`)
+   - `deleteTransaction(txId)` / `resolveDuplicateTransaction(txId, action: 'keep' | 'merge' | 'discard')`
+   - `addInstallmentPurchase(payload)` (cria **1 único** `InstallmentPurchase`, nunca `N` `Transaction`s)
+   - `prepayInstallments(installmentId, count, discountCents, accountId)` (incrementa `anticipatedCount` e `anticipationDiscountCents`)
+   - `reserveFixedBill(billId)` / `payFixedBill(billId, accountId)` / `addFixedBill(payload)` (atualiza `statusByMonth[activeMonthKey]`)
+   - `rebalanceBudget(fromCategoryId, toCategoryId, amountCents, reason?)` (cria `BudgetReinforcement`)
+   - `addMedicalShift(payload)` / `updateMedicalShiftStatus(shiftId, nextStatus)`
+   - `reconcileMedicalShift(shiftId, { actualGrossCents, deductionsOrGlosasCents, actualPaymentDate, targetAccountId })` (muda para `paid_reconciled`, calcula imposto via `taxShiftEngine`, credita conta líquida e bloqueia reserva no `TaxReserveVault`)
+   - `addCareerCost(payload)` / `toggleCareerCost(costId)`
+   - `movePotBalance(potId, type: 'contribution' | 'redemption', amountCents, linkedAccountId)` (garante Soma Zero entre `BankAccount.currentBalanceCents` e `Pot.balanceCents` / `investedPrincipalCents`)
+   - `markToMarketPot(potId, newActualBalanceCents, justification?)` (gera `PotMovement` tipo `mark_to_market` sem alterar principal nem receitas/despesas)
+   - `recordPartnerSettlement(fromUid, toUid, amountCents, fromAccountId?, toAccountId?)`
+   - `updateCoupleAgreement(agreementId, patch, changedByUid)` (registra entrada em `CoupleAgreementHistoryEntry[]`)
+   - `importBankStatementTransactions(items)` & `markNotificationRead(id)`
+
+3. **Persistência Local-First (`src/services/localStore.ts`):**
+   - Chave versionada em `localStorage`: `'junto_v1_state'`.
+   - Estrutura serializada inclui `{ version: 1, updatedAt, activeMonthKey, viewScope, activeSeedScenario, readNotificationIds, data: DomainSnapshotInput }`.
+   - Hidratação inicial defensiva: valida shape mínimo; se ausente ou corrompida, inicializa com `createSeedSnapshot('couple_standard')`.
+
+---
+
+## 4. Funcionamento de `occurrenceProjection.ts` & `unifiedLedger.ts`
 
 ### `occurrenceProjection.ts` — Projeção Virtual de Parcelas e Faturas
-1. **Cálculo de Competência pelo `closingDay`:**
+1. **Cálculo de Competência pelo `closingDay` (`resolveFirstInstallmentMonth`):**
    - Dada uma compra na data `YYYY-MM-DD` (dia `d`) em um cartão com `closingDay = C`:
      - Se `d <= C`: a primeira fatura impactada é o próprio mês `YYYY-MM`.
-     - Se `d > C`: a fatura já fechou, então a primeira fatura impactada é `addMonths(YYYY-MM, 1)`.
-2. **Projeção `1/N` até `N/N`:**
-   - Para cada `InstallmentPurchase` ativa com `totalInstallments = N`:
-     - Parcela base = `Math.floor(totalAmountCents / N)`
-     - Resto = `totalAmountCents - (parcelaBase * N)` (adicionado à última parcela `N/N` ou à 1ª conforme configuração, garantindo que a soma exata das `N` ocorrências seja igual a `totalAmountCents`).
-     - Parcelas já antecipadas (`prepaidInstallmentsCount = K`): as últimas `K` parcelas (`N - K + 1 .. N`) são marcadas como `isPrepaid = true` e **não geram desembolso futuro** nas faturas dos meses correspondentes.
-   - Para um `targetMonthKey` pedido: calcula `index = monthDiff(firstCompetenceMonth, targetMonthKey) + 1`. Se `1 <= index <= N - prepaidInstallmentsCount`, projeta uma `ProjectedInstallmentOccurrence` em memória contendo `{ installmentId, installmentNumber: index, totalInstallments: N, amountCents, isLegacy: index >= 2, isNew: index === 1 }`.
+     - Se `d > C`: a fatura já fechou, então a primeira fatura impactada é `addMonthsToMonthKey(YYYY-MM, 1)`.
+2. **Projeção `1/N` até `N/N` (`projectInstallmentForMonth` / `projectAllInstallmentsForMonth`):**
+   - Para cada `InstallmentPurchase` ativa com `installmentCount = N`:
+     - Usa `splitInstallmentCents(totalAmountCents, N)` para garantir que a soma exata das `N` fatias seja igual a `totalAmountCents`.
+     - Parcelas antecipadas (`anticipatedCount = K`): o teto efetivo é `N - K`; as últimas `K` parcelas não geram ocorrência futura.
+   - Para um `targetMonthKey`: calcula `index = diffMonths(firstInstallmentMonth, targetMonthKey) + 1`. Se `1 <= index <= N - anticipatedCount`, projeta uma `VirtualInstallmentOccurrence` em memória com `layer: index >= 2 ? 'old_installment' : 'new_installment'`.
 
 ### `unifiedLedger.ts` — Livro-Razão Normalizado
 - Consolida para o `scope` e `monthKey` selecionados:
-  1. Todas as `Transaction` reais do mês (filtradas por `competenceMonth` para crédito/orçamento ou `date` para fluxo de caixa);
-  2. Todas as `ProjectedInstallmentOccurrence` do mês vindas de `occurrenceProjection.ts`;
-  3. Repasses de `MedicalShift` conciliados (`paid_reconciled`);
-  4. Classifica explicitamente cada item em `affectsCashflow`, `affectsBudget`, `affectsInvoice` e `isInternalZeroSum` (`account_transfer`, `pot_deposit`, `pot_withdraw`, `partner_settlement`), impedindo dupla contagem em qualquer seletor do sistema.
+  1. Todas as `Transaction` reais do mês (`monthKey` / `date`);
+  2. Todas as `VirtualInstallmentOccurrence` do mês vindas de `occurrenceProjection.ts`;
+  3. Classifica cada lançamento (`flowDirection`: `'inflow' | 'outflow' | 'neutral_transfer'`) respeitando a Lei Inviolável #9 (Soma Zero para `internal_transfer`, `vault_reserve`, `pot_movement`, `invoice_payment`) e a Lei Inviolável #10 (Competência vs. Caixa), evitando dupla contagem em qualquer seletor do sistema.

@@ -55,115 +55,69 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 
 ---
 
-## 3. Arquitetura Completa de Pastas Planejada
+## 3. Arquitetura de Pastas Real & Planejada
 
 ```text
 /
-├── .ai-docs/                          # Memória viva arquitetural e invariantes (Etapa 01)
+├── .ai-docs/                          # Memória viva arquitetural e invariantes (Etapas 01 & 8.5)
 │   ├── 00_MASTER_INDEX.md
 │   ├── 01_DESIGN_SYSTEM.md
 │   ├── 02_MATH_INVARIANTS.md
 │   ├── 03_ARCHITECTURE_STATE.md
 │   ├── 04_FIREBASE_SECURITY.md
 │   └── 05_UX_FLOWS_CLICKS.md
-├── firestore.rules                    # Regras de segurança do Cloud Firestore
+├── .env.example                       # Variáveis VITE_FIREBASE_* e GEMINI_API_KEY
 ├── index.html                         # Entry HTML com fontes Fraunces & Plus Jakarta Sans
-├── metadata.json                      # Metadados do aplicativo Juntô
+├── metadata.json                      # Metadados oficiais do aplicativo Juntô
+├── package.json
+├── tsconfig.json                      # TypeScript Strict Mode (`strict: true`, `noImplicitAny: true`)
+├── vite.config.ts
 └── src/
-    ├── App.tsx                        # Raiz com providers, tema e rotas/telas
+    ├── App.tsx                        # Raiz com preview atual / rotas na Onda 3+
     ├── index.css                      # Tokens CSS (Obsidian Studio / Warm Paper) & Tailwind v4
     ├── main.tsx                       # Bootstrap React
     ├── types/
-    │   └── finance.ts                 # Tipagem estrita completa do domínio (Strict Mode)
+    │   └── finance.ts                 # Contrato único de tipagem estrita do domínio
     ├── utils/
-    │   ├── currency.ts                # Aritmética segura em centavos, formatBRL, parseBRL
-    │   ├── dateUtils.ts               # Helpers de competência YYYY-MM, dias úteis, D+X
-    │   └── nlpParser.ts               # Parser determinístico de linguagem natural (Omni-Input)
-    ├── domain/                        # Motores 100% puros, sem React/DOM/Firebase
-    │   ├── unifiedLedger.ts           # Livro-razão normalizado (caixa + faturas + transferências)
-    │   ├── occurrenceProjection.ts    # Projeção virtual de parcelas 1/N..N/N e cortes de fatura
+    │   ├── currency.ts                # Aritmética segura em centavos, formatBRL, parseBRLInput
+    │   └── currency.test.ts           # Autotestes unitários da camada monetária (`runCurrencySelfTests`)
+    ├── data/
+    │   └── seedHouseholdData.ts       # Datasets auditados (`medical_shift`, `couple_standard`, `college_mode`, `clean_slate`)
+    ├── domain/                        # Motores 100% puros em centavos, zero React/DOM/Firebase
+    │   ├── occurrenceProjection.ts    # Projeção virtual de parcelas 1/N..N/N e corte `closingDay`
+    │   ├── unifiedLedger.ts           # Livro-razão normalizado, `PurchaseSplit` e `ViewScope`
     │   ├── safeToSpendEngine.ts       # Liquidez verificável + memória de cálculo
     │   ├── rebalanceBudgetEngine.ts   # Orçamento com proveniência rastreável e soma constante
-    │   ├── foodPacingEngine.ts        # Ritmo de gastos alimentares/variáveis e dia de esgotamento
-    │   ├── creditDebitEngine.ts       # Tripartite, Teto, VPL, Fragmentação e Smart Spending Score
+    │   ├── foodPacingEngine.ts        # Ritmo de gastos variáveis e estado do mascote
+    │   ├── creditDebitEngine.ts       # Tripartite, Teto 12m, VPL, Score, Fragmentação & Antecipação
+    │   ├── taxShiftEngine.ts          # Retenção tributária por regime médico
     │   ├── shiftsEngine.ts            # Ciclo de vida dos plantões e Hospital Scoreboard
-    │   ├── taxShiftEngine.ts          # Cálculo tributário por regime e TaxReserveVault
     │   ├── careerCostEngine.ts        # Custos fixos da carreira médica e Break-Even
-    │   ├── shieldEngine.ts            # Protocolo X (3 Potes), Meses Blindados e fases
-    │   ├── partnerEqualizationEngine.ts # Rateio 50/50, proporcional ou customizado e acerto
+    │   ├── shieldEngine.ts            # Protocolo X (3 Potes), Meses Blindados e WindfallRouter
+    │   ├── partnerEqualizationEngine.ts # Rateio bilateral e resumo WhatsApp Modo Copiloto
     │   ├── calendarEngine.ts          # Fluxo diário no mês e detecção de Vales de Caixa
     │   ├── cashflowForecastEngine.ts  # Projeções macro de 3, 6, 12 e 24 meses
-    │   ├── statementImport.ts         # Parser OFX/CSV e detector de duplicidades na triagem
-    │   └── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI
-    ├── data/
-    │   └── seedHouseholdData.ts       # Datasets realistas por ProfileMode para demo/testes
-    ├── context/
-    │   └── FinanceContext.tsx         # Split State/Dispatch + escrita otimista local-first
-    ├── services/
-    │   ├── localStore.ts              # Persistência imediata localStorage (<16ms)
-    │   ├── firebaseClient.ts          # Inicialização condicional segura do SDK Firebase
-    │   ├── v23Firestore.ts            # Camada de coleções tipadas do Firestore
-    │   ├── entitySync.ts              # Fila de sincronização offline/online com retry
-    │   ├── coupleSnapshot.ts          # Snapshot consolidado e convite do casal
-    │   └── geminiService.ts           # Proxy seguro via /api/* para insights e chat contextual
-    ├── screens/
-    │   ├── OnboardingScreen.tsx       # Seleção de ProfileMode e configuração inicial
-    │   ├── HomeScreen.tsx             # Cockpit Executivo (Regra dos 3 Blocos)
-    │   ├── FlowHubScreen.tsx          # Extrato | Triagem | Calendário | Projeções 3-24m
-    │   ├── CreditScreen.tsx           # Raio-X Tripartite, Teto, Score, Radar & Carnês
-    │   ├── MedicalShiftsScreen.tsx    # Plantões, TaxReserveVault, Scoreboard & Break-Even
-    │   └── WealthCoupleHub.tsx        # Protocolo X (3 Potes), Hub do Casal, Faculdade & Ajustes
+    │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
+    │   ├── phase4.selftest.ts         # Autotestes Etapa 04
+    │   ├── phase5.selftest.ts         # Autotestes Etapa 05
+    │   ├── phase6.selftest.ts         # Autotestes Etapa 06
+    │   ├── phase7.selftest.ts         # Autotestes Etapa 07
+    │   ├── phase8.selftest.ts         # Autotestes Etapa 08 & Regressão Onda 2
+    │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
     └── components/
-        ├── ui/                        # Primitivos Tactile Pop-Bento & Assinatura
-        │   ├── AppShell.tsx
-        │   ├── FloatingPillDock.tsx
-        │   ├── JuntoMascot.tsx
-        │   ├── SegmentedArcGauge.tsx
-        │   ├── StackedFolderCards.tsx
-        │   ├── WeeklyPulseStrip.tsx
-        │   ├── DisciplineHeatmap.tsx
-        │   ├── PartnerMonogram.tsx
-        │   ├── BentoCard.tsx
-        │   └── SkeletonStates.tsx
-        ├── cockpit/
-        │   ├── SafeToSpendCard.tsx
-        │   ├── FixedBillsFolderStack.tsx
-        │   ├── CategoryBudgetsGrid.tsx
-        │   └── FoodPacingCard.tsx
-        ├── flow/
-        │   ├── LedgerFeed.tsx
-        │   ├── TriageDuplicatesBanner.tsx
-        │   ├── CashflowCalendarGrid.tsx
-        │   └── ForecastHorizonChart.tsx
-        ├── credit/
-        │   ├── InvoiceTripartitePanel.tsx
-        │   ├── InstallmentCapHeroCard.tsx
-        │   ├── SmartSpendingScoreCard.tsx
-        │   └── InstallmentCarnetsList.tsx
-        ├── medical/
-        │   ├── ShiftsSummaryStrip.tsx
-        │   ├── TaxReserveVaultCard.tsx
-        │   ├── HospitalScoreboardCards.tsx
-        │   └── CareerBreakEvenCard.tsx
-        ├── wealth/
-        │   ├── ShieldTankVisualizer.tsx
-        │   ├── ThreePotsBento.tsx
-        │   └── WealthCompassChart.tsx
-        ├── couple/
-        │   ├── PartnerEqualizationCard.tsx
-        │   ├── CoupleAgreementsList.tsx
-        │   └── CopilotWhatsAppButton.tsx
-        ├── modals/
-        │   ├── OmniQuickActionModal.tsx
-        │   ├── SmartPurchaseSimulatorDrawer.tsx
-        │   ├── RebalanceBudgetModal.tsx
-        │   ├── ShiftReconcileModal.tsx
-        │   ├── MarkToMarketPotModal.tsx
-        │   ├── StatementImportModal.tsx
-        │   └── AppearanceStudioModal.tsx
-        └── ai/
-            ├── AIPredictiveInsightsCard.tsx
-            └── GeminiChatDrawer.tsx
+        └── ui/                        # Primitivos Tactile Pop-Bento implementados (Etapa 03)
+            ├── AppShell.tsx
+            ├── FloatingPillDock.tsx
+            ├── GlobalHeader.tsx
+            ├── JuntoLogo.tsx
+            └── PartnerMonogram.tsx
+    # Módulos planejados para Etapas 09–22:
+    # - src/context/FinanceContext.tsx
+    # - src/services/{localStore,firebaseClient,v23Firestore,entitySync,coupleSnapshot,geminiService}.ts
+    # - src/screens/{OnboardingScreen,HomeScreen,FlowHubScreen,CreditScreen,MedicalShiftsScreen,WealthCoupleHub}.tsx
+    # - src/utils/{dateUtils,nlpParser}.ts
+    # - src/domain/statementImport.ts
+    # - src/components/{cockpit,flow,credit,medical,wealth,couple,modals,ai}/*
 ```
 
 ---
@@ -171,16 +125,17 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 ## 4. Checklist Completo do Roadmap de 22 Etapas (7 Ondas)
 
 ### Onda 1 — Fundação, Tipagem & Casca Visual
-- [x] **Etapa 01:** Gênese da Memória `.ai-docs/` (este arquivo e os 5 documentos irmãos)
-- [x] **Etapa 02:** Tipagem Estrita (`src/types/finance.ts`) & Aritmética em Centavos (`src/utils/currency.ts`)
-- [x] **Etapa 03:** AppShell, Temas Obsidian/Warm Paper & Dock Adaptativa (`FloatingPillDock`)
+- [x] **Etapa 01 — Gênese da Memória `.ai-docs/`** (os 6 documentos arquiteturais fundadores)
+- [x] **Etapa 02 — Tipagem Estrita (`src/types/finance.ts`) & Aritmética em Centavos (`src/utils/currency.ts`)**
+- [x] **Etapa 03 — AppShell, Temas Pop-Bento (`obsidian_dark` / `warm_paper_light`) & Dock Adaptativa (`FloatingPillDock`)**
 
 ### Onda 2 — Núcleo Matemático Puro & Testes Unitários
-- [x] **Etapa 04:** Motores de Livro-Razão (`unifiedLedger`), Parcelas Virtuais (`occurrenceProjection`) & Liquidez (`safeToSpendEngine`)
-- [x] **Etapa 05:** Motores de Orçamento com Proveniência (`rebalanceBudgetEngine`) & Ritmo (`foodPacingEngine`)
-- [x] **Etapa 06:** Motor de Crédito Tripartite, Teto, VPL & Score (`creditDebitEngine`)
-- [x] **Etapa 07:** Motores Médicos (`shiftsEngine`, `taxShiftEngine`, `careerCostEngine`), Escudo (`shieldEngine`), Casal (`partnerEqualizationEngine`), Calendário (`calendarEngine`) & Previsão (`cashflowForecastEngine`)
-- [x] **Etapa 08:** Fachada Única `domainSelectors.ts` & Dataset Realista por Perfil (`seedHouseholdData.ts`)
+- [x] **Etapa 04 — Motores Base: Parcelas Virtuais (`occurrenceProjection.ts`), Livro-Razão Unificado (`unifiedLedger.ts`) & Safe-to-Spend (`safeToSpendEngine.ts`)**
+- [x] **Etapa 05 — Motores de Orçamento com Proveniência (`rebalanceBudgetEngine.ts`) & Ritmo de Alimentação (`foodPacingEngine.ts`)**
+- [x] **Etapa 06 — Motores de Crédito Tripartite, Teto de Parcelas, VPL & Score Unificado (`creditDebitEngine.ts`)**
+- [x] **Etapa 07 — Motores Médicos (`shiftsEngine.ts`, `taxShiftEngine.ts`, `careerCostEngine.ts`), Protocolo X (`shieldEngine.ts`), Equalização do Casal (`partnerEqualizationEngine.ts`), Calendário (`calendarEngine.ts`) & Previsão (`cashflowForecastEngine.ts`)**
+- [x] **Etapa 08 — Fachada Única `domainSelectors.ts` & Seeds por Perfil (`seedHouseholdData.ts`)**
+- [x] **Etapa 8.5 — Checkpoint de Sincronia `.ai-docs/`, Suíte Unificada de Regressão (`runAllSelfTests.ts`) & Preparação Onda 3**
 
 ### Onda 3 — Estado Reativo, Persistência Local-First & Firebase
 - [ ] **Etapa 09:** `FinanceContext` Split (State/Dispatch), Local-First, Firebase (`v23Firestore`, `entitySync`, `coupleSnapshot`, `firestore.rules`) & Onboarding por Perfil

@@ -133,3 +133,18 @@ Toda tela (`screens/*`) e todo card de dados (`components/*`) deve implementar e
 2. **`Loading (Skeleton)`:** Placeholders geométricos pulsantes suaves respeitando exatamente a altura do card final (zero layout shift).
 3. **`Empty State`:** Ilustração com `<JuntôMascot />` (`cloud_calm` ou `sun_cheerful`), mensagem amigável explicando o próximo passo e **1 CTA claro** (ex: `"Registrar primeiro lançamento"` ou `"Adicionar conta fixa"`).
 4. **`Error State`:** Card com borda sutil em Coral (`--pop-coral`), mensagem em linguagem simples explicando a causa e botão `"Tentar novamente"`.
+
+---
+
+## 8. Mapeamento Direto Domínio → UI (`src/index.css` & `src/components/ui/`)
+
+| Camada / Origem | Token ou Componente Real | Papel no Sistema Juntô |
+| :--- | :--- | :--- |
+| **`src/index.css`** | `--bg-canvas`, `--bg-canvas-glow`, `--bg-surface`, `--bg-surface-elevated` | Superfícies táteis alternáveis entre `[data-theme="obsidian_dark"]` e `[data-theme="warm_paper_light"]` |
+| **`src/index.css`** | `--pop-lime`, `--pop-lime-hover`, `--pop-emerald`, `--pop-cobalt`, `--pop-marigold`, `--pop-coral`, `--pop-pink`, `--pop-violet`, `--pop-ink` | Paleta Pop-Semântica estrita com contraste WCAG AA (`--pop-ink` `#141518` sobre lime/marigold/pink) |
+| **`src/index.css`** | `.font-editorial`, `.font-ui`, `.tabular-nums`, `.bento-card`, `.bento-subcard`, `.junto-canvas` | Tipografia `Fraunces` + `Plus Jakarta Sans`, alinhamento numérico tabular obrigatório e cartões Bento |
+| **`src/components/ui/AppShell.tsx`** | `<AppShell />` | Moldura principal responsiva que coordena `GlobalHeader`, área de conteúdo e `FloatingPillDock` |
+| **`src/components/ui/GlobalHeader.tsx`** | `<GlobalHeader />` | Cabeçalho com `<JuntoLogo />`, `<PartnerMonogram />`, seletor de `ViewScope` e alternância de tema |
+| **`src/components/ui/FloatingPillDock.tsx`** | `<FloatingPillDock />` | Cápsula inferior flutuante com 4 destinos adaptativos (`showMedicalModule`) e botão central `+` (`--pop-pink`) |
+| **`src/components/ui/JuntoLogo.tsx`** | `<JuntoLogo />` | Marca oficial **"Juntô"** com emblema geométrico em SVG puro |
+| **`src/components/ui/PartnerMonogram.tsx`** | `<PartnerMonogram />` | Avatar duplo do casal (ou monograma solo em `individual_solo`) com borda limpa e contraste tátil |
