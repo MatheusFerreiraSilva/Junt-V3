@@ -15,7 +15,7 @@ O **Juntô** adota a linguagem visual **Tactile Pop-Bento**: a combinação de *
 
 ## 2. Temas e Tokens CSS Custom Properties
 
-O aplicativo suporta alternância instantânea entre **Obsidian Studio (Dark Mode)** e **Warm Paper (Light Mode)** via atributo `data-theme="obsidian" | "warm-paper"` no `<html>` (ou classe equivalente sincronizada com `localStorage`).
+O aplicativo suporta alternância instantânea entre **Obsidian Studio (Dark Mode)** e **Warm Paper (Light Mode)** via atributo `data-theme="obsidian_dark" | "warm_paper_light"` no `<html>` (sincronizado automaticamente quando `ThemeMode === 'system'`).
 
 ### Dark Mode — `"Obsidian Studio"`
 | Token CSS | Valor | Uso |

@@ -1,1 +1,109 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="obsidian_dark"], [data-theme="obsidian_dark"] *));
+
+:root,
+[data-theme="obsidian_dark"] {
+  color-scheme: dark;
+  --bg-canvas: #0E0F12;
+  --bg-canvas-glow: radial-gradient(circle at 12% 8%, rgba(210, 248, 101, 0.04) 0%, transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(75, 107, 251, 0.06) 0%, transparent 45%);
+  --bg-surface: #18191E;
+  --bg-surface-elevated: #22242B;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --dock-bg: #141518;
+  --card-shadow: none;
+
+  /* Paleta Pop-Semântica */
+  --pop-lime: #D2F865;
+  --pop-lime-hover: #C8E66B;
+  --pop-emerald: #10B981;
+  --pop-cobalt: #4B6BFB;
+  --pop-marigold: #F9C846;
+  --pop-coral: #F15B4C;
+  --pop-pink: #F472B6;
+  --pop-violet: #8B5CF6;
+  --pop-ink: #141518;
+}
+
+[data-theme="warm_paper_light"] {
+  color-scheme: light;
+  --bg-canvas: #F7F5EE;
+  --bg-canvas-glow: radial-gradient(circle at 12% 8%, rgba(210, 248, 101, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 88% 12%, rgba(244, 114, 182, 0.08) 0%, transparent 42%);
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #EFECE4;
+  --border-subtle: rgba(20, 21, 24, 0.08);
+  --border-strong: rgba(20, 21, 24, 0.16);
+  --text-primary: #141518;
+  --text-secondary: #52525B;
+  --dock-bg: #141518;
+  --card-shadow: 0 2px 12px rgba(20, 21, 24, 0.04);
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.junto-canvas {
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-canvas-glow);
+  color: var(--text-primary);
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.font-editorial {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.font-ui {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.bento-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+  box-shadow: var(--card-shadow);
+}
+
+.bento-subcard {
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pop-cobalt);
+  outline-offset: 2px;
+}
+
+[data-theme="obsidian_dark"] :focus-visible {
+  outline-color: var(--pop-lime);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

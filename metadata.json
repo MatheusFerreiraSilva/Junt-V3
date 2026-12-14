@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Juntô",
+  "description": "Juntô — Sistema Operacional Financeiro para Casais",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
