@@ -97,25 +97,37 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── partnerEqualizationEngine.ts # Rateio bilateral e resumo WhatsApp Modo Copiloto
     │   ├── calendarEngine.ts          # Fluxo diário no mês e detecção de Vales de Caixa
     │   ├── cashflowForecastEngine.ts  # Projeções macro de 3, 6, 12 e 24 meses
+    │   ├── omniInputParser.ts         # Parser NLP em português puro do Omni-Input (+)
     │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
     │   ├── phase4.selftest.ts         # Autotestes Etapa 04
     │   ├── phase5.selftest.ts         # Autotestes Etapa 05
     │   ├── phase6.selftest.ts         # Autotestes Etapa 06
     │   ├── phase7.selftest.ts         # Autotestes Etapa 07
     │   ├── phase8.selftest.ts         # Autotestes Etapa 08 & Regressão Onda 2
+    │   ├── phase9.selftest.ts         # Autotestes Etapa 09 (Parser NLP do Omni-Input)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
+    ├── services/                      # Persistência Local-First e adaptador opcional Firebase
+    │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON
+    │   └── firebaseAdapter.ts         # CloudSyncAdapter dinâmico com fallback seguro `local_only`
+    ├── context/
+    │   └── FinanceContext.tsx         # Split contexts (`Data`, `UIState`, `Actions`) + Undo stack
     └── components/
-        └── ui/                        # Primitivos Tactile Pop-Bento implementados (Etapa 03)
-            ├── AppShell.tsx
-            ├── FloatingPillDock.tsx
-            ├── GlobalHeader.tsx
-            ├── JuntoLogo.tsx
-            └── PartnerMonogram.tsx
-    # Módulos planejados para Etapas 09–22:
-    # - src/context/FinanceContext.tsx
-    # - src/services/{localStore,firebaseClient,v23Firestore,entitySync,coupleSnapshot,geminiService}.ts
-    # - src/screens/{OnboardingScreen,HomeScreen,FlowHubScreen,CreditScreen,MedicalShiftsScreen,WealthCoupleHub}.tsx
-    # - src/utils/{dateUtils,nlpParser}.ts
+        ├── ui/                        # Primitivos Tactile Pop-Bento & Shell conectado (Etapas 03 & 10)
+        │   ├── AppShell.tsx
+        │   ├── FloatingPillDock.tsx
+        │   ├── GlobalHeader.tsx
+        │   ├── JuntoLogo.tsx
+        │   └── PartnerMonogram.tsx
+        ├── shared/                    # Biblioteca Pop-Bento compartilhada (Etapa 10)
+        │   ├── BentoCard.tsx
+        │   ├── JuntoMascot.tsx
+        │   ├── NotificationDrawer.tsx
+        │   ├── StatPill.tsx
+        │   └── ToastFeedback.tsx
+        └── omni/                      # Lançamento universal inteligente (Etapa 10)
+            └── OmniInputDrawer.tsx
+    # Módulos planejados para Etapas 11–22:
+    # - src/screens/{HomeScreen,FlowHubScreen,CreditScreen,MedicalShiftsScreen,WealthCoupleHub}.tsx
     # - src/domain/statementImport.ts
     # - src/components/{cockpit,flow,credit,medical,wealth,couple,modals,ai}/*
 ```
@@ -138,11 +150,11 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 - [x] **Etapa 8.5 — Checkpoint de Sincronia `.ai-docs/`, Suíte Unificada de Regressão (`runAllSelfTests.ts`) & Preparação Onda 3**
 
 ### Onda 3 — Estado Reativo, Persistência Local-First & Firebase
-- [ ] **Etapa 09:** `FinanceContext` Split (State/Dispatch), Local-First, Firebase (`v23Firestore`, `entitySync`, `coupleSnapshot`, `firestore.rules`) & Onboarding por Perfil
+- [x] **Etapa 09:** `FinanceContext` Split (`FinanceDataContext`, `UIStateContext`, `FinanceActionsContext`), Persistência Local-First (`storagePersistence.ts`), Adaptador Firebase Seguro (`firebaseAdapter.ts`) & Parser NLP do Omni-Input (`omniInputParser.ts`)
 
 ### Onda 4 — Telas Principais do Fluxo Diário
-- [ ] **Etapa 10:** Cockpit Executivo (`HomeScreen`) Enxuto (Regra dos 3 Blocos na Primeira Dobra)
-- [ ] **Etapa 11:** Omni-Input (`+`) com Parser de Linguagem Natural & Rateio Misto (`purchaseSplits`)
+- [x] **Etapa 10:** Biblioteca Pop-Bento Compartilhada (`JuntoMascot`, `BentoCard`, `StatPill`, `ToastFeedback`, `NotificationDrawer`), Drawer Universal `Omni-Input (+)` com Simulação `1x–24x` e `PurchaseSplit`, & Shell Integrado ao `FinanceContext`
+- [ ] **Etapa 11:** Cockpit Executivo (`HomeScreen`) Completo (Regra dos 3 Blocos na Primeira Dobra, Memória de Cálculo & Remanejamento Interativo)
 - [ ] **Etapa 12:** Hub de Fluxo (`FlowHubScreen`: Extrato, Triagem/Duplicidades, Calendário com Vale de Caixa & Projeções 3-24m)
 
 ### Onda 5 — Crédito, Renda Médica & Patrimônio

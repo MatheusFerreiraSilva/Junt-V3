@@ -1,88 +1,82 @@
-import React, { useEffect, useState } from 'react';
-import type { MonthKey, ProfileMode, ThemeMode, ViewScope } from '../../types/finance';
-import { FloatingPillDock, type NavDestination } from './FloatingPillDock';
+import React from 'react';
+import { Cloud, HardDrive, RotateCcw, User } from 'lucide-react';
+import type { SeedScenarioKey } from '../../data/seedHouseholdData';
+import {
+  DEFAULT_MONTH_KEY,
+  useFinanceActions,
+  useFinanceData,
+  useFinanceUI,
+} from '../../context/FinanceContext';
+import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
+import { FloatingPillDock } from './FloatingPillDock';
 import { GlobalHeader } from './GlobalHeader';
 import type { PartnerAvatarSpec } from './PartnerMonogram';
 
 export interface AppShellProps {
-  householdName: string;
-  profileMode: ProfileMode;
-  themeMode: ThemeMode;
-  activeDestination: NavDestination;
-  activeMonthKey: MonthKey;
-  currentMonthKey: MonthKey;
-  viewScope: ViewScope;
-  partnerA: PartnerAvatarSpec;
-  partnerB?: PartnerAvatarSpec;
-  unreadNotificationsCount?: number;
-  onNavigate: (destination: NavDestination) => void;
-  onPrevMonth: () => void;
-  onNextMonth: () => void;
-  onChangeViewScope: (scope: ViewScope) => void;
-  onChangeTheme: (theme: ThemeMode) => void;
-  onChangeProfileMode: (mode: ProfileMode) => void;
-  onOpenOmniInput: () => void;
-  onOpenNotifications: () => void;
-  onOpenAssistant: () => void;
   children: React.ReactNode;
 }
 
-const PROFILE_MODE_OPTIONS: Array<{ value: ProfileMode; label: string }> = [
-  { value: 'couple_standard', label: 'Casal Padrão' },
-  { value: 'medical_shift', label: 'Médico Plantonista' },
-  { value: 'college_mode', label: 'Modo Faculdade' },
-  { value: 'individual_solo', label: 'Individual Solo' },
+const SCENARIO_STUDIO_OPTIONS: Array<{
+  key: SeedScenarioKey;
+  label: string;
+}> = [
+  { key: 'medical_shift', label: 'Casal Médico' },
+  { key: 'couple_standard', label: 'Casal Padrão' },
+  { key: 'college_mode', label: 'Modo Faculdade' },
+  { key: 'clean_slate', label: 'Conta Limpa' },
 ];
 
-export const AppShell: React.FC<AppShellProps> = ({
-  householdName,
-  profileMode,
-  themeMode,
-  activeDestination,
-  activeMonthKey,
-  currentMonthKey,
-  viewScope,
-  partnerA,
-  partnerB,
-  unreadNotificationsCount = 0,
-  onNavigate,
-  onPrevMonth,
-  onNextMonth,
-  onChangeViewScope,
-  onChangeTheme,
-  onChangeProfileMode,
-  onOpenOmniInput,
-  onOpenNotifications,
-  onOpenAssistant,
-  children,
-}) => {
-  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return true;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-  });
+export const AppShell: React.FC<AppShellProps> = ({ children }) => {
+  const { state, snapshot, scenarioKey, syncStatus } = useFinanceData();
+  const {
+    activeDestination,
+    setActiveDestination,
+    targetMonth,
+    stepMonth,
+    viewScope,
+    setViewScope,
+    setThemeMode,
+    resolvedTheme,
+    openOmni,
+    setNotificationsOpen,
+    setAssistantOpen,
+  } = useFinanceUI();
+  const { switchScenario, switchProfileMode, resetScenario } =
+    useFinanceActions();
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const listener = (event: MediaQueryListEvent) => {
-      setSystemPrefersDark(event.matches);
-    };
-    media.addEventListener('change', listener);
-    return () => media.removeEventListener('change', listener);
-  }, []);
+  const { partnerA, partnerB } = resolveHouseholdPartners(state.household);
+  const isMedical = state.household.profileMode === 'medical_shift';
+  const isSolo = state.household.profileMode === 'individual_solo';
 
-  const resolvedTheme: 'obsidian_dark' | 'warm_paper_light' =
-    themeMode === 'system'
-      ? systemPrefersDark
-        ? 'obsidian_dark'
-        : 'warm_paper_light'
-      : themeMode;
+  const partnerASpec: PartnerAvatarSpec = partnerA
+    ? {
+        name: partnerA.name,
+        monogram: partnerA.monogram,
+        color: partnerA.color,
+        shape: isMedical ? 'hexagon' : 'flower',
+      }
+    : {
+        name: 'Você',
+        monogram: 'JU',
+        color: '#D2F865',
+        shape: 'squircle',
+      };
 
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', resolvedTheme);
-    }
-  }, [resolvedTheme]);
+  const partnerBSpec: PartnerAvatarSpec | undefined =
+    !isSolo && partnerB
+      ? {
+          name: partnerB.name,
+          monogram: partnerB.monogram,
+          color: partnerB.color,
+          shape: isMedical ? 'circle' : 'squircle',
+        }
+      : undefined;
+
+  const unreadNotificationsCount = snapshot.notifications.filter(
+    (item) => !item.isRead,
+  ).length;
+
+  const isCloudSynced = syncStatus === 'synced';
 
   return (
     <div
@@ -91,87 +85,115 @@ export const AppShell: React.FC<AppShellProps> = ({
     >
       <FloatingPillDock
         activeDestination={activeDestination}
-        profileMode={profileMode}
+        profileMode={state.household.profileMode}
         resolvedTheme={resolvedTheme}
-        onNavigate={onNavigate}
-        onOpenOmniInput={onOpenOmniInput}
-        onToggleTheme={onChangeTheme}
+        onNavigate={setActiveDestination}
+        onOpenOmniInput={() => openOmni()}
+        onToggleTheme={setThemeMode}
       />
 
       <div className="lg:pl-64 min-h-screen flex flex-col">
         <GlobalHeader
-          householdName={householdName}
-          profileMode={profileMode}
-          partnerA={partnerA}
-          partnerB={partnerB}
-          activeMonthKey={activeMonthKey}
-          currentMonthKey={currentMonthKey}
-          onPrevMonth={onPrevMonth}
-          onNextMonth={onNextMonth}
+          householdName={state.household.name}
+          profileMode={state.household.profileMode}
+          partnerA={partnerASpec}
+          partnerB={partnerBSpec}
+          activeMonthKey={targetMonth}
+          currentMonthKey={DEFAULT_MONTH_KEY}
+          onPrevMonth={() => stepMonth(-1)}
+          onNextMonth={() => stepMonth(1)}
           viewScope={viewScope}
-          onChangeViewScope={onChangeViewScope}
+          onChangeViewScope={setViewScope}
           unreadNotificationsCount={unreadNotificationsCount}
-          onOpenCoupleHub={() => onNavigate('couple_hub')}
-          onOpenNotifications={onOpenNotifications}
-          onOpenAssistant={onOpenAssistant}
+          onOpenCoupleHub={() => setActiveDestination('couple_hub')}
+          onOpenNotifications={() => setNotificationsOpen(true)}
+          onOpenAssistant={() => setAssistantOpen(true)}
         />
 
         <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-28 lg:pb-10 space-y-5">
-          {/* Estúdio de Preview (Etapa 03) */}
+          {/* Estúdio de Cenários Juntô (barra discreta conectada ao FinanceContext) */}
           <section
-            aria-label="Estúdio de Preview (Etapa 03)"
-            className="bento-card p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3"
+            aria-label="Estúdio de Cenários Juntô"
+            className="bento-card p-3 sm:p-4 flex flex-col gap-3"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-              <span className="text-xs font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                Estúdio de Preview (Etapa 03)
-              </span>
-              <div
-                role="group"
-                aria-label="Selecionar tema"
-                className="inline-flex items-center p-0.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] self-start"
-              >
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-[var(--text-secondary)] whitespace-nowrap">
+                  Estúdio de Cenários Juntô
+                </span>
+
+                <span
+                  data-testid="sync-status-badge"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] whitespace-nowrap"
+                >
+                  {isCloudSynced ? (
+                    <Cloud className="w-3.5 h-3.5 text-[var(--pop-emerald)]" />
+                  ) : (
+                    <HardDrive className="w-3.5 h-3.5 text-[var(--pop-lime)]" />
+                  )}
+                  <span>
+                    {isCloudSynced ? 'Nuvem Sincronizada' : 'Local-First'}
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label="Selecionar tema"
+                  className="inline-flex items-center p-0.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setThemeMode('obsidian_dark')}
+                    aria-pressed={resolvedTheme === 'obsidian_dark'}
+                    className={`min-h-[34px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      resolvedTheme === 'obsidian_dark'
+                        ? 'bg-[var(--pop-lime)] text-[#141518]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Obsidian Dark
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setThemeMode('warm_paper_light')}
+                    aria-pressed={resolvedTheme === 'warm_paper_light'}
+                    className={`min-h-[34px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      resolvedTheme === 'warm_paper_light'
+                        ? 'bg-[var(--pop-lime)] text-[#141518]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Warm Paper Light
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => onChangeTheme('obsidian_dark')}
-                  aria-pressed={resolvedTheme === 'obsidian_dark'}
-                  className={`min-h-[36px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
-                    resolvedTheme === 'obsidian_dark'
-                      ? 'bg-[var(--pop-lime)] text-[#141518]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
+                  onClick={resetScenario}
+                  className="min-h-[36px] px-3 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
-                  Obsidian Dark
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeTheme('warm_paper_light')}
-                  aria-pressed={resolvedTheme === 'warm_paper_light'}
-                  className={`min-h-[36px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
-                    resolvedTheme === 'warm_paper_light'
-                      ? 'bg-[var(--pop-lime)] text-[#141518]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  Warm Paper Light
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Resetar Dados Demo</span>
                 </button>
               </div>
             </div>
 
             <div
               role="group"
-              aria-label="Selecionar modo de perfil"
+              aria-label="Alternar cenário de demonstração"
               className="flex flex-wrap items-center gap-1.5"
             >
-              {PROFILE_MODE_OPTIONS.map((opt) => {
-                const active = profileMode === opt.value;
+              {SCENARIO_STUDIO_OPTIONS.map((opt) => {
+                const active = scenarioKey === opt.key && !isSolo;
                 return (
                   <button
-                    key={opt.value}
+                    key={opt.key}
                     type="button"
-                    onClick={() => onChangeProfileMode(opt.value)}
+                    onClick={() => switchScenario(opt.key)}
                     aria-pressed={active}
-                    className={`min-h-[36px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                    className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       active
                         ? 'bg-[var(--pop-cobalt)] text-white'
                         : 'bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
@@ -181,6 +203,20 @@ export const AppShell: React.FC<AppShellProps> = ({
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => switchProfileMode('individual_solo')}
+                aria-pressed={isSolo}
+                className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  isSolo
+                    ? 'bg-[var(--pop-cobalt)] text-white'
+                    : 'bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                }`}
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Individual Solo</span>
+              </button>
             </div>
           </section>
 

@@ -27,6 +27,8 @@
   --pop-pink: #F472B6;
   --pop-violet: #8B5CF6;
   --pop-ink: #141518;
+  --text-marigold: #F9C846;
+  --text-emerald: #10B981;
 }
 
 [data-theme="warm_paper_light"] {
@@ -42,6 +44,8 @@
   --text-secondary: #52525B;
   --dock-bg: #141518;
   --card-shadow: 0 2px 12px rgba(20, 21, 24, 0.04);
+  --text-marigold: #B45309;
+  --text-emerald: #047857;
 }
 
 html,

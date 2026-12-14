@@ -913,49 +913,44 @@ export interface FullAppDomainSnapshot {
 
 ---
 
-## 3. Arquitetura de Estado Reativo & Persistência (Contrato da Etapa 09: `FinanceContext` + `localStore`)
+## 3. Arquitetura de Estado Reativo, Persistência & Parser NLP (Etapas 09 & 10)
 
-Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 100% de separação entre estado puro e ações estáveis, a Etapa 09 implementará dois contextos independentes em `src/context/FinanceContext.tsx`:
+Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 100% de separação entre dados derivados, estado efêmero de interface e ações estáveis, `src/context/FinanceContext.tsx` implementa **3 contextos divididos** consumidos por hooks dedicados:
 
-1. **`FinanceStateContext` (`DomainSnapshotInput` + UI/Sync meta):**
-   - Mantém o `DomainSnapshotInput` completo (`household`, `accounts`, `creditCards`, `categories`, `transactions`, `installments`, `fixedBills`, `budgets`, `reinforcements`, `medicalShifts`, `careerCosts`, `pots`, `potMovements`, `agreements`).
-   - Mantém estado de navegação, seleção e persistência:
-     - `activeMonthKey: MonthKey` (`YYYY-MM`)
-     - `referenceDate: ISODate` (`YYYY-MM-DD`)
-     - `viewScope: ViewScope` (`'couple' | 'partnerA' | 'partnerB'`)
-     - `selectedCreditCardId: string | 'all'`
-     - `forecastHorizonMonths: 3 | 6 | 12 | 24`
-     - `activeSeedScenario: SeedScenarioKey`
-     - `readNotificationIds: string[]`
-     - `isHydrated: boolean`
-     - `syncStatus: 'local' | 'syncing' | 'synced' | 'offline_queued' | 'error'`
-   - Expõe snapshot computado via `useMemo` chamando `selectFullAppSnapshot(snapshotInput, queryParams)`.
+1. **`FinanceDataContext` / `useFinanceData()`:**
+   - `state: DomainSnapshotInput`
+   - `snapshot: FullAppDomainSnapshot` (derivado exclusivamente por `useMemo(() => selectFullAppSnapshot(state, ...))` com mesclagem do estado de leitura de notificações)
+   - `scenarioKey: SeedScenarioKey`
+   - `syncStatus: CloudSyncStatus` (`'local_only' | 'connecting' | 'synced' | 'offline_queued' | 'error'`)
+   - `isFirebaseConfigured: boolean`
+   - `lastUndoAction: UndoEntry | null` (`{ label, previousState, previousScenarioKey }`)
 
-2. **`FinanceDispatchContext` (Ações memoizadas / estáveis):**
-   - `setProfileMode(mode: ProfileMode)` e `loadSeedScenario(scenario: SeedScenarioKey)` (inicializa via `createSeedSnapshot`)
-   - `setExperienceTier(tier: ExperienceTier)`
-   - `setViewScope(scope: ViewScope)` e `setActiveMonth(monthKey: MonthKey)`
-   - `setSelectedCreditCardId(cardId: string | 'all')` e `setForecastHorizon(horizon: 3 | 6 | 12 | 24)`
-   - `setTheme(theme: ThemeMode)` e `updateHouseholdSettings(partial: Partial<HouseholdSettings>)`
-   - `addTransaction(payload)` (suporta `splits?: PurchaseSplit[]` e atualiza `currentBalanceCents` de `BankAccount` atomicamente quando não for `credit` e `isSettled === true`)
-   - `deleteTransaction(txId)` / `resolveDuplicateTransaction(txId, action: 'keep' | 'merge' | 'discard')`
-   - `addInstallmentPurchase(payload)` (cria **1 único** `InstallmentPurchase`, nunca `N` `Transaction`s)
-   - `prepayInstallments(installmentId, count, discountCents, accountId)` (incrementa `anticipatedCount` e `anticipationDiscountCents`)
-   - `reserveFixedBill(billId)` / `payFixedBill(billId, accountId)` / `addFixedBill(payload)` (atualiza `statusByMonth[activeMonthKey]`)
-   - `rebalanceBudget(fromCategoryId, toCategoryId, amountCents, reason?)` (cria `BudgetReinforcement`)
-   - `addMedicalShift(payload)` / `updateMedicalShiftStatus(shiftId, nextStatus)`
-   - `reconcileMedicalShift(shiftId, { actualGrossCents, deductionsOrGlosasCents, actualPaymentDate, targetAccountId })` (muda para `paid_reconciled`, calcula imposto via `taxShiftEngine`, credita conta líquida e bloqueia reserva no `TaxReserveVault`)
-   - `addCareerCost(payload)` / `toggleCareerCost(costId)`
-   - `movePotBalance(potId, type: 'contribution' | 'redemption', amountCents, linkedAccountId)` (garante Soma Zero entre `BankAccount.currentBalanceCents` e `Pot.balanceCents` / `investedPrincipalCents`)
-   - `markToMarketPot(potId, newActualBalanceCents, justification?)` (gera `PotMovement` tipo `mark_to_market` sem alterar principal nem receitas/despesas)
-   - `recordPartnerSettlement(fromUid, toUid, amountCents, fromAccountId?, toAccountId?)`
-   - `updateCoupleAgreement(agreementId, patch, changedByUid)` (registra entrada em `CoupleAgreementHistoryEntry[]`)
-   - `importBankStatementTransactions(items)` & `markNotificationRead(id)`
+2. **`UIStateContext` / `useFinanceUI()`:**
+   - Navegação e escopo: `activeDestination`, `setActiveDestination`, `targetMonth`, `setTargetMonth`, `stepMonth(offset)`, `referenceDate` (`'2026-12-14'`), `viewScope`, `setViewScope`
+   - Tema e filtros: `themeMode`, `setThemeMode`, `resolvedTheme` (`'obsidian_dark' | 'warm_paper_light'`), `selectedCreditCardId`, `setSelectedCreditCardId`, `forecastHorizonMonths`, `setForecastHorizonMonths`
+   - Drawers e toasts: `isOmniOpen`, `omniInitialKind`, `openOmni(initialKind?)`, `closeOmni()`, `isNotificationsOpen`, `setNotificationsOpen`, `isAssistantOpen`, `setAssistantOpen`, `readNotificationIds`, `markNotificationRead(id)`, `toastMessage`, `dismissToast()`
+   - Atalhos globais de teclado: `+` ou `n` abre o `OmniInputDrawer` (exceto durante digitação em `input`/`textarea`/`select`); `Escape` fecha drawers abertos.
 
-3. **Persistência Local-First (`src/services/localStore.ts`):**
-   - Chave versionada em `localStorage`: `'junto_v1_state'`.
-   - Estrutura serializada inclui `{ version: 1, updatedAt, activeMonthKey, viewScope, activeSeedScenario, readNotificationIds, data: DomainSnapshotInput }`.
-   - Hidratação inicial defensiva: valida shape mínimo; se ausente ou corrompida, inicializa com `createSeedSnapshot('couple_standard')`.
+3. **`FinanceActionsContext` / `useFinanceActions()` (Ações atômicas invariantes):**
+   - Undo: `undoLastAction()` (restaura snapshot anterior da pilha de até 10 ações)
+   - Transações e Triagem: `addTransaction(input)` (valida `PurchaseSplit` com soma exata e atualiza `currentBalanceCents` quando `isSettled && paymentMethod !== 'credit'`), `updateTransaction(id, patch)`, `deleteTransaction(id)`, `resolveTransactionTriage(id, 'verify' | 'discard_duplicate')`
+   - Parcelamento Único (Lei #5): `addInstallmentPurchase(input)` (cria **1 único** `InstallmentPurchase` calculando `firstInstallmentMonth` via `resolveFirstInstallmentMonth` e fatia via `splitInstallmentCents`), `anticipateInstallment(installmentId, count, discountCents)`
+   - Contas Fixas & Orçamentos: `toggleFixedBillStatus(billId, monthKey)` (ciclo `pending -> reserved -> paid` gerando/estornando lançamento liquidado correspondente para preservar `SafeToSpend`), `applyBudgetRebalance({ fromCategoryId, toCategoryId, amountCents, reason? })`, `setCategoryBaseBudget(categoryId, monthKey, baseLimitCents)`
+   - Plantões Médicos & Carreira: `addMedicalShift(input)`, `transitionMedicalShiftStatus(shiftId, nextStatus, payload?)`, `addCareerCost`, `toggleCareerCost`, `deleteCareerCost`
+   - Protocolo X (3 Potes): `recordPotMovement(input)`, `addDreamGoal(dream)`, `allocateToDreamGoal(dreamId, amountCents)`, `executeWindfallSplit(totalWindfallCents, weights)`
+   - Casal, Cenários & Portabilidade: `updateHouseholdSettings(patch)`, `switchProfileMode(mode)`, `switchExperienceTier(tier)`, `saveCoupleAgreement(agreement)`, `switchScenario(scenario)`, `resetScenario()`, `importSnapshot(imported)`
+
+4. **Persistência Local-First (`src/services/storagePersistence.ts`):**
+   - Chaves versionadas em `localStorage`: `JUNTO_STORAGE_KEY = 'junto_os_snapshot_v1'` (`{ version: 1, updatedAt, scenarioKey, snapshot }`) e `JUNTO_UI_PREFS_KEY = 'junto_os_ui_prefs_v1'` (`{ themeMode, viewScope, targetMonth }`).
+   - API: `isValidDomainSnapshot`, `loadPersistedSnapshot`, `savePersistedSnapshot`, `loadUIPreferences`, `saveUIPreferences`, `exportSnapshotAsJSON`, `parseImportedSnapshotJSON`, `clearAllLocalStorage`.
+
+5. **Adaptador Cloud Sync Seguro (`src/services/firebaseAdapter.ts`):**
+   - `resolveFirebaseRuntimeConfig()`, `createCloudSyncAdapter()`, `defaultCloudSyncAdapter: CloudSyncAdapter`.
+   - Carrega SDK modular apenas quando `VITE_FIREBASE_*` válidos existem e o pacote está instalado; caso contrário opera em `status: 'local_only'` sem erros de runtime ou build.
+
+6. **Parser NLP Puro (`src/domain/omniInputParser.ts`):**
+   - `parseOmniInputText(rawText: string, snapshot: DomainSnapshotInput): ParsedOmniDraft`
+   - Extrai valor em centavos (`120,50`, `2k`, `6.5k`), parcelas (`3x`, `10 parcelas`), plantões (`plantão`, `12h`/`24h`, `noturno`/`diurno`, hospital), transferências/potes, receitas, forma de pagamento, cartão/conta correspondente, categoria sugerida e `scope` (`couple` / `partnerA` / `partnerB`).
 
 ---
 

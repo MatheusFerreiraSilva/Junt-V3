@@ -70,8 +70,10 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
         ? 'Previsto'
         : null;
 
-  const firstNameA = partnerA.name.split(' ')[0] ?? 'Parceiro A';
-  const firstNameB = partnerB?.name.split(' ')[0] ?? 'Parceiro B';
+  const firstNameA =
+    partnerA.name.replace(/^dra?\.\s+/i, '').split(' ')[0] ?? 'Parceiro A';
+  const firstNameB =
+    partnerB?.name.replace(/^dra?\.\s+/i, '').split(' ')[0] ?? 'Parceiro B';
 
   const scopeOptions: Array<{ value: ViewScope; label: string }> = [
     { value: 'couple', label: 'Casal' },
