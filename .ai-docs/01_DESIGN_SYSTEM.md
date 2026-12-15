@@ -197,4 +197,24 @@ Cada sub-módulo interno recebe um token cromático determinístico para reconhe
 - Exibe as **4 Super-Abas** como nós expansíveis em árvore hierárquica, destacando a Super-Aba ativa e listando abaixo seus sub-módulos visíveis com ponto/pílula do respectivo token de cor (`lime`, `emerald`, `cobalt`, `coral`, `amber`, `violet`, `sky`, `slate`) e atalho numérico correspondente.
 - O mini-card vivo do **Escudo Patrimonial** e os gatilhos de tema (`Obsidian` / `Warm Paper`) + atalhos (`?`) permanecem ancorados no rodapé da Sidebar.
 
+---
 
+## 11. Sistema de Movimento — Tactile Spring & Liquid Motion (Camadas 1 e 2)
+
+Para transformar o **Tactile Pop-Bento** em uma experiência física responsiva, sem latência e acessível, o Juntô adota o sistema **Tactile Spring & Liquid Motion** estruturado em **2 Camadas** ao longo da Onda V2-4 e da Onda V2-6, apoiado em **5 Pilares**:
+
+### Os 5 Pilares de Animação & Física Tátil
+1. **Física de Clique Tátil (*Press & Spring Release*):**
+   - Micro-compressão ativa em `BentoCard` interativo (`scale(0.97)`) e no botão central elevado `+` (`scale(0.93)`) durante `:active`, com retorno exponencial `cubic-bezier(0.22, 1, 0.36, 1)` em `160ms`.
+2. **Fade-In & Fade-Out Real em Modais e Drawers (`useAnimatedPresence`):**
+   - Hook dedicado que mantém o componente montado por `180ms` após `isOpen = false` para animar suavemente a saída do *backdrop* e do painel (`scale(0.96)` + `opacity: 0`) antes da desmontagem definitiva no DOM.
+3. **Transição de Microambientes & Cascata Bento (*Stagger*):**
+   - Alternância entre Super-Abas (`Cockpit`, `Operações`, `Patrimônio`, `Estratégia`) e Sub-módulos com *cross-fade* direcional (`180ms`, `translateY(6px) -> 0`) e entrada em cascata (`35ms` de defasagem entre os 4 primeiros cards).
+4. **Indicador Líquido na Dock & Command Launcher 2x2:**
+   - Pílula ativa deslizante/pulsante na `FloatingPillDock` (mobile e tablet) e expansão radial tátil do **Command Launcher Bento Colorido (2x2)** (`scale(0.94) -> 1`) ao tocar novamente na Super-Aba ativa.
+5. **Interpolação de Valores Heróis & Acessibilidade (`prefers-reduced-motion`):**
+   - Rolagem numérica suave (`280ms`) nos números principais do Cockpit e Patrimônio e desenho progressivo de gráficos na **Camada 2**, respeitando integralmente `@media (prefers-reduced-motion: reduce)` (que zera deslocamentos espaciais e substitui por transição instantânea ou opacidade mínima).
+
+### Distribuição em Camadas no Roadmap V2
+- **Camada 1 (Antecipada nas Etapas `V2-12` e `V2-13` — Onda V2-4):** Física de clique tátil, `useAnimatedPresence` em drawers/modais, pílula líquida da Dock, abertura animada do Command Launcher 2x2 e cascata Bento inicial.
+- **Camada 2 (Refinamento na Etapa `V2-22` — Onda V2-6):** Interpolação numérica suave (`280ms`) dos valores heróis, animação de desenho dos gráficos compostos/fatura e *skeletons* Bento com zero *layout shift*.

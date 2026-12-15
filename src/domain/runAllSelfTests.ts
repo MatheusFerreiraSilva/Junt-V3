@@ -2,12 +2,14 @@ import { runSecurityResilienceSelfTests } from '../services/securityResilience.t
 import { runCurrencySelfTests } from '../utils/currency.test';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
+import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
 import { runPhase4SelfTests } from './phase4.selftest';
 import { runPhase5SelfTests } from './phase5.selftest';
 import { runPhase6SelfTests } from './phase6.selftest';
 import { runPhase7SelfTests } from './phase7.selftest';
 import { runPhase8SelfTests } from './phase8.selftest';
 import { runPhase9SelfTests } from './phase9.selftest';
+import { runRecurringEngineSelfTests } from './recurringEngine.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
 
@@ -36,7 +38,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 12 suítes determinísticas de regressão do Juntô (Etapas 02 a 21)
+ * Executa todas as 14 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-05)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -58,6 +60,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapas 15 & 16 — Wealth & Couple Helpers', run: runWealthCoupleSelfTests },
     { name: 'Etapa 17 — StatementImportParser (CSV/OFX/Duplicidades)', run: runStatementImportSelfTests },
     { name: 'Etapa 20 — Segurança, Checksum de Backup & Offline Queue', run: runSecurityResilienceSelfTests },
+    { name: 'Etapa V2-04 — Microambientes & Navegação EIXO (4x15)', run: runMicroenvironmentConfigSelfTests },
+    { name: 'Etapa V2-05 — Recorrências, Lei #11 & Anomalias (CADÊNCIA)', run: runRecurringEngineSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

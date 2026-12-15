@@ -935,25 +935,28 @@ export interface FullAppDomainSnapshot {
 /** ALFA × EIXO: Super-Abas Institucionais e Microambientes Coloridos */
 export type SuperTabId = 'cockpit' | 'operations' | 'wealth' | 'strategy';
 
-export type CockpitSubModuleId = 'cockpit_home' | 'cockpit_anomalies';
+export type CockpitSubModuleId =
+  | 'overview'
+  | 'daily_pace'
+  | 'fixed_commitments';
 
 export type OperationsSubModuleId =
-  | 'ops_flow'
-  | 'ops_recurring'
-  | 'ops_credit_radar'
-  | 'ops_import';
+  | 'shifts'
+  | 'credit'
+  | 'ledger'
+  | 'budgets';
 
 export type WealthSubModuleId =
-  | 'wealth_shield'
-  | 'wealth_dreams'
-  | 'wealth_freedom'
-  | 'wealth_simulator';
+  | 'all_pots'
+  | 'shield_p1'
+  | 'dreams_p2'
+  | 'freedom_p3';
 
 export type StrategySubModuleId =
-  | 'strategy_medical'
-  | 'strategy_tax_oracle'
-  | 'strategy_whatif_sandbox'
-  | 'strategy_couple_settings';
+  | 'calendar_invoices'
+  | 'forecast_macro'
+  | 'couple_sync'
+  | 'settings_vault';
 
 export type SubModuleId =
   | CockpitSubModuleId
@@ -962,13 +965,13 @@ export type SubModuleId =
   | StrategySubModuleId;
 
 export type ModuleAccentColor =
+  | 'lime'
   | 'emerald'
   | 'cobalt'
-  | 'violet'
   | 'coral'
-  | 'marigold'
-  | 'teal'
   | 'amber'
+  | 'violet'
+  | 'sky'
   | 'slate';
 
 /** BETA × CADÊNCIA: Recorrências Idempotentes, Anomalias, Ciclo de Cartão & Importação Aprendida */

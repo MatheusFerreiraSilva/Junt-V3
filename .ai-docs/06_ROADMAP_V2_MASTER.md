@@ -56,8 +56,8 @@ A V2 do **Juntô** nasce do cruzamento matricial entre **5 Protocolos Gregos** (
 - [x] **Etapa V2-03 — Seeds V2 & Migração Segura Local-First (`src/data/seedHouseholdData.ts`, `storagePersistence.ts`, `FinanceContext.tsx`)**: `migrateSnapshotToV2(input)` pura, exportação `schemaVersion: 2` com validação retrocompatível de checksum V1/V2 e datasets multi-perfil (`medical_shift`, `couple_standard`, `college_mode`, `individual_solo`, `clean_slate`) enriquecidos com recorrências, `LiquidityTier`, `MedicalTaxProfile` e `learnedMerchantCategories`
 
 ### Onda V2-2 — Motores Matemáticos Puros & Suítes de Teste (`V2-04..V2-09`)
-- [ ] **Etapa V2-04 — Matriz Pura de Microambientes & Navegação (`src/domain/microenvironmentConfig.ts`)**: mapeamento determinístico das 4 Super-Abas $\times$ Sub-Módulos por `ProfileMode` e `ExperienceTier` + tokens semânticos de cor + Suíte #13
-- [ ] **Etapa V2-05 — Motor Puro de Recorrências & Detector de Anomalias (`src/domain/recurringEngine.ts`)**: projeção idempotente por `(ruleId, monthKey)` (**Lei #11**), média móvel de 3 ciclos e alertas `> 20%` + Suíte #14
+- [x] **Etapa V2-04 — Matriz Pura de Microambientes & Navegação (`src/domain/microenvironmentConfig.ts`)**: mapeamento determinístico das 4 Super-Abas $\times$ Sub-Módulos por `ProfileMode` e `ExperienceTier` + tokens semânticos de cor + Suíte #13
+- [x] **Etapa V2-05 — Motor Puro de Recorrências & Detector de Anomalias (`src/domain/recurringEngine.ts`)**: projeção idempotente por `(ruleId, monthKey)` (**Lei #11**), média móvel de 3 ciclos e alertas `> 20%` + Suíte #14
 - [ ] **Etapa V2-06 — Radar de Ciclo de Cartão & Memória de Importação (`src/domain/cardCycleEngine.ts`, upgrade `statementImportParser.ts`)**: cálculo exato de `daysUntilClosing`, `daysUntilDueDate`, `daysOfFloatToday`, `isBestCardToday` (**Lei #12**) e `LearnedMerchantRule` + Suíte #15
 - [ ] **Etapa V2-07 — Motor de Juros Compostos Reais & Liquidez (`src/domain/wealthProjectionEngine.ts`, upgrade `shieldEngine.ts`)**: projeções em `Cents` + `bps` (`CDI`, `IPCA`, IR — **Lei #13**) e barreira `D+0`/`D+1` no Escudo (**Lei #14**) + Suíte #16
 - [ ] **Etapa V2-08 — Inteligência Fiscal Médica Híbrida PF/PJ (`src/domain/taxShiftEngine.ts` v2)**: tabela progressiva Carnê-Leão, Simples Nacional Anexo III/V com Fator R, Lucro Presumido e alerta de faixa/teto 12m (**Lei #15**) + Suíte #17
@@ -68,8 +68,8 @@ A V2 do **Juntô** nasce do cruzamento matricial entre **5 Protocolos Gregos** (
 - [ ] **Etapa V2-11 — Evolução do `FinanceContext.tsx` & Persistência**: split de estado de navegação V2 (`activeSuperTab`, `activeSubModule`, `isLauncherOpen`), ações atômicas idempotentes de recorrência, aprendizado de merchant na importação, configuração de taxas/liquidez dos potes e perfis fiscais
 
 ### Onda V2-4 — Esqueleto de Navegação & UI Base (`V2-12..V2-14`)
-- [ ] **Etapa V2-12 — Nova `FloatingPillDock` (4 Super-Abas) & Sidebar Desktop Hierárquica Colorida**: 2 abas à esquerda do `+` (`Cockpit`, `Operações`), 2 à direita (`Patrimônio`, `Estratégia`) e árvore colorida no Desktop
-- [ ] **Etapa V2-13 — Command Launcher Bento Colorido (2x2) com KPIs Vivos**: abertura ao tocar novamente na Super-Aba ativa ou via atalho, com 4 cards coloridos exibindo métricas reais do snapshot e salto em 1 clique
+- [ ] **Etapa V2-12 — Nova `FloatingPillDock` (4 Super-Abas), Sidebar Hierárquica & Motion System Camada 1**: 2 abas à esquerda do `+` (`Cockpit`, `Operações`), 2 à direita (`Patrimônio`, `Estratégia`), árvore colorida no Desktop e início da **Camada 1 do Motion System** (física tátil de clique `scale(0.97)`/`scale(0.93)`, indicador líquido na dock, hook `useAnimatedPresence` com `180ms` de saída real)
+- [ ] **Etapa V2-13 — Command Launcher Bento Colorido (2x2) com KPIs Vivos & Cascata Bento**: abertura ao tocar novamente na Super-Aba ativa ou via atalho, com expansão radial animada (`scale(0.94) -> 1`), cascata Bento (`35ms` stagger), 4 cards coloridos exibindo métricas reais do snapshot e salto em 1 clique
 - [ ] **Etapa V2-14 — Adaptação do `App.tsx`, `GlobalHeader.tsx` & `useKeyboardShortcuts.ts`**: roteamento completo por `SuperTabId`/`SubModuleId`, breadcrumbs contextuais e atualização dos atalhos de teclado (`1..4` Super-Abas, `0` Launcher)
 
 ### Onda V2-5 — Interfaces Complexas & Simuladores (`V2-15..V2-21`)
@@ -82,6 +82,6 @@ A V2 do **Juntô** nasce do cruzamento matricial entre **5 Protocolos Gregos** (
 - [ ] **Etapa V2-21 — Super-Aba Estratégia: Laboratório Sandbox "E Se?" & Gemini AI Grounding V2**: interface lado a lado `Baseline vs. Simulado` sem mutar dados reais e atualização de `geminiAdvisorService.ts` com todos os sinais V2
 
 ### Onda V2-6 — Acabamento Flagship & Certificação Final (`V2-22..V2-24`)
-- [ ] **Etapa V2-22 — Coreografia de Micro-Interações, Skeletons Bento & `prefers-reduced-motion`**: transições suaves entre Super-Abas e sub-módulos sem layout shift
+- [ ] **Etapa V2-22 — Motion System Camada 2, Skeletons Bento & `prefers-reduced-motion`**: interpolação numérica suave (`280ms`) nos valores heróis, animação de desenho em gráficos de patrimônio/fatura, transições entre Super-Abas e sub-módulos sem layout shift e respeito integral a `prefers-reduced-motion`
 - [ ] **Etapa V2-23 — Auditoria Visual & Acessibilidade WCAG AA Multi-Device**: validação de contraste nas 8 cores semânticas do Command Launcher, foco visível por teclado e alvos `>= 44x44px` em Mobile/Tablet/Desktop
 - [ ] **Etapa V2-24 — Certificação Final V2 (16 Leis Invioláveis + 18 Suítes + Browser QA + PWA Cache Bump)**: atualização de `runtimeInvariantAudit.ts` (16/16), `runAllSelfTests.ts` (18/18), `sw.js` e `SystemDiagnosticsModal.tsx`
