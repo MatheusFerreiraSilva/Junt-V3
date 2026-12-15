@@ -99,6 +99,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── cashflowForecastEngine.ts  # Projeções macro de 3, 6, 12 e 24 meses
     │   ├── omniInputParser.ts         # Parser NLP em português puro do Omni-Input (+)
     │   ├── flowLedgerHelpers.ts       # Filtros, agrupamento diário Soma Zero e alívio de parcelas
+    │   ├── creditMedicalHelpers.ts    # Helpers puros de Crédito & Carreira Médica (Etapas 13–14)
     │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
     │   ├── phase4.selftest.ts         # Autotestes Etapa 04
     │   ├── phase5.selftest.ts         # Autotestes Etapa 05
@@ -107,6 +108,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── phase8.selftest.ts         # Autotestes Etapa 08 & Regressão Onda 2
     │   ├── phase9.selftest.ts         # Autotestes Etapa 09 (Parser NLP do Omni-Input)
     │   ├── flowLedgerHelpers.test.ts  # Autotestes Etapa 12 (Agrupamento Soma Zero & Filtros)
+    │   ├── creditMedicalHelpers.selftest.ts # Autotestes Etapas 13 & 14 (Crédito & Carreira Médica)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
     ├── services/                      # Persistência Local-First e adaptador opcional Firebase
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON
@@ -133,6 +135,18 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
         │   ├── FoodPacingCard.tsx
         │   ├── ProtectedCommitmentsCard.tsx
         │   └── SafeToSpendHeroCard.tsx
+        ├── credit/                    # Módulo de Crédito, Teto 12m, VPL & Carnês (Etapa 13)
+        │   ├── CreditHealthAndInstallments.tsx
+        │   ├── CreditScreen.tsx
+        │   ├── InstallmentCapGauge.tsx
+        │   ├── InvoiceTripartiteCard.tsx
+        │   └── PurchaseSimulatorModal.tsx
+        ├── medical/                   # Módulo Médico: Plantões, Impostos & Carreira (Etapa 14)
+        │   ├── CareerBreakEvenCard.tsx
+        │   ├── HospitalScoreboardCard.tsx
+        │   ├── MedicalCareerScreen.tsx
+        │   ├── ShiftsReceivablesBoard.tsx
+        │   └── TaxRegimeAndVaultCard.tsx
         └── flow/                      # Hub de Fluxo, Razão, Orçamentos & Previsões (Etapa 12)
             ├── CashflowCalendarForecast.tsx
             ├── CategoryBudgetsPanel.tsx
@@ -140,9 +154,9 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
             ├── QuickRebalanceModal.tsx
             ├── ReinforcementProvenanceBar.tsx
             └── UnifiedLedgerList.tsx
-    # Módulos planejados para Etapas 13–22:
+    # Módulos planejados para Etapas 15–22:
     # - src/domain/statementImport.ts
-    # - src/components/{credit,medical,wealth,couple,modals,ai}/*
+    # - src/components/{wealth,couple,modals,ai}/*
 ```
 
 ---
@@ -171,10 +185,10 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 - [x] **Etapa 12:** Hub de Fluxo (`FlowHubScreen`: Extrato Unificado com Triagem/Duplicidades, Orçamentos com Proveniência e Remanejamento, Calendário com Vale de Caixa & Projeções 3–24m)
 
 ### Onda 5 — Crédito, Renda Médica & Patrimônio
-- [ ] **Etapa 13:** Módulo de Crédito (`CreditScreen`: Raio-X Tripartite, Teto de Parcelas, Score/Radar Unificado & Carnês)
-- [ ] **Etapa 14:** Simulador VPL (`SmartPurchaseSimulatorDrawer`), Auditoria de Fatura & Antecipação de Parcelas
-- [ ] **Etapa 15:** Plantões Médicos, Cofre Tributário, Hospital Scoreboard & Break-even (`MedicalShiftsScreen`)
-- [ ] **Etapa 16:** Protocolo X (3 Potes), Hub do Casal Enxuto (Combinados + Modo Copiloto), Modo Faculdade & Ajustes (`WealthCoupleHub`)
+- [x] **Etapa 13:** Módulo de Crédito Completo (`CreditScreen`: Raio-X Tripartite da Fatura, Termômetro de Teto de Parcelas + Horizonte 12m, Simulador Inteligente VPL vs. À Vista, Score de Uso Inteligente com Radar de Fragmentação & Antecipação de Carnês)
+- [x] **Etapa 14:** Módulo Médico — Plantões, Impostos & Carreira (`MedicalCareerScreen`: Competência vs. Caixa com conciliação 1 clique, `HospitalScoreboardCard` D+X/Glosas, Break-Even de Custos de Carreira & Cofre Tributário / Regime Fiscal)
+- [ ] **Etapa 15:** Protocolo X Completo (Escudo Patrimonial, Sonhos & Metas, Liberdade, WindfallRouter e Aportes/Resgates)
+- [ ] **Etapa 16:** Hub do Casal Completo (Equalização bilateral, Combinados com histórico, Modo Copiloto WhatsApp, Modo Faculdade & Ajustes)
 
 ### Onda 6 — Identidade Tactile Pop-Bento & Visualizações Assinatura
 - [ ] **Etapa 17:** Biblioteca de Mascotes Geométricos Reativos (`<JuntôMascot />`)

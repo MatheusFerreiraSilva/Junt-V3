@@ -1,13 +1,30 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
+import type { CategoryBudgetStatus, ForecastMonthPoint } from '../types/finance';
 import {
   countBudgetOverruns,
   detectInstallmentDropMonths,
   filterLedgerEntries,
   groupLedgerEntriesByDate,
 } from './flowLedgerHelpers';
-import type { CategoryBudgetStatus, ForecastMonthPoint } from '../types/finance';
 import type { UnifiedLedgerEntry } from './unifiedLedger';
+
+export interface FlowLedgerSelfTestReport {
+  passed: boolean;
+  results: string[];
+}
+
+function assertCondition(
+  condition: boolean,
+  label: string,
+  results: string[],
+): boolean {
+  console.assert(condition, `[FlowLedger SelfTest] FALHA: ${label}`);
+  if (condition) {
+    results.push(`PASS: ${label}`);
+    return true;
+  }
+  results.push(`FAIL: ${label}`);
+  return false;
+}
 
 const sampleEntries: UnifiedLedgerEntry[] = [
   {
@@ -80,53 +97,70 @@ const sampleEntries: UnifiedLedgerEntry[] = [
   },
 ];
 
-test('groupLedgerEntriesByDate keeps Zero-Sum on neutral_transfer', () => {
+export function runFlowLedgerSelfTests(): FlowLedgerSelfTestReport {
+  const results: string[] = [];
+  let allPassed = true;
+
+  const check = (condition: boolean, label: string): void => {
+    if (!assertCondition(condition, label, results)) {
+      allPassed = false;
+    }
+  };
+
   const groups = groupLedgerEntriesByDate(sampleEntries);
-  assert.equal(groups.length, 2);
-  assert.equal(groups[0].date, '2026-12-10');
-  assert.equal(groups[0].inflowCents, 500000);
-  assert.equal(groups[0].outflowCents, 0);
-  assert.equal(groups[0].netCents, 500000);
+  check(
+    groups.length === 2 &&
+      groups[0].date === '2026-12-10' &&
+      groups[0].inflowCents === 500000 &&
+      groups[0].outflowCents === 0 &&
+      groups[0].netCents === 500000 &&
+      groups[1].date === '2026-12-09' &&
+      groups[1].outflowCents === 48500 &&
+      groups[1].netCents === -48500,
+    'groupLedgerEntriesByDate preserva Soma Zero em neutral_transfer e calcula subtotais diários',
+  );
 
-  assert.equal(groups[1].date, '2026-12-09');
-  assert.equal(groups[1].outflowCents, 48500);
-  assert.equal(groups[1].netCents, -48500);
-});
-
-test('filterLedgerEntries filters by pending triage, installments and search', () => {
   const triageOnly = filterLedgerEntries(sampleEntries, {
     searchQuery: '',
     categoryId: 'all',
     typeFilter: 'all',
     onlyPendingTriage: true,
   });
-  assert.equal(triageOnly.length, 1);
-  assert.equal(triageOnly[0].id, 'tx_dup');
-
   const installmentsOnly = filterLedgerEntries(sampleEntries, {
     searchQuery: 'notebook',
     categoryId: 'all',
     typeFilter: 'installments',
     onlyPendingTriage: false,
   });
-  assert.equal(installmentsOnly.length, 1);
-  assert.equal(installmentsOnly[0].id, 'virt_1');
-});
+  check(
+    triageOnly.length === 1 &&
+      triageOnly[0].id === 'tx_dup' &&
+      installmentsOnly.length === 1 &&
+      installmentsOnly[0].id === 'virt_1',
+    'filterLedgerEntries filtra triagem pendente, parcelas virtuais e busca textual',
+  );
 
-test('countBudgetOverruns & detectInstallmentDropMonths compute accurate summaries', () => {
   const statuses = [
     { overrunCents: 0 },
     { overrunCents: 1500 },
     { overrunCents: 200 },
   ] as CategoryBudgetStatus[];
-  assert.equal(countBudgetOverruns(statuses), 2);
-
   const points = [
     { monthKey: '2026-12', committedInstallmentsCents: 120000 },
     { monthKey: '2027-01', committedInstallmentsCents: 120000 },
     { monthKey: '2027-02', committedInstallmentsCents: 70000 },
   ] as ForecastMonthPoint[];
   const drops = detectInstallmentDropMonths(points);
-  assert.equal(drops.has('2027-01'), false);
-  assert.equal(drops.has('2027-02'), true);
-});
+
+  check(
+    countBudgetOverruns(statuses) === 2 &&
+      !drops.has('2027-01') &&
+      drops.has('2027-02'),
+    'countBudgetOverruns e detectInstallmentDropMonths detectam estouros e alívio de parcelas',
+  );
+
+  return {
+    passed: allPassed,
+    results,
+  };
+}

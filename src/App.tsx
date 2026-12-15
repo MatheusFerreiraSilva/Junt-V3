@@ -5,9 +5,7 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  CheckCircle2,
   Copy,
-  CreditCard,
   Download,
   ShieldCheck,
   Sparkles,
@@ -16,10 +14,12 @@ import {
   X,
 } from 'lucide-react';
 import { CockpitScreen } from './components/cockpit/CockpitScreen';
+import { CreditScreen } from './components/credit/CreditScreen';
 import {
   FlowHubScreen,
   type FlowSubTab,
 } from './components/flow/FlowHubScreen';
+import { MedicalCareerScreen } from './components/medical/MedicalCareerScreen';
 import { OmniInputDrawer } from './components/omni/OmniInputDrawer';
 import { BentoCard } from './components/shared/BentoCard';
 import { JuntoMascot } from './components/shared/JuntoMascot';
@@ -38,14 +38,9 @@ import {
   clearAllLocalStorage,
   exportSnapshotAsJSON,
 } from './services/storagePersistence';
-import type { ShiftLifecycleStatus } from './types/finance';
 import { formatBRL } from './utils/currency';
 
-const SHIFT_STATUS_LABEL: Record<ShiftLifecycleStatus, string> = {
-  scheduled: 'Agendado',
-  completed_pending: 'Realizado · A Receber',
-  paid_reconciled: 'Conciliado',
-};
+type WealthMedicalSubTab = 'medical' | 'wealth';
 
 const JuntoWorkspace: React.FC = () => {
   const { state, snapshot } = useFinanceData();
@@ -53,19 +48,15 @@ const JuntoWorkspace: React.FC = () => {
     activeDestination,
     setActiveDestination,
     targetMonth,
-    openOmni,
     isAssistantOpen,
     setAssistantOpen,
   } = useFinanceUI();
-  const {
-    anticipateInstallment,
-    transitionMedicalShiftStatus,
-    executeWindfallSplit,
-    switchExperienceTier,
-    resetScenario,
-  } = useFinanceActions();
+  const { executeWindfallSplit, switchExperienceTier, resetScenario } =
+    useFinanceActions();
 
   const [flowSubTab, setFlowSubTab] = useState<FlowSubTab>('ledger');
+  const [wealthMedicalSubTab, setWealthMedicalSubTab] =
+    useState<WealthMedicalSubTab>('medical');
   const [copiedCopilot, setCopiedCopilot] = useState(false);
 
   const handleNavigateFlow = (tab: FlowSubTab = 'ledger') => {
@@ -78,16 +69,7 @@ const JuntoWorkspace: React.FC = () => {
     [state.household],
   );
 
-  const { cockpit, credit, medical, wealth, couple, visibilityFlags } =
-    snapshot;
-
-  const monthMedicalShifts = useMemo(
-    () =>
-      state.medicalShifts
-        .filter((s) => s.monthKey === targetMonth)
-        .sort((a, b) => b.date.localeCompare(a.date)),
-    [state.medicalShifts, targetMonth],
-  );
+  const { cockpit, credit, wealth, couple, visibilityFlags } = snapshot;
 
   const handleCopyCopilot = async () => {
     try {
@@ -134,287 +116,108 @@ const JuntoWorkspace: React.FC = () => {
       )}
 
       {/* 3. CRÉDITO & PARCELAMENTO INTELIGENTE */}
-      {activeDestination === 'credit' && (
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div data-testid="credit-invoice-total">
-              <StatPill
-                label="Fatura do Ciclo"
-                value={formatBRL(credit.tripartiteSummary.totalInvoiceCents)}
-                hint={`Disponível: ${formatBRL(credit.tripartiteSummary.availableLimitCents)}`}
-                tone="marigold"
-              />
-            </div>
-            <StatPill
-              label="Teto de Parcelas"
-              value={`${credit.capHorizon.currentCommitmentPercent.toFixed(1)}%`}
-              deltaLabel={`Meta ${credit.capHorizon.installmentCapPercent}%`}
-              hint={`Pico 12m: ${credit.capHorizon.maxCommitmentPercent.toFixed(1)}%`}
-              tone={
-                credit.capHorizon.currentCommitmentPercent >
-                credit.capHorizon.installmentCapPercent
-                  ? 'coral'
-                  : 'emerald'
-              }
-            />
-            <StatPill
-              label="Score do Cartão"
-              value={`${credit.creditScore.score}/100`}
-              deltaLabel={credit.creditScore.gradeLabel}
-              hint={
-                credit.creditScore.showFragmentationAlert
-                  ? `${credit.creditScore.fragmentedCount} micro-parcelas`
-                  : 'Boa saúde no crédito'
-              }
-              tone={credit.creditScore.score >= 70 ? 'emerald' : 'marigold'}
-            />
-            <StatPill
-              label="Carnês Ativos"
-              value={String(credit.activeCarnets.length)}
-              hint="Ocorrência única em memória"
-              tone="cobalt"
-            />
-          </div>
-
-          <BentoCard
-            title="Raio-X Tripartite da Fatura"
-            subtitle="Decomposição exata entre herança de parcelas antigas, novas 1/N e gastos à vista"
-            rightAction={
-              <button
-                type="button"
-                onClick={() => openOmni('installment_purchase')}
-                className="min-h-[40px] px-4 rounded-full bg-[var(--pop-pink)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <CreditCard className="w-4 h-4" />
-                <span>Simular / Parcelar</span>
-              </button>
-            }
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-              <StatPill
-                label="1. Herança de Parcelas"
-                value={formatBRL(credit.tripartiteSummary.oldInstallmentsCents)}
-                deltaLabel={`${credit.tripartiteSummary.oldPercent.toFixed(0)}%`}
-                tone="coral"
-              />
-              <StatPill
-                label="2. Parcelas Novas (1/N)"
-                value={formatBRL(credit.tripartiteSummary.newInstallmentsCents)}
-                deltaLabel={`${credit.tripartiteSummary.newPercent.toFixed(0)}%`}
-                tone="marigold"
-              />
-              <StatPill
-                label="3. Compras À Vista"
-                value={formatBRL(credit.tripartiteSummary.spotCreditCents)}
-                deltaLabel={`${credit.tripartiteSummary.spotPercent.toFixed(0)}%`}
-                tone="cobalt"
-              />
-            </div>
-
-            {credit.activeCarnets.length === 0 ? (
-              <p className="text-sm text-[var(--text-secondary)]">
-                Nenhum parcelamento ativo no cartão para esta visão.
-              </p>
-            ) : (
-              <ul className="space-y-2.5">
-                {credit.activeCarnets.map((carnet) => (
-                  <li
-                    key={carnet.purchase.id}
-                    className="bento-subcard px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                        {carnet.purchase.description}
-                      </p>
-                      <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                        Parcela{' '}
-                        {carnet.currentInstallmentNumber ?? 'Futura'}/
-                        {carnet.purchase.installmentCount} · Restam{' '}
-                        {carnet.remainingInstallments}x (
-                        {formatBRL(carnet.remainingBalanceCents)})
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-sm font-bold tabular-nums text-[var(--text-primary)]">
-                        {formatBRL(carnet.nextSliceCents)}/mês
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          anticipateInstallment(carnet.purchase.id, 1, 0)
-                        }
-                        className="min-h-[36px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--pop-lime)] cursor-pointer whitespace-nowrap"
-                      >
-                        Antecipar 1x
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </BentoCard>
-        </div>
-      )}
+      {activeDestination === 'credit' && <CreditScreen />}
 
       {/* 4. PLANTÕES MÉDICOS & PROTOCOLO X */}
       {activeDestination === 'wealth_medical' && (
         <div className="space-y-5">
           {visibilityFlags.showMedicalModule && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                role="tablist"
+                aria-label="Sub-módulos de Carreira Médica e Patrimônio"
+                className="inline-flex items-center p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={wealthMedicalSubTab === 'medical'}
+                  onClick={() => setWealthMedicalSubTab('medical')}
+                  className={`min-h-[38px] px-4 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                    wealthMedicalSubTab === 'medical'
+                      ? 'bg-[var(--pop-violet)] text-white shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Stethoscope className="w-3.5 h-3.5" />
+                  <span>Plantões & Carreira</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={wealthMedicalSubTab === 'wealth'}
+                  onClick={() => setWealthMedicalSubTab('wealth')}
+                  className={`min-h-[38px] px-4 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                    wealthMedicalSubTab === 'wealth'
+                      ? 'bg-[var(--pop-lime)] text-[#141518] shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Patrimônio & Protocolo X</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {visibilityFlags.showMedicalModule &&
+          wealthMedicalSubTab === 'medical' ? (
+            <MedicalCareerScreen />
+          ) : (
             <BentoCard
-              title="Plantões Médicos & Cofre Tributário"
-              subtitle="Competência vs. Caixa: plantões futuros nunca inflam o Saldo Livre antes da conciliação"
+              title="Protocolo X · Escudo Patrimonial & 3 Potes"
+              subtitle={wealth.shieldStatus.phaseLabel}
               rightAction={
                 <button
                   type="button"
-                  onClick={() => openOmni('medical_shift')}
-                  className="min-h-[40px] px-4 rounded-full bg-[var(--pop-violet)] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  onClick={() => executeWindfallSplit(50000, [50, 30, 20])}
+                  className="min-h-[40px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Stethoscope className="w-4 h-4" />
-                  <span>Novo Plantão</span>
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Ratear +R$ 500</span>
                 </button>
               }
             >
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-                <div data-testid="medical-em-transito">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch">
+                <div className="bento-subcard p-4 flex items-center">
+                  <JuntoMascot
+                    mood={wealth.shieldStatus.mascotMood}
+                    size="sm"
+                    headline={`${wealth.shieldStatus.shieldedMonths.toFixed(1)} meses`}
+                    message={`Meta: ${wealth.shieldStatus.targetMonths} meses de custo essencial`}
+                  />
+                </div>
+                <div data-testid="wealth-total">
                   <StatPill
-                    label="Em Trânsito"
-                    value={formatBRL(medical.emTransitoCents)}
-                    hint={`${medical.shiftsSummary.pendingReceivableCount} a receber`}
-                    tone="marigold"
+                    label="Patrimônio Total"
+                    value={formatBRL(wealth.shieldStatus.totalWealthCents)}
+                    hint={`Rendimento: ${formatBRL(wealth.shieldStatus.totalMarketYieldCents)}`}
+                    tone="lime"
+                    className="h-full"
                   />
                 </div>
                 <StatPill
-                  label="Cofre Tributário"
-                  value={formatBRL(medical.taxReserveVaultCents)}
-                  hint="Segregado dos recebidos"
-                  tone="violet"
-                />
-                <StatPill
-                  label="Líquido Conciliado"
-                  value={formatBRL(medical.shiftsSummary.receivedNetCents)}
-                  hint={`${medical.shiftsSummary.paidReconciledCount} pagos`}
-                  tone="emerald"
-                />
-                <StatPill
-                  label="Break-Even Carreira"
-                  value={`${medical.careerBreakEven.completedOrPaidShiftsCount}/${medical.careerBreakEven.minimumShiftsPerMonth}`}
-                  hint={`Custos: ${formatBRL(medical.careerBreakEven.totalMonthlyCareerCostCents)}`}
+                  label="Pote 1 · Escudo"
+                  value={formatBRL(wealth.shieldStatus.shieldBalanceCents)}
+                  deltaLabel={`${wealth.shieldStatus.coveragePercent.toFixed(0)}%`}
                   tone={
-                    medical.careerBreakEven.isBreakEvenReached
-                      ? 'emerald'
-                      : 'cobalt'
+                    wealth.shieldStatus.isShieldFloorBreached
+                      ? 'coral'
+                      : 'emerald'
                   }
                 />
+                <StatPill
+                  label="Potes 2 & 3 · Sonhos + Liberdade"
+                  value={formatBRL(
+                    wealth.shieldStatus.dreamsBalanceCents +
+                      wealth.shieldStatus.freedomBalanceCents,
+                  )}
+                  hint="Metas e longo prazo"
+                  tone="cobalt"
+                />
               </div>
-
-              {monthMedicalShifts.length === 0 ? (
-                <p className="text-sm text-[var(--text-secondary)]">
-                  Nenhum plantão registrado em {targetMonth}.
-                </p>
-              ) : (
-                <ul className="space-y-2.5">
-                  {monthMedicalShifts.map((shift) => (
-                    <li
-                      key={shift.id}
-                      className="bento-subcard px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                          {shift.hospitalName} · {shift.durationHours}h
-                        </p>
-                        <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                          {shift.date} · Bruto{' '}
-                          {formatBRL(shift.grossAmountCents)} ·{' '}
-                          {SHIFT_STATUS_LABEL[shift.status]}
-                        </p>
-                      </div>
-
-                      {shift.status !== 'paid_reconciled' ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            transitionMedicalShiftStatus(
-                              shift.id,
-                              shift.status === 'scheduled'
-                                ? 'completed_pending'
-                                : 'paid_reconciled',
-                            )
-                          }
-                          className="min-h-[36px] px-3.5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold cursor-pointer whitespace-nowrap"
-                        >
-                          {shift.status === 'scheduled'
-                            ? 'Marcar Realizado'
-                            : 'Conciliar Pagamento'}
-                        </button>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--pop-emerald)]">
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>
-                            {formatBRL(shift.netReceivedCents ?? 0)} líquido
-                          </span>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
             </BentoCard>
           )}
-
-          <BentoCard
-            title="Protocolo X · Escudo Patrimonial & 3 Potes"
-            subtitle={wealth.shieldStatus.phaseLabel}
-            rightAction={
-              <button
-                type="button"
-                onClick={() => executeWindfallSplit(50000, [50, 30, 20])}
-                className="min-h-[40px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>Ratear +R$ 500</span>
-              </button>
-            }
-          >
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch">
-              <div className="bento-subcard p-4 flex items-center">
-                <JuntoMascot
-                  mood={wealth.shieldStatus.mascotMood}
-                  size="sm"
-                  headline={`${wealth.shieldStatus.shieldedMonths.toFixed(1)} meses`}
-                  message={`Meta: ${wealth.shieldStatus.targetMonths} meses de custo essencial`}
-                />
-              </div>
-              <div data-testid="wealth-total">
-                <StatPill
-                  label="Patrimônio Total"
-                  value={formatBRL(wealth.shieldStatus.totalWealthCents)}
-                  hint={`Rendimento: ${formatBRL(wealth.shieldStatus.totalMarketYieldCents)}`}
-                  tone="lime"
-                  className="h-full"
-                />
-              </div>
-              <StatPill
-                label="Pote 1 · Escudo"
-                value={formatBRL(wealth.shieldStatus.shieldBalanceCents)}
-                deltaLabel={`${wealth.shieldStatus.coveragePercent.toFixed(0)}%`}
-                tone={
-                  wealth.shieldStatus.isShieldFloorBreached
-                    ? 'coral'
-                    : 'emerald'
-                }
-              />
-              <StatPill
-                label="Potes 2 & 3 · Sonhos + Liberdade"
-                value={formatBRL(
-                  wealth.shieldStatus.dreamsBalanceCents +
-                    wealth.shieldStatus.freedomBalanceCents,
-                )}
-                hint="Metas e longo prazo"
-                tone="cobalt"
-              />
-            </div>
-          </BentoCard>
         </div>
       )}
 
