@@ -74,7 +74,10 @@ export const SafeToSpendHeroCard: React.FC<SafeToSpendHeroCardProps> = ({
   const deficitAbsCents = Math.abs(safeToSpend.rawNetBalanceCents);
 
   return (
-    <BentoCard className="space-y-5">
+    <BentoCard
+      heroGlow={isNegativeNet ? 'coral' : 'lime'}
+      className="space-y-5"
+    >
       {/* Cabeçalho de Contexto */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1 min-w-0">
@@ -109,7 +112,7 @@ export const SafeToSpendHeroCard: React.FC<SafeToSpendHeroCardProps> = ({
           data-testid="hero-safe-to-spend"
           className={`font-editorial text-4xl sm:text-[42px] font-bold tracking-tight leading-none tabular-nums ${
             isNegativeNet
-              ? 'text-[var(--pop-coral)]'
+              ? 'text-[var(--text-coral)]'
               : 'text-[var(--text-primary)]'
           }`}
         >
@@ -236,7 +239,7 @@ export const SafeToSpendHeroCard: React.FC<SafeToSpendHeroCardProps> = ({
                               ? 'text-[var(--text-primary)]'
                               : isIncome
                                 ? 'text-[var(--text-emerald)]'
-                                : 'text-[var(--pop-coral)]'
+                                : 'text-[var(--text-coral)]'
                           }`}
                         >
                           {step.operator}
@@ -254,7 +257,7 @@ export const SafeToSpendHeroCard: React.FC<SafeToSpendHeroCardProps> = ({
                       className={`tabular-nums whitespace-nowrap shrink-0 font-bold ${
                         isResult
                           ? isNegativeNet
-                            ? 'text-[var(--pop-coral)]'
+                            ? 'text-[var(--text-coral)]'
                             : 'text-[var(--text-emerald)]'
                           : isIncome
                             ? 'text-[var(--text-emerald)]'

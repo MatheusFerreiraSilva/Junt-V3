@@ -928,8 +928,8 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 2. **`UIStateContext` / `useFinanceUI()`:**
    - Navegação e escopo: `activeDestination`, `setActiveDestination`, `targetMonth`, `setTargetMonth`, `stepMonth(offset)`, `referenceDate` (`'2026-12-14'`), `viewScope`, `setViewScope`
    - Tema e filtros: `themeMode`, `setThemeMode`, `resolvedTheme` (`'obsidian_dark' | 'warm_paper_light'`), `selectedCreditCardId`, `setSelectedCreditCardId`, `forecastHorizonMonths`, `setForecastHorizonMonths`
-   - Drawers e toasts: `isOmniOpen`, `omniInitialKind`, `openOmni(initialKind?)`, `closeOmni()`, `isNotificationsOpen`, `setNotificationsOpen`, `isAssistantOpen` / `isGeminiOpen`, `setAssistantOpen` / `setGeminiOpen`, `isImportOpen`, `setImportOpen`, `isOnboardingOpen`, `setOnboardingOpen`, `readNotificationIds`, `markNotificationRead(id)`, `toastMessage`, `dismissToast()`
-   - Atalhos globais de teclado: `+` ou `n` abre o `OmniInputDrawer` (exceto durante digitação em `input`/`textarea`/`select`); `Escape` fecha drawers/modais abertos.
+   - Drawers e toasts: `isOmniOpen`, `omniInitialKind`, `openOmni(initialKind?)`, `closeOmni()`, `isNotificationsOpen`, `setNotificationsOpen`, `isAssistantOpen` / `isGeminiOpen`, `setAssistantOpen` / `setGeminiOpen`, `isImportOpen`, `setImportOpen`, `isOnboardingOpen`, `setOnboardingOpen`, `isShortcutsOpen`, `setShortcutsOpen`, `readNotificationIds`, `markNotificationRead(id)`, `toastMessage`, `dismissToast()`
+   - Atalhos globais de teclado (`src/hooks/useKeyboardShortcuts.ts`): `n`/`+` (Omni-Input), `1..5` (destinos), `g` (Copiloto IA), `i` (Importar Extrato), `Alt + Setas` (mês), `Ctrl/Cmd + Z` (desfazer), `?` (guia `KeyboardShortcutsModal`), e `Escape` com fechamento em cascata (bloqueando teclas simples durante digitação em campos editáveis).
 
 3. **`FinanceActionsContext` / `useFinanceActions()` (Ações atômicas invariantes):**
    - Undo: `undoLastAction()` (restaura snapshot anterior da pilha de até 10 ações)
@@ -940,12 +940,14 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
    - Protocolo X (3 Potes): `recordPotMovement(input)`, `addDreamGoal(dream)`, `allocateToDreamGoal(dreamId, amountCents)`, `executeWindfallSplit(totalWindfallCents, weights)`
    - Casal, Cenários, Importação & Onboarding: `updateHouseholdSettings(patch)`, `updatePartnerIncomeWeights(partnerAWeight)`, `addBankAccount`, `addCreditCard`, `switchProfileMode(mode)`, `switchExperienceTier(tier)`, `saveCoupleAgreement(agreement)`, `switchScenario(scenario)`, `resetScenario()`, `importSnapshot(imported)`, `importStatementCandidates(...)`, `completeOnboardingSetup(...)`
 
-4. **Persistência Local-First (`src/services/storagePersistence.ts`):**
+4. **Persistência Local-First & Integridade (`src/services/storagePersistence.ts`):**
    - Chaves versionadas em `localStorage`: `JUNTO_STORAGE_KEY = 'junto_os_snapshot_v1'` (`{ version: 1, updatedAt, scenarioKey, snapshot }`), `JUNTO_UI_PREFS_KEY = 'junto_os_ui_prefs_v1'` (`{ themeMode, viewScope, targetMonth }`) e `junto_os_onboarding_seen_v1` (flag de conclusão/dispensa do tour).
-   - API: `isValidDomainSnapshot`, `loadPersistedSnapshot`, `savePersistedSnapshot`, `loadUIPreferences`, `saveUIPreferences`, `exportSnapshotAsJSON`, `parseImportedSnapshotJSON`, `clearAllLocalStorage`.
+   - Exportação auditável (`JuntoBackupEnvelope`): inclui `app: 'Juntô'`, `schemaVersion: 1`, `checksum` FNV-1a de 16 caracteres (`computeSnapshotChecksum`) e `stats`. A importação (`parseImportedSnapshotJSON`) rejeita adulterações quando `checksum` está presente e preserva retrocompatibilidade para arquivos legados sem checksum.
+   - Proteção global de UI: `src/components/shared/AppErrorBoundary.tsx` envolve `<App />` em `src/main.tsx`, oferecendo recuperação limpa (`window.location.reload()` ou reset seguro do `localStorage`).
 
 5. **Adaptador Cloud Sync Seguro (`src/services/firebaseAdapter.ts`):**
    - `resolveFirebaseRuntimeConfig()`, `createCloudSyncAdapter()`, `defaultCloudSyncAdapter: CloudSyncAdapter`.
+   - Fila offline persistente em `localStorage` (`JUNTO_OFFLINE_QUEUE_KEY = 'junto_os_offline_queue_v1'`), auto-flush automático no evento `online` (`flushOfflineQueue()`) e guardião Last-Write-Wins (LWW) comparando `updatedAt` em `subscribeHouseholdSnapshot`.
    - Carrega SDK modular apenas quando `VITE_FIREBASE_*` válidos existem e o pacote está instalado; caso contrário opera em `status: 'local_only'` sem erros de runtime ou build.
 
 6. **Parser NLP Puro (`src/domain/omniInputParser.ts`) & Parser de Extratos (`src/domain/statementImportParser.ts`):**

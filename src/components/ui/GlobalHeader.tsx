@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { Bell, ChevronLeft, ChevronRight, Keyboard, Sparkles } from 'lucide-react';
 import type { MonthKey, ProfileMode, ViewScope } from '../../types/finance';
 import { PartnerMonogram, type PartnerAvatarSpec } from './PartnerMonogram';
 
@@ -18,6 +18,7 @@ export interface GlobalHeaderProps {
   onOpenCoupleHub: () => void;
   onOpenNotifications: () => void;
   onOpenAssistant: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 const MONTH_ABBR = [
@@ -60,6 +61,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   onOpenCoupleHub,
   onOpenNotifications,
   onOpenAssistant,
+  onOpenShortcuts,
 }) => {
   const isSolo = profileMode === 'individual_solo';
   const monthLabel = formatMonthLabel(activeMonthKey);
@@ -82,7 +84,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 backdrop-blur-md">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 min-h-[64px] flex items-center justify-between gap-2 sm:gap-4">
         {/* Esquerda: Avatar Duplo ou Solo -> Hub do Casal & Ajustes */}
         <button
@@ -93,7 +95,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
               ? `Abrir Meu Espaço e Ajustes (${partnerA.name})`
               : `Abrir Hub do Casal e Ajustes (${householdName})`
           }
-          className="group inline-flex items-center gap-2.5 min-h-[44px] pr-2 rounded-2xl hover:bg-[var(--bg-surface-elevated)] transition-colors text-left shrink-0"
+          className="group inline-flex items-center gap-2.5 min-h-[44px] pr-2 rounded-2xl hover:bg-[var(--bg-surface-elevated)] transition-colors text-left shrink-0 cursor-pointer"
         >
           <PartnerMonogram
             {...partnerA}
@@ -112,7 +114,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
               type="button"
               onClick={onPrevMonth}
               aria-label="Mês anterior"
-              className="min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -125,7 +127,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
               type="button"
               onClick={onNextMonth}
               aria-label="Próximo mês"
-              className="min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -138,7 +140,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
           )}
         </div>
 
-        {/* Direita: Seletor de Escopo (oculto no solo) + Sino + Assistente IA */}
+        {/* Direita: Seletor de Escopo + Atalhos (Desktop) + Sino + Assistente IA */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {!isSolo && (
             <div
@@ -154,7 +156,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                     type="button"
                     onClick={() => onChangeViewScope(opt.value)}
                     aria-pressed={isActive}
-                    className={`min-h-[32px] px-3 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[32px] px-3 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-[var(--pop-lime)] text-[#141518]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -167,6 +169,21 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
             </div>
           )}
 
+          {onOpenShortcuts && (
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              aria-label="Abrir guia de atalhos de teclado"
+              className="hidden lg:inline-flex min-h-[44px] px-3 items-center justify-center gap-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Keyboard className="w-3.5 h-3.5" />
+              <span>Atalhos</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[10px] font-mono font-bold">
+                ?
+              </kbd>
+            </button>
+          )}
+
           {/* Sino de Notificações */}
           <button
             type="button"
@@ -176,7 +193,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                 ? `Notificações (${unreadNotificationsCount} não lidas)`
                 : 'Notificações'
             }
-            className="relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+            className="relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors cursor-pointer"
           >
             <Bell className="w-4 h-4" />
             {unreadNotificationsCount > 0 && (
@@ -191,7 +208,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
             type="button"
             onClick={onOpenAssistant}
             aria-label="Abrir Assistente Juntô"
-            className="min-h-[44px] px-3 sm:px-3.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--pop-pink)] text-[#141518] font-semibold text-xs whitespace-nowrap shrink-0 hover:brightness-105 active:scale-95 transition-all"
+            className="min-h-[44px] px-3 sm:px-3.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--pop-pink)] text-[#141518] font-semibold text-xs whitespace-nowrap shrink-0 hover:brightness-105 active:scale-95 transition-all cursor-pointer"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">Copiloto IA</span>

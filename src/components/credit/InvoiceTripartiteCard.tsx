@@ -43,6 +43,7 @@ export const InvoiceTripartiteCard: React.FC<InvoiceTripartiteCardProps> = ({
 
   return (
     <BentoCard
+      heroGlow="cobalt"
       title="Raio-X da Fatura"
       subtitle="Tripartição exata entre herança de parcelas, novas 1/N e gastos à vista"
       rightAction={

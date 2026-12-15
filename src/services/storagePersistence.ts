@@ -226,17 +226,75 @@ export function saveUIPreferences(prefs: PersistedUIPreferences): void {
   }
 }
 
+export interface JuntoBackupEnvelope {
+  app: 'Juntô';
+  schemaVersion: number;
+  version: number;
+  exportedAt: string;
+  checksum: string;
+  stats: {
+    accountsCount: number;
+    transactionsCount: number;
+    installmentsCount: number;
+    shiftsCount: number;
+  };
+  snapshot: DomainSnapshotInput;
+}
+
+function canonicalizeForHash(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonicalizeForHash);
+  }
+  if (isRecord(value)) {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value).sort()) {
+      const child = value[key];
+      if (child !== undefined) {
+        sorted[key] = canonicalizeForHash(child);
+      }
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function fnv1a32Hex(input: string, seed: number): string {
+  let hash = seed >>> 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+/**
+ * Gera um checksum determinístico síncrono de 16 caracteres hex para validar
+ * integridade do snapshot em backups exportados/importados.
+ */
+export function computeSnapshotChecksum(snapshot: DomainSnapshotInput): string {
+  const canonicalJson = JSON.stringify(canonicalizeForHash(snapshot));
+  const partA = fnv1a32Hex(canonicalJson, 0x811c9dc5);
+  const partB = fnv1a32Hex(`junto:${canonicalJson}`, 0x9e3779b9);
+  return `${partA}${partB}`;
+}
+
 export function exportSnapshotAsJSON(snapshot: DomainSnapshotInput): string {
-  return JSON.stringify(
-    {
-      version: STORAGE_VERSION,
-      exportedAt: new Date().toISOString(),
-      app: 'Juntô',
-      snapshot,
+  const envelope: JuntoBackupEnvelope = {
+    app: 'Juntô',
+    schemaVersion: STORAGE_VERSION,
+    version: STORAGE_VERSION,
+    exportedAt: new Date().toISOString(),
+    checksum: computeSnapshotChecksum(snapshot),
+    stats: {
+      accountsCount: snapshot.accounts.length,
+      transactionsCount: snapshot.transactions.length,
+      installmentsCount: snapshot.installments.length,
+      shiftsCount: snapshot.medicalShifts.length,
     },
-    null,
-    2,
-  );
+    snapshot,
+  };
+
+  return JSON.stringify(envelope, null, 2);
 }
 
 export function parseImportedSnapshotJSON(rawJson: string): DomainSnapshotInput {
@@ -247,13 +305,23 @@ export function parseImportedSnapshotJSON(rawJson: string): DomainSnapshotInput 
     throw new Error('Arquivo JSON inválido ou malformado.');
   }
 
-  const candidate =
-    isRecord(parsed) && 'snapshot' in parsed ? parsed.snapshot : parsed;
+  const envelopeRecord =
+    isRecord(parsed) && 'snapshot' in parsed ? parsed : null;
+  const candidate = envelopeRecord ? envelopeRecord.snapshot : parsed;
 
   if (!isValidDomainSnapshot(candidate)) {
     throw new Error(
       'O JSON informado não contém uma estrutura válida de household, contas, categorias e potes do Juntô.',
     );
+  }
+
+  if (envelopeRecord && typeof envelopeRecord.checksum === 'string') {
+    const expectedChecksum = computeSnapshotChecksum(candidate);
+    if (envelopeRecord.checksum.trim().toLowerCase() !== expectedChecksum) {
+      throw new Error(
+        'Integridade violada: o arquivo de backup foi adulterado ou corrompido (checksum inválido).',
+      );
+    }
   }
 
   return candidate;

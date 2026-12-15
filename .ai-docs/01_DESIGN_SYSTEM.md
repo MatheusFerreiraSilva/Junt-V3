@@ -17,25 +17,29 @@ O **Juntô** adota a linguagem visual **Tactile Pop-Bento**: a combinação de *
 
 O aplicativo suporta alternância instantânea entre **Obsidian Studio (Dark Mode)** e **Warm Paper (Light Mode)** via atributo `data-theme="obsidian_dark" | "warm_paper_light"` no `<html>` (sincronizado automaticamente quando `ThemeMode === 'system'`).
 
-### Dark Mode — `"Obsidian Studio"`
+### Dark Mode — `"Obsidian Studio"` (Liquid Bento)
 | Token CSS | Valor | Uso |
 | :--- | :--- | :--- |
-| `--bg-canvas` | `#0E0F12` | Fundo principal da tela + brilho radial ambiente sutil (`radial-gradient(circle at 15% 10%, rgba(210, 248, 101, 0.05), transparent 40%), radial-gradient(circle at 85% 20%, rgba(75, 107, 251, 0.07), transparent 45%)`) |
-| `--bg-surface` | `#18191E` | Cards Bento primários, painéis e gavetas |
-| `--bg-surface-elevated` | `#22242B` | Subcards, inputs, linhas selecionadas e hover de superfície |
+| `--bg-canvas` | `#090A0D` | Fundo principal OLED + brilho zenital sutil (`radial-gradient`) |
+| `--bg-surface` | `#15171E` | Cards Bento primários, painéis e sidebar desktop |
+| `--bg-surface-elevated` | `#1E212B` | Subcards, inputs, linhas selecionadas e hover de superfície |
 | `--border-subtle` | `rgba(255, 255, 255, 0.08)` | Bordas finas de 1px para definição tátil no escuro |
+| `--border-zenith` | `rgba(255, 255, 255, 0.14)` | Realce zenital superior em cards hero e superfícies Glass |
 | `--text-primary` | `#F8FAFC` | Títulos, valores monetários principais e rótulos ativos |
 | `--text-secondary` | `#94A3B8` | Subtítulos, metadados, datas e textos auxiliares |
+| `--text-coral` | `#F15B4C` | Textos de saída, déficit e alertas sobre fundo escuro |
 
-### Light Mode — `"Warm Paper"`
+### Light Mode — `"Warm Paper"` (Liquid Bento)
 | Token CSS | Valor | Uso |
 | :--- | :--- | :--- |
-| `--bg-canvas` | `#F7F5EE` | Fundo creme editorial quente (reduz fadiga ocular em leitura diurna) |
-| `--bg-surface` | `#FFFFFF` | Cards Bento primários com sombra suave (`0 2px 12px rgba(20, 21, 24, 0.04)`) |
-| `--bg-surface-elevated` | `#EFECE4` | Subcards, fundos de acordeão, inputs e controles secundários |
-| `--border-subtle` | `rgba(20, 21, 24, 0.08)` | Bordas finas de 1px |
+| `--bg-canvas` | `#F4F1EA` | Fundo creme editorial quente (reduz fadiga ocular em leitura diurna) |
+| `--bg-surface` | `#FFFFFF` | Cards Bento primários com sombra suave e luz zenital branca |
+| `--bg-surface-elevated` | `#EFECE3` | Subcards, fundos de acordeão, inputs e controles secundários |
+| `--border-subtle` | `rgba(20, 21, 24, 0.09)` | Bordas finas de 1px |
+| `--border-zenith` | `rgba(255, 255, 255, 0.85)` | Borda superior zenital sobre papel claro |
 | `--text-primary` | `#141518` | Títulos, valores monetários principais e texto sobre cores Pop |
 | `--text-secondary` | `#52525B` | Subtítulos, descrições e metadados |
+| `--text-coral` | `#C93629` | Textos de saída, estouro e déficit com contraste WCAG AA (`>= 5.0:1`) sobre `#FFFFFF` |
 
 ---
 
@@ -151,10 +155,13 @@ Toda tela (`screens/*`) e todo card de dados (`components/*`) deve implementar e
 
 ---
 
-## 9. Roadmap Planejado — Protocolo Liquid Bento (Etapa 18.5)
+## 9. Protocolo Liquid Bento & Acessibilidade WCAG AA (Etapas 18.5 & 19 — Implementado)
 
-Após a conclusão dos componentes assinatura na Etapa 18, a **Etapa 18.5** consolidará o **Protocolo Liquid Bento**:
-- **Navegação Multi-Device Adaptativa:** Separação nativa entre **Liquid Glass Dock** flutuante no Smartphone, **Dock-Rail** lateral compacto em Tablets e **Sidebar** estruturada em Desktop (`>= lg`), mantendo zero conflito com a altura útil da tela.
-- **Elevação Zenital & Superfícies Translúcidas:** Aplicação controlada de luz zenital (`backdrop-blur` e realce superior sutil em bordas) para diferenciar superfícies ativas de fundo sem comprometer o contraste WCAG AA nem gerar ruído visual.
-- **Hierarquia Cromática Estabilizada:** Consolidação unificada dos canais semânticos **Emerald** (`inflow` / liquidez segura), **Coral** (`outflow` / déficit / estouro / vale de caixa) e **Neutral / Cobalt** (transferências internas Soma Zero e reservas carimbadas) em todos os temas (`Obsidian Studio` e `Warm Paper`).
+- **Navegação Multi-Device em 3 Camadas (`FloatingPillDock.tsx`):**
+  1. **Smartphone (`< 768px`):** Liquid Glass Dock flutuante compacta (`.liquid-glass-dock`) com 2 destinos à esquerda, botão central elevado Acid Lime `+` e 2 destinos à direita.
+  2. **Tablet (`768px..1023px`):** Dock Glass expandida centralizada com ícone + rótulo completo e botão `+ Novo`.
+  3. **Desktop (`>= 1024px`):** Sidebar arquitetural esquerda sólida (`w-64`) com CTA `+ Novo Lançamento`, destinos `1..5`, mini-card vivo do Escudo Patrimonial, alternador de tema e gatilho `Atalhos (?)`.
+- **Elevação Zenital & Gradiente Focal Restrito (`BentoCard.tsx`):** Classe `.bento-card-zenith` e prop `heroGlow` (`'lime' | 'cobalt' | 'emerald' | 'coral'`) aplicada exclusivamente aos cards heróis primários de cada tela.
+- **Hierarquia Cromática Estabilizada:** Canais semânticos **Emerald (`--text-emerald`)** para entradas/economia, **Coral (`--text-coral`)** para saídas/estouros/déficit com contraste WCAG AA e **Neutral/Cobalt** para transferências Soma Zero e reservas carimbadas.
+- **Atalhos Globais & Alvos Táteis (`>= 44px`):** Modal `KeyboardShortcutsModal` (`?`), `Escape` em cascata para modais globais e locais, e alvos interativos mínimos de `44x44px`.
 

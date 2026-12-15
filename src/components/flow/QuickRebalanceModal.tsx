@@ -90,6 +90,19 @@ export const QuickRebalanceModal: React.FC<QuickRebalanceModalProps> = ({
     targetCategory,
   ]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleEsc, { capture: true });
+    return () => window.removeEventListener('keydown', handleEsc, { capture: true });
+  }, [isOpen, onClose]);
+
   if (!isOpen || !targetCategory) return null;
 
   const parsedAmountCents = parseBRLInput(amountInput);
@@ -172,7 +185,7 @@ export const QuickRebalanceModal: React.FC<QuickRebalanceModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar remanejamento"
-            className="min-h-[40px] min-w-[40px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -278,7 +291,7 @@ export const QuickRebalanceModal: React.FC<QuickRebalanceModalProps> = ({
             {(!validation.valid || submitError) && (
               <p
                 role="alert"
-                className="rounded-xl border border-[var(--pop-coral)]/40 bg-[var(--pop-coral)]/10 px-3 py-2 text-xs font-medium text-[var(--pop-coral)]"
+                className="rounded-xl border border-[var(--pop-coral)]/40 bg-[var(--pop-coral)]/10 px-3 py-2 text-xs font-medium text-[var(--text-coral)]"
               >
                 {submitError ?? validation.reason}
               </p>

@@ -40,6 +40,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     openOmni,
     setNotificationsOpen,
     setAssistantOpen,
+    setShortcutsOpen,
   } = useFinanceUI();
   const { switchScenario, switchProfileMode, resetScenario } =
     useFinanceActions();
@@ -87,9 +88,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         activeDestination={activeDestination}
         profileMode={state.household.profileMode}
         resolvedTheme={resolvedTheme}
+        shieldedMonths={snapshot.wealth.shieldStatus.shieldedMonths}
+        isShieldFloorBreached={snapshot.wealth.shieldStatus.isShieldFloorBreached}
         onNavigate={setActiveDestination}
         onOpenOmniInput={() => openOmni()}
         onToggleTheme={setThemeMode}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
       />
 
       <div className="lg:pl-64 min-h-screen flex flex-col">
@@ -108,9 +112,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           onOpenCoupleHub={() => setActiveDestination('couple_hub')}
           onOpenNotifications={() => setNotificationsOpen(true)}
           onOpenAssistant={() => setAssistantOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
         />
 
-        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-28 lg:pb-10 space-y-5">
+        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-safe-dock lg:pb-10 space-y-5">
           {/* Estúdio de Cenários Juntô (barra discreta conectada ao FinanceContext) */}
           <section
             aria-label="Estúdio de Cenários Juntô"

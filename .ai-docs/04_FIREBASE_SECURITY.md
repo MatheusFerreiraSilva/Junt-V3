@@ -5,11 +5,11 @@
 ## 1. Estratégia Local-First & Sincronização Híbrida
 
 O **Juntô** opera com arquitetura **Local-First Otimista**:
-1. **Latência `< 16ms` na UI:** Toda ação do usuário escreve imediatamente em memória (`FinanceStateContext`) e persiste de forma síncrona/otimista em `localStorage` via `src/services/localStore.ts` (chave versionada `junto_v1_state`).
+1. **Latência `< 16ms` na UI:** Toda ação do usuário escreve imediatamente em memória (`FinanceContext`) e persiste de forma síncrona/otimista em `localStorage` via `src/services/storagePersistence.ts` (chave versionada `junto_os_snapshot_v1` e preferências `junto_os_ui_prefs_v1`). Backups JSON exportados recebem envelope auditável com `checksum` FNV-1a (`computeSnapshotChecksum`) para detectar corrupção ou adulteração na reimportação.
 2. **Modo Demonstração / Offline Pleno:** O usuário consegue explorar todos os perfis (`couple_standard`, `medical_shift`, `college_mode`, `individual_solo`), lançar transações, simular compras e visualizar o Cockpit sem precisar criar conta ou fazer login.
-3. **Sincronização Firebase Opcional & Progressiva:** Quando autenticado (Firebase Auth) e com Firebase configurado (`firebase-applet-config.json` ou variáveis `VITE_FIREBASE_*`):
-   - Alterações disparam enfileiramento em `src/services/entitySync.ts` (debounce + retry exponencial quando offline).
-   - `src/services/coupleSnapshot.ts` mantém sincronização em tempo real (`onSnapshot`) entre os membros do mesmo `householdId`, além de gerar/validar `inviteCode` de 6 caracteres para pareamento do casal.
+3. **Sincronização Firebase Opcional, Fila Offline & Last-Write-Wins:** Quando autenticado (Firebase Auth) e com Firebase configurado (`VITE_FIREBASE_*`):
+   - `src/services/firebaseAdapter.ts` persiste mutações pendentes na fila `junto_os_offline_queue_v1` em `localStorage` quando offline (`status: 'offline_queued'`) e executa flush automático (`flushOfflineQueue()`) ao recuperar conectividade (`window` evento `online`).
+   - `subscribeHouseholdSnapshot` aplica resolução de conflito **Last-Write-Wins (LWW)** via timestamp ISO `updatedAt`, além de `joinHouseholdByInviteCode` para pareamento do casal.
 
 ---
 
@@ -77,7 +77,8 @@ Toda regra no arquivo `firestore.rules` (a ser gerado e validado na integração
 5. **Proteção de Parcelamentos (Lei Inviolável #5):**
    - Documentos em `installments/{instId}` exigem `installmentCount is int && installmentCount >= 2 && installmentCount <= 60`, `totalAmountCents is int && totalAmountCents > 0`, `anticipatedCount is int && anticipatedCount >= 0 && anticipatedCount <= installmentCount`.
 
-### Modelo Base Planejado para `firestore.rules`
+### Arquivo Oficial Implementado: `/firestore.rules`
+O arquivo `/firestore.rules` na raiz do repositório implementa integralmente os invariantes acima (com isolamento por `members`, exclusão restrita ao `owner`, validação de justificativa mínima de 5 caracteres para resgates no pote `shield_p1`, histórico append-only em `agreements` e negação padrão explícita `allow read, write: if false;` em caminhos não declarados).
 ```javascript
 rules_version = '2';
 service cloud.firestore {

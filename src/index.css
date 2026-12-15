@@ -5,17 +5,21 @@
 :root,
 [data-theme="obsidian_dark"] {
   color-scheme: dark;
-  --bg-canvas: #0E0F12;
-  --bg-canvas-glow: radial-gradient(circle at 12% 8%, rgba(210, 248, 101, 0.04) 0%, transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(75, 107, 251, 0.06) 0%, transparent 45%);
-  --bg-surface: #18191E;
-  --bg-surface-elevated: #22242B;
+  --bg-canvas: #090A0D;
+  --bg-canvas-glow: radial-gradient(circle at 12% 8%, rgba(210, 248, 101, 0.05) 0%, transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(75, 107, 251, 0.08) 0%, transparent 45%);
+  --bg-surface: #15171E;
+  --bg-surface-elevated: #1E212B;
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
+  --border-zenith: rgba(255, 255, 255, 0.16);
+  --glass-dock-bg: rgba(21, 23, 30, 0.78);
+  --glass-dock-border: rgba(255, 255, 255, 0.14);
+  --glass-dock-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --text-primary: #F8FAFC;
   --text-secondary: #94A3B8;
-  --dock-bg: #141518;
-  --card-shadow: none;
+  --dock-bg: #15171E;
+  --card-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
 
   /* Paleta Pop-Semântica */
   --pop-lime: #D2F865;
@@ -28,24 +32,30 @@
   --pop-violet: #8B5CF6;
   --pop-ink: #141518;
   --text-marigold: #F9C846;
-  --text-emerald: #10B981;
+  --text-emerald: #34D399;
+  --text-coral: #F15B4C;
 }
 
 [data-theme="warm_paper_light"] {
   color-scheme: light;
-  --bg-canvas: #F7F5EE;
-  --bg-canvas-glow: radial-gradient(circle at 12% 8%, rgba(210, 248, 101, 0.14) 0%, transparent 40%),
-    radial-gradient(circle at 88% 12%, rgba(244, 114, 182, 0.08) 0%, transparent 42%);
+  --bg-canvas: #F4F1EA;
+  --bg-canvas-glow: radial-gradient(circle at 12% 8%, rgba(210, 248, 101, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 88% 12%, rgba(75, 107, 251, 0.06) 0%, transparent 42%);
   --bg-surface: #FFFFFF;
-  --bg-surface-elevated: #EFECE4;
+  --bg-surface-elevated: #EFECE3;
   --border-subtle: rgba(20, 21, 24, 0.08);
   --border-strong: rgba(20, 21, 24, 0.16);
+  --border-zenith: rgba(255, 255, 255, 0.85);
+  --glass-dock-bg: rgba(255, 255, 255, 0.80);
+  --glass-dock-border: rgba(20, 21, 24, 0.10);
+  --glass-dock-shadow: 0 18px 42px rgba(20, 21, 24, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.90);
   --text-primary: #141518;
   --text-secondary: #52525B;
-  --dock-bg: #141518;
-  --card-shadow: 0 2px 12px rgba(20, 21, 24, 0.04);
+  --dock-bg: #FFFFFF;
+  --card-shadow: 0 8px 24px -10px rgba(20, 21, 24, 0.08);
   --text-marigold: #B45309;
   --text-emerald: #047857;
+  --text-coral: #C93629;
 }
 
 html,
@@ -86,10 +96,26 @@ body {
   box-shadow: var(--card-shadow);
 }
 
+.bento-card-zenith {
+  box-shadow: var(--card-shadow), inset 0 1px 0 var(--border-zenith);
+}
+
 .bento-subcard {
   background-color: var(--bg-surface-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: 1rem;
+}
+
+.liquid-glass-dock {
+  background: var(--glass-dock-bg);
+  border: 1px solid var(--glass-dock-border);
+  box-shadow: var(--glass-dock-shadow);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+
+.pb-safe-dock {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 :focus-visible {

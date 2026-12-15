@@ -81,6 +81,19 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
     setJustification('');
   }, [isOpen, initialPotId, initialType, pots, operationalAccounts, referenceDate]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleEsc, { capture: true });
+    return () => window.removeEventListener('keydown', handleEsc, { capture: true });
+  }, [isOpen, onClose]);
+
   if (!isOpen || pots.length === 0) return null;
 
   const selectedPot = pots.find((p) => p.id === potId) ?? pots[0];
@@ -152,7 +165,7 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar modal de movimentação de potes"
-            className="min-h-[40px] min-w-[40px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -356,7 +369,7 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
         )}
 
         {!validation.valid && rawAmount.trim() !== '' && (
-          <div className="rounded-xl border border-[var(--pop-coral)]/40 bg-[var(--pop-coral)]/10 px-3 py-2 flex items-center gap-2 text-xs text-[var(--pop-coral)]">
+          <div className="rounded-xl border border-[var(--pop-coral)]/40 bg-[var(--pop-coral)]/10 px-3 py-2 flex items-center gap-2 text-xs text-[var(--text-coral)]">
             <ShieldAlert className="w-4 h-4 shrink-0" />
             <span>{validation.reason}</span>
           </div>

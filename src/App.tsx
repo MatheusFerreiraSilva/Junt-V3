@@ -17,6 +17,7 @@ import { StatementImportModal } from './components/import/StatementImportModal';
 import { MedicalCareerScreen } from './components/medical/MedicalCareerScreen';
 import { OmniInputDrawer } from './components/omni/OmniInputDrawer';
 import { OnboardingWizardModal } from './components/onboarding/OnboardingWizardModal';
+import { KeyboardShortcutsModal } from './components/shared/KeyboardShortcutsModal';
 import { NotificationDrawer } from './components/shared/NotificationDrawer';
 import { ToastFeedback } from './components/shared/ToastFeedback';
 import { AppShell } from './components/ui/AppShell';
@@ -26,10 +27,12 @@ import {
   useFinanceData,
   useFinanceUI,
 } from './context/FinanceContext';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
 type WealthMedicalSubTab = 'medical' | 'wealth';
 
 const JuntoWorkspace: React.FC = () => {
+  useKeyboardShortcuts();
   const { snapshot } = useFinanceData();
   const { activeDestination, setActiveDestination } = useFinanceUI();
 
@@ -121,6 +124,7 @@ const JuntoWorkspace: React.FC = () => {
       <NotificationDrawer />
       <StatementImportModal />
       <OnboardingWizardModal />
+      <KeyboardShortcutsModal />
       <GeminiAdvisorDrawer
         onNavigateFlowTab={handleNavigateFlow}
         onOpenWealthMedicalTab={setWealthMedicalSubTab}

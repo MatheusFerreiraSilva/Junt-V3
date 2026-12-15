@@ -1,12 +1,20 @@
 import type { DomainSnapshotInput } from '../types/finance';
 import { isValidDomainSnapshot } from './storagePersistence';
 
+export const JUNTO_OFFLINE_QUEUE_KEY = 'junto_os_offline_queue_v1';
+
 export type CloudSyncStatus =
   | 'local_only'
   | 'connecting'
   | 'synced'
   | 'offline_queued'
   | 'error';
+
+export interface OfflineSyncQueueEntry {
+  householdId: string;
+  snapshot: DomainSnapshotInput;
+  queuedAt: string;
+}
 
 export interface CloudSyncAdapter {
   status: CloudSyncStatus;
@@ -22,6 +30,8 @@ export interface CloudSyncAdapter {
   joinHouseholdByInviteCode: (
     inviteCode: string,
   ) => Promise<DomainSnapshotInput | null>;
+  flushOfflineQueue?: () => Promise<number>;
+  getOfflineQueueLength?: () => number;
 }
 
 interface FirebaseRuntimeConfig {
@@ -83,6 +93,81 @@ function readEnvValue(key: string): string {
   }
 }
 
+function getSafeStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+    if (
+      typeof globalThis !== 'undefined' &&
+      'localStorage' in globalThis &&
+      globalThis.localStorage
+    ) {
+      return globalThis.localStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function readOfflineQueue(): OfflineSyncQueueEntry[] {
+  const storage = getSafeStorage();
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(JUNTO_OFFLINE_QUEUE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is OfflineSyncQueueEntry =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as OfflineSyncQueueEntry).householdId === 'string' &&
+        typeof (item as OfflineSyncQueueEntry).queuedAt === 'string' &&
+        isValidDomainSnapshot((item as OfflineSyncQueueEntry).snapshot),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeOfflineQueue(entries: OfflineSyncQueueEntry[]): void {
+  const storage = getSafeStorage();
+  if (!storage) return;
+  try {
+    if (entries.length === 0) {
+      storage.removeItem(JUNTO_OFFLINE_QUEUE_KEY);
+    } else {
+      storage.setItem(JUNTO_OFFLINE_QUEUE_KEY, JSON.stringify(entries));
+    }
+  } catch {
+    // Ignora quota/privacidade para preservar operação Local-First
+  }
+}
+
+function enqueueOfflineSnapshot(
+  householdId: string,
+  snapshot: DomainSnapshotInput,
+): void {
+  const current = readOfflineQueue().filter(
+    (entry) => entry.householdId !== householdId,
+  );
+  current.push({
+    householdId,
+    snapshot,
+    queuedAt: new Date().toISOString(),
+  });
+  writeOfflineQueue(current);
+}
+
+function dequeueOfflineSnapshot(householdId: string): void {
+  const filtered = readOfflineQueue().filter(
+    (entry) => entry.householdId !== householdId,
+  );
+  writeOfflineQueue(filtered);
+}
+
 export function resolveFirebaseRuntimeConfig(): FirebaseRuntimeConfig | null {
   const apiKey = readEnvValue('VITE_FIREBASE_API_KEY');
   const projectId = readEnvValue('VITE_FIREBASE_PROJECT_ID');
@@ -138,12 +223,70 @@ async function loadFirebaseModulesIfAvailable(): Promise<DynamicFirebaseModules 
 }
 
 /**
- * Cria o adaptador Firebase seguro com fallback automático para Modo Local-First
- * quando o SDK `firebase` não está instalado ou as chaves `VITE_FIREBASE_*` estão ausentes.
+ * Cria o adaptador Firebase seguro com fila offline persistente (`junto_os_offline_queue_v1`),
+ * resolução de conflito Last-Write-Wins por `updatedAt` e fallback automático `local_only`.
  */
 export function createCloudSyncAdapter(): CloudSyncAdapter {
   const runtimeConfig = resolveFirebaseRuntimeConfig();
   const isConfigured = runtimeConfig !== null;
+  const localUpdatedAtByHousehold = new Map<string, string>();
+
+  const pushToFirestore = async (
+    householdId: string,
+    snapshot: DomainSnapshotInput,
+  ): Promise<boolean> => {
+    if (!runtimeConfig) {
+      adapter.status = 'local_only';
+      return false;
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      enqueueOfflineSnapshot(householdId, snapshot);
+      adapter.status = 'offline_queued';
+      return false;
+    }
+
+    const modules = await loadFirebaseModulesIfAvailable();
+    if (!modules) {
+      adapter.status = 'local_only';
+      return false;
+    }
+
+    try {
+      const app =
+        modules.appModule.getApps().length > 0
+          ? modules.appModule.getApps()[0]
+          : modules.appModule.initializeApp(runtimeConfig);
+
+      const auth = modules.authModule.getAuth(app);
+      if (!auth.currentUser && modules.authModule.signInAnonymously) {
+        await modules.authModule.signInAnonymously(auth);
+      }
+
+      const db = modules.firestoreModule.getFirestore(app);
+      const hhRef = modules.firestoreModule.doc(db, 'households', householdId);
+      const stampedAt = snapshot.household.updatedAt || new Date().toISOString();
+      localUpdatedAtByHousehold.set(householdId, stampedAt);
+
+      await modules.firestoreModule.setDoc(
+        hhRef,
+        {
+          ...snapshot.household,
+          snapshotPayload: snapshot,
+          updatedAt: stampedAt,
+        },
+        { merge: true },
+      );
+
+      dequeueOfflineSnapshot(householdId);
+      adapter.status = 'synced';
+      return true;
+    } catch {
+      enqueueOfflineSnapshot(householdId, snapshot);
+      adapter.status = 'offline_queued';
+      return false;
+    }
+  };
 
   const adapter: CloudSyncAdapter = {
     status: isConfigured ? 'connecting' : 'local_only',
@@ -153,43 +296,25 @@ export function createCloudSyncAdapter(): CloudSyncAdapter {
       householdId: string,
       snapshot: DomainSnapshotInput,
     ): Promise<void> {
-      if (!runtimeConfig) {
-        adapter.status = 'local_only';
-        return;
+      const localStamp = snapshot.household.updatedAt || new Date().toISOString();
+      localUpdatedAtByHousehold.set(householdId, localStamp);
+      await pushToFirestore(householdId, snapshot);
+    },
+
+    async flushOfflineQueue(): Promise<number> {
+      const pending = readOfflineQueue();
+      if (pending.length === 0 || !runtimeConfig) return 0;
+
+      let flushed = 0;
+      for (const entry of pending) {
+        const ok = await pushToFirestore(entry.householdId, entry.snapshot);
+        if (ok) flushed += 1;
       }
+      return flushed;
+    },
 
-      const modules = await loadFirebaseModulesIfAvailable();
-      if (!modules) {
-        adapter.status = 'local_only';
-        return;
-      }
-
-      try {
-        const app =
-          modules.appModule.getApps().length > 0
-            ? modules.appModule.getApps()[0]
-            : modules.appModule.initializeApp(runtimeConfig);
-
-        const auth = modules.authModule.getAuth(app);
-        if (!auth.currentUser && modules.authModule.signInAnonymously) {
-          await modules.authModule.signInAnonymously(auth);
-        }
-
-        const db = modules.firestoreModule.getFirestore(app);
-        const hhRef = modules.firestoreModule.doc(db, 'households', householdId);
-        await modules.firestoreModule.setDoc(
-          hhRef,
-          {
-            ...snapshot.household,
-            snapshotPayload: snapshot,
-            updatedAt: new Date().toISOString(),
-          },
-          { merge: true },
-        );
-        adapter.status = 'synced';
-      } catch {
-        adapter.status = 'offline_queued';
-      }
+    getOfflineQueueLength(): number {
+      return readOfflineQueue().length;
     },
 
     subscribeHouseholdSnapshot(
@@ -203,6 +328,15 @@ export function createCloudSyncAdapter(): CloudSyncAdapter {
 
       let active = true;
       let unsubscribeRemote: (() => void) | null = null;
+
+      const handleOnlineRecovery = () => {
+        if (!active) return;
+        void adapter.flushOfflineQueue?.();
+      };
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('online', handleOnlineRecovery);
+      }
 
       void (async () => {
         const modules = await loadFirebaseModulesIfAvailable();
@@ -228,9 +362,30 @@ export function createCloudSyncAdapter(): CloudSyncAdapter {
             (snap) => {
               if (!active || !snap.exists()) return;
               const data = snap.data() as
-                | { snapshotPayload?: unknown }
+                | { snapshotPayload?: unknown; updatedAt?: unknown }
                 | undefined;
+
               if (data && isValidDomainSnapshot(data.snapshotPayload)) {
+                // Guardião Last-Write-Wins: ignora snapshot remoto mais antigo que a última escrita local confirmada
+                const remoteUpdatedAt =
+                  typeof data.updatedAt === 'string'
+                    ? data.updatedAt
+                    : data.snapshotPayload.household.updatedAt;
+                const localKnownUpdatedAt =
+                  localUpdatedAtByHousehold.get(householdId);
+
+                if (
+                  localKnownUpdatedAt &&
+                  remoteUpdatedAt &&
+                  remoteUpdatedAt < localKnownUpdatedAt
+                ) {
+                  return;
+                }
+
+                if (remoteUpdatedAt) {
+                  localUpdatedAtByHousehold.set(householdId, remoteUpdatedAt);
+                }
+
                 adapter.status = 'synced';
                 onRemoteUpdate(data.snapshotPayload);
               }
@@ -246,6 +401,9 @@ export function createCloudSyncAdapter(): CloudSyncAdapter {
 
       return () => {
         active = false;
+        if (typeof window !== 'undefined') {
+          window.removeEventListener('online', handleOnlineRecovery);
+        }
         if (unsubscribeRemote) {
           unsubscribeRemote();
         }

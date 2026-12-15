@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -97,6 +97,19 @@ export const PurchaseSimulatorModal: React.FC<PurchaseSimulatorModalProps> = ({
     ],
   );
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleEsc, { capture: true });
+    return () => window.removeEventListener('keydown', handleEsc, { capture: true });
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const canRegister = amountCents > 0 && Boolean(activeCardId);
@@ -145,7 +158,7 @@ export const PurchaseSimulatorModal: React.FC<PurchaseSimulatorModalProps> = ({
       ? {
           label: `Bloqueada pelo Teto${simulation.bottleneckMonth ? ` (${formatMonthKeyShort(simulation.bottleneckMonth)})` : ''}`,
           classes:
-            'bg-[var(--pop-coral)]/15 border-[var(--pop-coral)]/45 text-[var(--pop-coral)]',
+            'bg-[var(--pop-coral)]/15 border-[var(--pop-coral)]/45 text-[var(--text-coral)]',
         }
       : simulation.verdict === 'warning'
         ? {

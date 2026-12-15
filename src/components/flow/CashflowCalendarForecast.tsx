@@ -64,10 +64,10 @@ export const CashflowCalendarForecast: React.FC = () => {
           role="alert"
           className="rounded-2xl border border-[var(--pop-coral)]/50 bg-[#F15B4C]/12 p-4 flex items-start gap-3"
         >
-          <AlertTriangle className="w-5 h-5 text-[var(--pop-coral)] shrink-0 mt-0.5" />
+          <AlertTriangle className="w-5 h-5 text-[var(--text-coral)] shrink-0 mt-0.5" />
           <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
             <strong>Atenção:</strong> projeção de saldo negativo (
-            <span className="font-bold tabular-nums text-[var(--pop-coral)]">
+            <span className="font-bold tabular-nums text-[var(--text-coral)]">
               {formatBRL(calendarCashflow.lowestProjectedBalanceCents)}
             </span>
             ) a partir de{' '}
@@ -152,7 +152,7 @@ export const CashflowCalendarForecast: React.FC = () => {
                     {day.dayOfMonth}
                   </span>
                   {day.isCashValley && (
-                    <span className="text-[10px] font-bold text-[var(--pop-coral)]">
+                    <span className="text-[10px] font-bold text-[var(--text-coral)]">
                       Vale
                     </span>
                   )}
@@ -165,14 +165,14 @@ export const CashflowCalendarForecast: React.FC = () => {
                     </p>
                   )}
                   {day.outflowsCents > 0 && (
-                    <p className="text-[var(--pop-coral)] font-semibold truncate">
+                    <p className="text-[var(--text-coral)] font-semibold truncate">
                       -{formatCompactBRL(day.outflowsCents)}
                     </p>
                   )}
                   <p
                     className={`font-bold truncate pt-0.5 ${
                       day.isCashValley
-                        ? 'text-[var(--pop-coral)]'
+                        ? 'text-[var(--text-coral)]'
                         : 'text-[var(--text-primary)]'
                     }`}
                   >
@@ -194,7 +194,7 @@ export const CashflowCalendarForecast: React.FC = () => {
                 <span
                   className={
                     activeDayPoint.isCashValley
-                      ? 'text-[var(--pop-coral)]'
+                      ? 'text-[var(--text-coral)]'
                       : 'text-[var(--text-emerald)]'
                   }
                 >
@@ -212,7 +212,7 @@ export const CashflowCalendarForecast: React.FC = () => {
               <span className="text-[var(--text-emerald)] font-bold">
                 Entradas +{formatBRL(activeDayPoint.inflowsCents)}
               </span>
-              <span className="text-[var(--pop-coral)] font-bold">
+              <span className="text-[var(--text-coral)] font-bold">
                 Saídas -{formatBRL(activeDayPoint.outflowsCents)}
               </span>
             </div>
@@ -327,7 +327,7 @@ export const CashflowCalendarForecast: React.FC = () => {
                         hasDrop
                           ? 'text-[var(--text-emerald)] font-bold'
                           : pt.isCashValley
-                            ? 'text-[var(--pop-coral)] font-bold'
+                            ? 'text-[var(--text-coral)] font-bold'
                             : 'text-[var(--text-secondary)]'
                       }`}
                     >
@@ -408,7 +408,7 @@ export const CashflowCalendarForecast: React.FC = () => {
                       className={`py-2.5 px-3 text-right tabular-nums font-bold whitespace-nowrap ${
                         pt.netMonthlyDeltaCents >= 0
                           ? 'text-[var(--text-emerald)]'
-                          : 'text-[var(--pop-coral)]'
+                          : 'text-[var(--text-coral)]'
                       }`}
                     >
                       {pt.netMonthlyDeltaCents > 0 ? '+' : ''}
@@ -417,7 +417,7 @@ export const CashflowCalendarForecast: React.FC = () => {
                     <td
                       className={`py-2.5 pl-3 text-right tabular-nums font-bold whitespace-nowrap ${
                         pt.isCashValley
-                          ? 'text-[var(--pop-coral)]'
+                          ? 'text-[var(--text-coral)]'
                           : 'text-[var(--text-primary)]'
                       }`}
                     >

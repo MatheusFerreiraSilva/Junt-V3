@@ -209,7 +209,7 @@ export const UnifiedLedgerList: React.FC = () => {
                     onClick={() =>
                       resolveTransactionTriage(item.id, 'discard_duplicate')
                     }
-                    className="min-h-[34px] px-3 rounded-full bg-[var(--pop-coral)]/15 text-[var(--pop-coral)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[34px] px-3 rounded-full bg-[var(--pop-coral)]/15 text-[var(--text-coral)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Descartar duplicidade</span>
@@ -354,7 +354,7 @@ export const UnifiedLedgerList: React.FC = () => {
                     group.netCents > 0
                       ? 'text-[var(--text-emerald)]'
                       : group.netCents < 0
-                        ? 'text-[var(--pop-coral)]'
+                        ? 'text-[var(--text-coral)]'
                         : 'text-[var(--text-secondary)]'
                   }`}
                 >
@@ -398,13 +398,13 @@ export const UnifiedLedgerList: React.FC = () => {
                     ? 'text-[var(--text-emerald)] bg-[var(--pop-emerald)]/12'
                     : isNeutral
                       ? 'text-[var(--pop-cobalt)] bg-[var(--pop-cobalt)]/12'
-                      : 'text-[var(--pop-coral)] bg-[var(--pop-coral)]/12';
+                      : 'text-[var(--text-coral)] bg-[var(--pop-coral)]/12';
 
                   const amountColor = isInflow
                     ? 'text-[var(--text-emerald)]'
                     : isNeutral
                       ? 'text-[var(--pop-cobalt)]'
-                      : 'text-[var(--pop-coral)]';
+                      : 'text-[var(--text-coral)]';
 
                   const needsTriage =
                     entry.sourceKind === 'transaction' &&
@@ -519,7 +519,7 @@ export const UnifiedLedgerList: React.FC = () => {
                               type="button"
                               onClick={() => deleteTransaction(entry.id)}
                               aria-label={`Excluir lançamento ${entry.description}`}
-                              className="min-h-[34px] min-w-[34px] rounded-full text-[var(--text-secondary)] hover:text-[var(--pop-coral)] hover:bg-[var(--pop-coral)]/12 inline-flex items-center justify-center transition-colors cursor-pointer"
+                              className="min-h-[34px] min-w-[34px] rounded-full text-[var(--text-secondary)] hover:text-[var(--text-coral)] hover:bg-[var(--pop-coral)]/12 inline-flex items-center justify-center transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>

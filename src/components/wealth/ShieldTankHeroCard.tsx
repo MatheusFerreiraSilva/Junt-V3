@@ -103,7 +103,10 @@ export const ShieldTankHeroCard: React.FC<ShieldTankHeroCardProps> = ({
   };
 
   return (
-    <BentoCard className="space-y-5">
+    <BentoCard
+      heroGlow={shieldStatus.isShieldFloorBreached ? 'coral' : 'emerald'}
+      className="space-y-5"
+    >
       {/* Linha Superior: Fase do Protocolo X + Mascote + CTA Primário */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2 min-w-0">

@@ -23,7 +23,7 @@ const ACCENT_INDICATOR: Record<StatPillTone, string> = {
   emerald: 'text-[var(--text-emerald)]',
   cobalt: 'text-[var(--pop-cobalt)]',
   marigold: 'text-[var(--text-marigold)]',
-  coral: 'text-[var(--pop-coral)]',
+  coral: 'text-[var(--text-coral)]',
   violet: 'text-[var(--pop-violet)]',
   lime: 'text-[var(--text-primary)]',
 };
@@ -33,7 +33,7 @@ const DELTA_TONE: Record<StatPillTone, string> = {
   emerald: 'text-[var(--text-emerald)]',
   cobalt: 'text-[var(--pop-cobalt)]',
   marigold: 'text-[var(--text-marigold)]',
-  coral: 'text-[var(--pop-coral)]',
+  coral: 'text-[var(--text-coral)]',
   violet: 'text-[var(--pop-violet)]',
   lime: 'text-[var(--text-primary)]',
 };

@@ -67,15 +67,16 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 │   ├── 04_FIREBASE_SECURITY.md
 │   └── 05_UX_FLOWS_CLICKS.md
 ├── .env.example                       # Variáveis VITE_FIREBASE_* e GEMINI_API_KEY
+├── firestore.rules                    # Regras de segurança Cloud Firestore (Etapa 20)
 ├── index.html                         # Entry HTML com fontes Fraunces & Plus Jakarta Sans
 ├── metadata.json                      # Metadados oficiais do aplicativo Juntô
 ├── package.json
 ├── tsconfig.json                      # TypeScript Strict Mode (`strict: true`, `noImplicitAny: true`)
 ├── vite.config.ts
 └── src/
-    ├── App.tsx                        # Raiz com preview atual / rotas na Onda 3+
-    ├── index.css                      # Tokens CSS (Obsidian Studio / Warm Paper) & Tailwind v4
-    ├── main.tsx                       # Bootstrap React
+    ├── App.tsx                        # Raiz com workspaces e hook de atalhos globais
+    ├── index.css                      # Tokens Liquid Bento (Obsidian Studio / Warm Paper) & Tailwind v4
+    ├── main.tsx                       # Bootstrap React protegido por AppErrorBoundary
     ├── types/
     │   └── finance.ts                 # Contrato único de tipagem estrita do domínio
     ├── utils/
@@ -115,21 +116,26 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── statementImportParser.selftest.ts # Autotestes Etapa 17 (OFX, CSV, Duplicidades & Parcelas)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
-    │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON
-    │   ├── firebaseAdapter.ts         # CloudSyncAdapter dinâmico com fallback seguro `local_only`
+    │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum
+    │   ├── firebaseAdapter.ts         # CloudSyncAdapter com fila offline (`junto_os_offline_queue_v1`) e LWW
+    │   ├── securityResilience.test.ts # Autotestes de checksum, backup e fila offline (Etapa 20)
     │   └── geminiAdvisorService.ts    # Consultor contextual Gemini Flash + fallback determinístico offline (Etapa 18)
+    ├── hooks/
+    │   └── useKeyboardShortcuts.ts    # Gerenciador global de atalhos de teclado e Escape em cascata (Etapa 19)
     ├── context/
     │   └── FinanceContext.tsx         # Split contexts (`Data`, `UIState`, `Actions`) + Undo stack
     └── components/
-        ├── ui/                        # Primitivos Tactile Pop-Bento & Shell conectado (Etapas 03 & 10)
+        ├── ui/                        # Primitivos Liquid Bento & Shell Multi-Device (Etapas 03, 10 & 18.5)
         │   ├── AppShell.tsx
         │   ├── FloatingPillDock.tsx
         │   ├── GlobalHeader.tsx
         │   ├── JuntoLogo.tsx
         │   └── PartnerMonogram.tsx
-        ├── shared/                    # Biblioteca Pop-Bento compartilhada (Etapa 10)
+        ├── shared/                    # Biblioteca Pop-Bento compartilhada (Etapas 10, 19 & 20)
+        │   ├── AppErrorBoundary.tsx
         │   ├── BentoCard.tsx
         │   ├── JuntoMascot.tsx
+        │   ├── KeyboardShortcutsModal.tsx
         │   ├── NotificationDrawer.tsx
         │   ├── StatPill.tsx
         │   └── ToastFeedback.tsx
@@ -177,8 +183,6 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
             ├── ThreePotsGrid.tsx
             ├── WealthProtocolXScreen.tsx
             └── WindfallRouterCard.tsx
-    # Próxima etapa prioritária de acabamento visual:
-    # - Etapa 18.5 — Protocolo Liquid Bento (`FloatingPillDock`, `AppShell`, `BentoCard`)
 ```
 
 ---
@@ -215,10 +219,10 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 ### Onda 6 — Onboarding, Importação Inteligente, Consultor IA & Acabamento Visual
 - [x] **Etapa 17:** Onboarding Guiado (`OnboardingWizardModal`) & Importação Inteligente de Extratos/Faturas CSV / OFX / JSON (`statementImportParser.ts`, `StatementImportModal`) com deduplicação automática
 - [x] **Etapa 18:** Consultor Financeiro Contextual Gemini (`geminiAdvisorService.ts`, `GeminiAdvisorDrawer`) conectado ao `FullAppDomainSnapshot` com fallback determinístico offline
-- [ ] **Etapa 18.5 — Protocolo Liquid Bento (Multi-Device Glass Dock para Smartphone/Tablet/Desktop, Hierarquia Cromática Emerald/Coral & Elevação de Cards)**
-- [ ] **Etapa 19:** Tanque Animado do Escudo (`ShieldTankVisualizer`) & Visualizações Assinatura (`SegmentedArcGauge`, `WeeklyPulseStrip`, `DisciplineHeatmap`)
-- [ ] **Etapa 20:** Appearance Studio & Polimento OLED / Warm Paper + Acessibilidade WCAG AA
+- [x] **Etapa 18.5 — Protocolo Liquid Bento (Multi-Device Glass Dock para Smartphone/Tablet/Desktop, Hierarquia Cromática Emerald/Coral & Elevação Zenital de Cards)**
+- [x] **Etapa 19:** Atalhos de Teclado Globais (`useKeyboardShortcuts`, `KeyboardShortcutsModal`), Acessibilidade WCAG AA (alvos `>= 44x44px`, Escape em cascata & `--text-coral` AA)
+- [x] **Etapa 20:** Hardening de Segurança & Resiliência (`firestore.rules`, Checksum FNV-1a em Backup JSON, Fila Offline `junto_os_offline_queue_v1`, LWW & `AppErrorBoundary`)
 
 ### Onda 7 — Auditoria Final & Hardening
-- [ ] **Etapa 21:** Insights Preditivos no Cockpit & Otimizações de Performance / Offline PWA
+- [ ] **Etapa 21:** Tanque Animado / Visualizações Preditivas no Cockpit & Otimizações de Performance / Offline PWA
 - [ ] **Etapa 22:** Auditoria Final Completa das 10 Leis Invioláveis & Prontidão de Produção

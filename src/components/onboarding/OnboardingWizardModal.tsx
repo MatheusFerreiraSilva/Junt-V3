@@ -177,7 +177,7 @@ export const OnboardingWizardModal: React.FC = () => {
               type="button"
               onClick={markOnboardingSeenAndClose}
               aria-label="Fechar tour de configuração"
-              className="min-h-[40px] min-w-[40px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>

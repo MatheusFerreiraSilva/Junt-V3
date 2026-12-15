@@ -131,6 +131,7 @@ export const ShiftsReceivablesBoard: React.FC<ShiftsReceivablesBoardProps> = ({
 
   return (
     <BentoCard
+      heroGlow="emerald"
       title="Competência vs. Caixa · Plantões & Repasses"
       subtitle="Plantões agendados ou a receber nunca inflam o Saldo Livre antes da conciliação bancária"
       rightAction={

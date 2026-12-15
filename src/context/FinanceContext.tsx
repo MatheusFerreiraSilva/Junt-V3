@@ -125,6 +125,8 @@ export interface UIStateContextValue {
   setImportOpen: (open: boolean) => void;
   isOnboardingOpen: boolean;
   setOnboardingOpen: (open: boolean) => void;
+  isShortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
   readNotificationIds: string[];
   markNotificationRead: (id: string) => void;
   toastMessage: ToastMessage | null;
@@ -346,6 +348,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isAssistantOpen, setAssistantOpen] = useState(false);
   const [isImportOpen, setImportOpen] = useState(false);
   const [isOnboardingOpen, setOnboardingOpen] = useState(false);
+  const [isShortcutsOpen, setShortcutsOpen] = useState(false);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [toastMessage, setToastMessage] = useState<ToastMessage | null>(null);
 
@@ -454,38 +457,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [scenarioKey, state.transactions.length]);
 
-  // Atalhos de teclado globais: "+" ou "n" abre Omni-Input; Escape fecha modais
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const isEditing =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable);
-
-      if (event.key === 'Escape') {
-        setIsOmniOpen(false);
-        setNotificationsOpen(false);
-        setAssistantOpen(false);
-        setImportOpen(false);
-        setOnboardingOpen(false);
-        return;
-      }
-
-      if (isEditing || event.metaKey || event.ctrlKey || event.altKey) return;
-
-      if (event.key === '+' || event.key.toLowerCase() === 'n') {
-        event.preventDefault();
-        setOmniInitialKind(undefined);
-        setIsOmniOpen(true);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  // Atalhos globais gerenciados pelo hook dedicado `useKeyboardShortcuts` (Etapa 19).
 
   // FACHADA ÚNICA: toda derivação financeira do app vem exclusivamente de selectFullAppSnapshot
   const rawSnapshot = useMemo(
@@ -1884,6 +1856,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       setImportOpen,
       isOnboardingOpen,
       setOnboardingOpen,
+      isShortcutsOpen,
+      setShortcutsOpen,
       readNotificationIds,
       markNotificationRead,
       toastMessage,
@@ -1906,6 +1880,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       isAssistantOpen,
       isImportOpen,
       isOnboardingOpen,
+      isShortcutsOpen,
       readNotificationIds,
       markNotificationRead,
       toastMessage,
