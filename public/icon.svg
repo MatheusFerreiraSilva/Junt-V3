@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <rect width="512" height="512" rx="116" fill="#0E0F12" />
+  <rect
+    x="10"
+    y="10"
+    width="492"
+    height="492"
+    rx="106"
+    stroke="rgba(255,255,255,0.12)"
+    stroke-width="6"
+  />
+  <!-- Safe-zone centered geometric interlocked links (Lime & Cobalt) -->
+  <rect
+    x="108"
+    y="168"
+    width="184"
+    height="176"
+    rx="88"
+    stroke="#D2F865"
+    stroke-width="40"
+  />
+  <rect
+    x="220"
+    y="168"
+    width="184"
+    height="176"
+    rx="88"
+    stroke="#4B6BFB"
+    stroke-width="40"
+  />
+  <!-- Interlock bridge accent in Acid Lime for optical depth -->
+  <path
+    d="M256 168C284 168 292 192 292 224"
+    stroke="#D2F865"
+    stroke-width="40"
+    stroke-linecap="round"
+  />
+  <circle cx="256" cy="256" r="20" fill="#F8FAFC" />
+</svg>

@@ -340,7 +340,27 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
   const [forecastHorizonMonths, setForecastHorizonMonths] = useState<
     3 | 6 | 12 | 24
   >(12);
-  const [isOmniOpen, setIsOmniOpen] = useState(false);
+  const [isOmniOpen, setIsOmniOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('action') === 'omni';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('action') === 'omni') {
+        url.searchParams.delete('action');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // Ignora ambiente sem history.replaceState
+    }
+  }, []);
   const [omniInitialKind, setOmniInitialKind] = useState<
     OmniEntryKind | undefined
   >(undefined);

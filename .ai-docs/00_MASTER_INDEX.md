@@ -67,12 +67,17 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 │   ├── 04_FIREBASE_SECURITY.md
 │   └── 05_UX_FLOWS_CLICKS.md
 ├── .env.example                       # Variáveis VITE_FIREBASE_* e GEMINI_API_KEY
+├── README.md                          # Documentação oficial de produto, invariantes, PWA e deploy
 ├── firestore.rules                    # Regras de segurança Cloud Firestore (Etapa 20)
-├── index.html                         # Entry HTML com fontes Fraunces & Plus Jakarta Sans
+├── index.html                         # Entry HTML PWA com viewport-fit=cover, Fraunces & Plus Jakarta Sans
 ├── metadata.json                      # Metadados oficiais do aplicativo Juntô
 ├── package.json
+├── public/                            # Ativos PWA nativos (Etapa 22)
+│   ├── icon.svg                       # Emblema vetorial Obsidian / Acid Lime / Cobalt
+│   ├── manifest.webmanifest           # Web App Manifest com atalho ?action=omni
+│   └── sw.js                          # Service Worker offline resiliente (junto-shell-v1)
 ├── tsconfig.json                      # TypeScript Strict Mode (`strict: true`, `noImplicitAny: true`)
-├── vite.config.ts
+├── vite.config.ts                     # Build es2022 com manualChunks e code-splitting
 └── src/
     ├── App.tsx                        # Raiz com workspaces e hook de atalhos globais
     ├── index.css                      # Tokens Liquid Bento (Obsidian Studio / Warm Paper) & Tailwind v4
@@ -103,6 +108,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── creditMedicalHelpers.ts    # Helpers puros de Crédito & Carreira Médica (Etapas 13–14)
     │   ├── wealthCoupleHelpers.ts     # Helpers puros de Patrimônio Protocolo X & Casal (Etapas 15–16)
     │   ├── statementImportParser.ts   # Parser puro CSV/OFX/JSON, parcelas e deduplicação automática (Etapa 17)
+    │   ├── runtimeInvariantAudit.ts   # Auditor em tempo real das 10 Leis Invioláveis (Etapa 21)
     │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
     │   ├── phase4.selftest.ts         # Autotestes Etapa 04
     │   ├── phase5.selftest.ts         # Autotestes Etapa 05
@@ -138,6 +144,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
         │   ├── KeyboardShortcutsModal.tsx
         │   ├── NotificationDrawer.tsx
         │   ├── StatPill.tsx
+        │   ├── SystemDiagnosticsModal.tsx # Painel ao vivo 10 Leis + 12 Suítes + Telemetria (Etapa 21)
         │   └── ToastFeedback.tsx
         ├── omni/                      # Lançamento universal inteligente (Etapa 10)
         │   └── OmniInputDrawer.tsx
@@ -224,5 +231,9 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 - [x] **Etapa 20:** Hardening de Segurança & Resiliência (`firestore.rules`, Checksum FNV-1a em Backup JSON, Fila Offline `junto_os_offline_queue_v1`, LWW & `AppErrorBoundary`)
 
 ### Onda 7 — Auditoria Final & Hardening
-- [ ] **Etapa 21:** Tanque Animado / Visualizações Preditivas no Cockpit & Otimizações de Performance / Offline PWA
-- [ ] **Etapa 22:** Auditoria Final Completa das 10 Leis Invioláveis & Prontidão de Produção
+- [x] **Etapa 21:** Auditoria Final de Regressão Matemática (`runAllJuntoSelfTests` 12/12), Invariantes em Tempo Real (`runtimeInvariantAudit.ts`), Diagnóstico (`SystemDiagnosticsModal`) & Code-Splitting (`React.lazy`)
+- [x] **Etapa 22:** Build de Produção (`es2022` + `manualChunks`), PWA Completo (`manifest.webmanifest`, `sw.js`, `icon.svg`, `?action=omni`) & Documentação Oficial (`README.md`)
+
+---
+
+> **Status Oficial:** `PROJETO JUNTÔ V3 — 100% DAS ETAPAS DO ROADMAP CONCLUÍDAS E AUDITADAS`

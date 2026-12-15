@@ -1,0 +1,344 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Database,
+  RefreshCw,
+  ShieldCheck,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { useFinanceData } from '../../context/FinanceContext';
+import { runAllJuntoSelfTests } from '../../domain/runAllSelfTests';
+import { auditSnapshotInvariants } from '../../domain/runtimeInvariantAudit';
+
+export interface SystemDiagnosticsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+function measureJuntoLocalStorageKB(): string {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return '0,0';
+  }
+  try {
+    let totalBytes = 0;
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.startsWith('junto_')) continue;
+      const val = window.localStorage.getItem(key) ?? '';
+      totalBytes += (key.length + val.length) * 2;
+    }
+    return (totalBytes / 1024).toFixed(1).replace('.', ',');
+  } catch {
+    return '0,0';
+  }
+}
+
+export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
+  isOpen,
+  onClose,
+}) => {
+  const { state, snapshot, syncStatus } = useFinanceData();
+  const [runCounter, setRunCounter] = useState(0);
+  const [showLawsList, setShowLawsList] = useState(true);
+  const [showSuitesList, setShowSuitesList] = useState(true);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleEsc, { capture: true });
+    return () =>
+      window.removeEventListener('keydown', handleEsc, { capture: true });
+  }, [isOpen, onClose]);
+
+  const diagnostics = useMemo(() => {
+    if (!isOpen) return null;
+    const testsReport = runAllJuntoSelfTests();
+    const lawsReport = auditSnapshotInvariants(state, snapshot);
+    const storageKB = measureJuntoLocalStorageKB();
+    return {
+      testsReport,
+      lawsReport,
+      storageKB,
+      runIndex: runCounter,
+    };
+  }, [isOpen, runCounter, snapshot, state]);
+
+  if (!isOpen || !diagnostics) return null;
+
+  const { testsReport, lawsReport, storageKB } = diagnostics;
+  const allCertified = testsReport.allPassed && lawsReport.allPassed;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="system-diagnostics-title"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4"
+    >
+      <div
+        className="fixed inset-0"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 w-full sm:max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl bento-card-zenith">
+        {/* Header */}
+        <div className="px-5 sm:px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-2xl bg-[var(--pop-lime)] text-[#141518] inline-flex items-center justify-center shrink-0">
+              <Activity className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <h2
+                id="system-diagnostics-title"
+                className="font-editorial text-lg sm:text-xl font-bold text-[var(--text-primary)] truncate"
+              >
+                Diagnóstico de Integridade &amp; Saúde do Sistema
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)] tabular-nums">
+                Auditoria em tempo real das 10 Leis Invioláveis e regressão matemática
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar diagnóstico do sistema"
+            className="min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] cursor-pointer shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Corpo rolável */}
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+          {/* Selos de Certificação */}
+          <div
+            className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${
+              allCertified
+                ? 'border-[var(--pop-emerald)]/45 bg-[var(--pop-emerald)]/10'
+                : 'border-[var(--pop-coral)]/45 bg-[var(--pop-coral)]/10'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                {allCertified ? (
+                  <ShieldCheck className="w-6 h-6 text-[var(--text-emerald)] shrink-0" />
+                ) : (
+                  <XCircle className="w-6 h-6 text-[var(--text-coral)] shrink-0" />
+                )}
+                <div>
+                  <p className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                    {allCertified
+                      ? 'Certificação Matemática Juntô: 100% Íntegro'
+                      : 'Atenção: Invariante ou Suíte com Falha'}
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)] tabular-nums">
+                    {lawsReport.passedCount}/{lawsReport.totalLaws} Leis Invioláveis Verificadas ·{' '}
+                    {testsReport.passedSuites}/{testsReport.totalSuites} Suítes de Regressão Aprovadas ({testsReport.totalAssertions} asserções em {testsReport.durationMs} ms)
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setRunCounter((c) => c + 1)}
+                className="min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:border-[var(--border-strong)] cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Reexecutar Auditoria</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Telemetria Local-First */}
+          <section className="space-y-2.5">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] inline-flex items-center gap-1.5">
+              <Database className="w-3.5 h-3.5" />
+              <span>Telemetria Local-First &amp; Entidades Ativas</span>
+            </h3>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="bento-subcard p-3 space-y-0.5">
+                <span className="text-[11px] text-[var(--text-secondary)]">
+                  Armazenamento
+                </span>
+                <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                  {storageKB} KB
+                </p>
+                <span className="text-[10px] text-[var(--text-secondary)] tabular-nums">
+                  Schema v1
+                </span>
+              </div>
+
+              <div className="bento-subcard p-3 space-y-0.5">
+                <span className="text-[11px] text-[var(--text-secondary)]">
+                  Sincronização
+                </span>
+                <p className="text-sm font-bold text-[var(--text-primary)] truncate">
+                  {syncStatus}
+                </p>
+                <span className="text-[10px] text-[var(--text-secondary)] tabular-nums">
+                  {state.pots.length} potes ativos
+                </span>
+              </div>
+
+              <div className="bento-subcard p-3 space-y-0.5">
+                <span className="text-[11px] text-[var(--text-secondary)]">
+                  Contas &amp; Transações
+                </span>
+                <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                  {state.accounts.length} / {state.transactions.length}
+                </p>
+                <span className="text-[10px] text-[var(--text-secondary)]">
+                  Contas / Lançamentos
+                </span>
+              </div>
+
+              <div className="bento-subcard p-3 space-y-0.5">
+                <span className="text-[11px] text-[var(--text-secondary)]">
+                  Carnês &amp; Plantões
+                </span>
+                <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                  {state.installments.length} / {state.medicalShifts.length}
+                </p>
+                <span className="text-[10px] text-[var(--text-secondary)]">
+                  Mestres / Plantões
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* 10 Leis Invioláveis ao Vivo */}
+          <section className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowLawsList((prev) => !prev)}
+              aria-expanded={showLawsList}
+              className="w-full min-h-[40px] flex items-center justify-between text-left text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <span>
+                Auditoria ao Vivo — 10 Leis Invioláveis ({lawsReport.passedCount}/{lawsReport.totalLaws})
+              </span>
+              {showLawsList ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+
+            {showLawsList && (
+              <ul className="space-y-2">
+                {lawsReport.laws.map((law) => (
+                  <li
+                    key={law.lawNumber}
+                    className="bento-subcard px-3.5 py-2.5 flex items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-xs sm:text-sm font-semibold text-[var(--text-primary)]">
+                        {law.title}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-secondary)] tabular-nums break-words">
+                        {law.detail}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap inline-flex items-center gap-1 shrink-0 ${
+                        law.passed
+                          ? 'bg-[var(--pop-emerald)]/15 text-[var(--text-emerald)]'
+                          : 'bg-[var(--pop-coral)]/15 text-[var(--text-coral)]'
+                      }`}
+                    >
+                      {law.passed ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <XCircle className="w-3.5 h-3.5" />
+                      )}
+                      <span>{law.passed ? 'Íntegra' : 'Falha'}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* 12 Suítes de Regressão */}
+          <section className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowSuitesList((prev) => !prev)}
+              aria-expanded={showSuitesList}
+              className="w-full min-h-[40px] flex items-center justify-between text-left text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <span>
+                Suítes de Regressão Determinística ({testsReport.passedSuites}/{testsReport.totalSuites})
+              </span>
+              {showSuitesList ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+
+            {showSuitesList && (
+              <ul className="space-y-2">
+                {testsReport.suites.map((suite) => (
+                  <li
+                    key={suite.name}
+                    className="bento-subcard px-3.5 py-2.5 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">
+                        {suite.name}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                        {suite.assertions} asserções verificadas
+                        {suite.error ? ` · Erro: ${suite.error}` : ''}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap inline-flex items-center gap-1 shrink-0 ${
+                        suite.passed
+                          ? 'bg-[var(--pop-emerald)]/15 text-[var(--text-emerald)]'
+                          : 'bg-[var(--pop-coral)]/15 text-[var(--text-coral)]'
+                      }`}
+                    >
+                      {suite.passed ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <XCircle className="w-3.5 h-3.5" />
+                      )}
+                      <span>{suite.passed ? 'Aprovada' : 'Falhou'}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* Footer */}
+        <div className="px-5 sm:px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-end shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold hover:brightness-95 cursor-pointer"
+          >
+            Fechar Diagnóstico
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

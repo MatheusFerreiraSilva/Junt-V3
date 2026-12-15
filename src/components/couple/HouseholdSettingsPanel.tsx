@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, lazy, useRef, useState } from 'react';
 import {
+  Activity,
   CreditCard as CreditCardIcon,
   Download,
   FileSpreadsheet,
@@ -31,6 +32,12 @@ import type {
 } from '../../types/finance';
 import { formatBRL, parseBRLInput } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
+
+const LazySystemDiagnosticsModal = lazy(() =>
+  import('../shared/SystemDiagnosticsModal').then((m) => ({
+    default: m.SystemDiagnosticsModal,
+  })),
+);
 
 export interface HouseholdSettingsPanelProps {
   state: DomainSnapshotInput;
@@ -109,6 +116,7 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
   onOpenOnboarding,
   onOpenImport,
 }) => {
+  const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
   const { partnerA, partnerB } = resolveHouseholdPartners(state.household);
   const partnerAPercent = Math.round((partnerA?.incomeWeight ?? 0.5) * 100);
   const syncedWeights = computeSyncedIncomeWeights(partnerAPercent);
@@ -737,8 +745,18 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
 
             <button
               type="button"
+              onClick={() => setIsDiagnosticsOpen(true)}
+              data-testid="open-system-diagnostics"
+              className="min-h-[44px] px-4 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-2 hover:border-[var(--border-strong)] cursor-pointer"
+            >
+              <Activity className="w-4 h-4 text-[var(--text-emerald)]" />
+              <span>Diagnóstico &amp; Testes de Integridade</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleClearStorage}
-              className="min-h-[42px] px-4 rounded-full bg-[var(--pop-coral)]/15 border border-[var(--pop-coral)]/40 text-xs font-bold text-[var(--pop-coral)] inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-full bg-[var(--pop-coral)]/15 border border-[var(--pop-coral)]/40 text-xs font-bold text-[var(--text-coral)] inline-flex items-center gap-2 cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
               <span>Limpar LocalStorage</span>
@@ -750,7 +768,7 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
               className={`text-xs font-semibold ${
                 backupMessage.tone === 'ok'
                   ? 'text-[var(--text-emerald)]'
-                  : 'text-[var(--pop-coral)]'
+                  : 'text-[var(--text-coral)]'
               }`}
             >
               {backupMessage.text}
@@ -758,6 +776,15 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
           )}
         </div>
       </BentoCard>
+
+      <Suspense fallback={null}>
+        {isDiagnosticsOpen && (
+          <LazySystemDiagnosticsModal
+            isOpen={isDiagnosticsOpen}
+            onClose={() => setIsDiagnosticsOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

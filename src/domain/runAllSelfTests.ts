@@ -1,3 +1,4 @@
+import { runSecurityResilienceSelfTests } from '../services/securityResilience.test';
 import { runCurrencySelfTests } from '../utils/currency.test';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
@@ -10,9 +11,11 @@ import { runPhase9SelfTests } from './phase9.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
 
-export interface SelfTestSuiteSummary {
-  suite: string;
+export interface SelfTestSuiteResult {
+  name: string;
   passed: boolean;
+  assertions: number;
+  error?: string;
   details: string[];
 }
 
@@ -20,45 +23,75 @@ export interface AllJuntoSelfTestsReport {
   allPassed: boolean;
   totalSuites: number;
   passedSuites: number;
-  summary: SelfTestSuiteSummary[];
+  totalAssertions: number;
+  durationMs: number;
+  suites: SelfTestSuiteResult[];
+}
+
+function nowMs(): number {
+  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+    return performance.now();
+  }
+  return Date.now();
 }
 
 /**
- * Executa toda a suíte determinística de regressão do Juntô (Etapas 02 a 17) em TypeScript puro.
+ * Executa todas as 12 suítes determinísticas de regressão do Juntô (Etapas 02 a 21)
+ * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
-  const suites: Array<{
-    suite: string;
+  const startedAt = nowMs();
+
+  const definitions: Array<{
+    name: string;
     run: () => { passed: boolean; results: string[] };
   }> = [
-    { suite: 'Etapa 02 — Currency & Cents', run: runCurrencySelfTests },
-    { suite: 'Etapa 04 — Ledger, Parcelas & SafeToSpend', run: runPhase4SelfTests },
-    { suite: 'Etapa 05 — Orçamento com Proveniência & Food Pacing', run: runPhase5SelfTests },
-    { suite: 'Etapa 06 — Crédito Tripartite, VPL, Teto & Score', run: runPhase6SelfTests },
-    { suite: 'Etapa 07 — Médicos, Protocolo X, Casal, Calendário & Forecast', run: runPhase7SelfTests },
-    { suite: 'Etapa 08 — DomainSelectors & SeedHouseholdData', run: runPhase8SelfTests },
-    { suite: 'Etapa 09 — OmniInputParser (NLP Determinístico)', run: runPhase9SelfTests },
-    { suite: 'Etapa 12 — FlowLedgerHelpers (Soma Zero & Filtros)', run: runFlowLedgerSelfTests },
-    { suite: 'Etapas 13 & 14 — Credit & Medical Helpers', run: runCreditMedicalSelfTests },
-    { suite: 'Etapas 15 & 16 — Wealth & Couple Helpers', run: runWealthCoupleSelfTests },
-    { suite: 'Etapa 17 — StatementImportParser (CSV/OFX/Duplicidades)', run: runStatementImportSelfTests },
+    { name: 'Etapa 02 — Aritmética em Centavos & Moeda', run: runCurrencySelfTests },
+    { name: 'Etapa 04 — Ledger, Parcelas Virtuais & SafeToSpend', run: runPhase4SelfTests },
+    { name: 'Etapa 05 — Orçamento com Proveniência & Food Pacing', run: runPhase5SelfTests },
+    { name: 'Etapa 06 — Crédito Tripartite, VPL, Teto 12m & Score', run: runPhase6SelfTests },
+    { name: 'Etapa 07 — Médicos, Protocolo X, Casal, Calendário & Forecast', run: runPhase7SelfTests },
+    { name: 'Etapa 08 — DomainSelectors & SeedHouseholdData', run: runPhase8SelfTests },
+    { name: 'Etapa 09 — OmniInputParser (NLP Determinístico)', run: runPhase9SelfTests },
+    { name: 'Etapa 12 — FlowLedgerHelpers (Soma Zero & Filtros)', run: runFlowLedgerSelfTests },
+    { name: 'Etapas 13 & 14 — Credit & Medical Helpers', run: runCreditMedicalSelfTests },
+    { name: 'Etapas 15 & 16 — Wealth & Couple Helpers', run: runWealthCoupleSelfTests },
+    { name: 'Etapa 17 — StatementImportParser (CSV/OFX/Duplicidades)', run: runStatementImportSelfTests },
+    { name: 'Etapa 20 — Segurança, Checksum de Backup & Offline Queue', run: runSecurityResilienceSelfTests },
   ];
 
-  const summary: SelfTestSuiteSummary[] = suites.map(({ suite, run }) => {
-    const report = run();
-    return {
-      suite,
-      passed: report.passed,
-      details: report.results,
-    };
+  const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {
+    try {
+      const report = run();
+      const firstFail = report.results.find((line) => line.startsWith('FAIL:'));
+      return {
+        name,
+        passed: report.passed,
+        assertions: report.results.length,
+        error: report.passed ? undefined : (firstFail ?? 'Falha de asserção detectada'),
+        details: report.results,
+      };
+    } catch (err) {
+      return {
+        name,
+        passed: false,
+        assertions: 0,
+        error: err instanceof Error ? err.message : 'Erro inesperado na suíte',
+        details: [],
+      };
+    }
   });
 
-  const passedSuites = summary.filter((item) => item.passed).length;
+  const passedSuites = suites.filter((item) => item.passed).length;
+  const totalAssertions = suites.reduce((acc, item) => acc + item.assertions, 0);
+  const durationMs = Math.max(0, Math.round((nowMs() - startedAt) * 10) / 10);
 
   return {
-    allPassed: passedSuites === summary.length,
-    totalSuites: summary.length,
+    allPassed: passedSuites === suites.length,
+    totalSuites: suites.length,
     passedSuites,
-    summary,
+    totalAssertions,
+    durationMs,
+    suites,
   };
 }

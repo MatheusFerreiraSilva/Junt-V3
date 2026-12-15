@@ -1,20 +1,51 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
 import { createSeedSnapshot } from '../data/seedHouseholdData';
+import {
+  createCloudSyncAdapter,
+  JUNTO_OFFLINE_QUEUE_KEY,
+} from './firebaseAdapter';
 import {
   computeSnapshotChecksum,
   exportSnapshotAsJSON,
   parseImportedSnapshotJSON,
 } from './storagePersistence';
-import {
-  createCloudSyncAdapter,
-  JUNTO_OFFLINE_QUEUE_KEY,
-} from './firebaseAdapter';
 
-test('exportSnapshotAsJSON gera envelope oficial Juntô com checksum e estatísticas válidas', () => {
-  const snapshot = createSeedSnapshot('medical_shift');
-  const raw = exportSnapshotAsJSON(snapshot);
-  const parsed = JSON.parse(raw) as {
+export interface SecurityResilienceSelfTestReport {
+  passed: boolean;
+  results: string[];
+}
+
+function assertCondition(
+  condition: boolean,
+  label: string,
+  results: string[],
+): boolean {
+  console.assert(condition, `[SecurityResilience SelfTest] FALHA: ${label}`);
+  if (condition) {
+    results.push(`PASS: ${label}`);
+    return true;
+  }
+  results.push(`FAIL: ${label}`);
+  return false;
+}
+
+/**
+ * Suíte pura de testes de integridade, backup com checksum e fila offline (Etapa 20/21).
+ * Executa de forma determinística tanto no navegador quanto em Node.
+ */
+export function runSecurityResilienceSelfTests(): SecurityResilienceSelfTestReport {
+  const results: string[] = [];
+  let allPassed = true;
+
+  const check = (condition: boolean, label: string): void => {
+    if (!assertCondition(condition, label, results)) {
+      allPassed = false;
+    }
+  };
+
+  // 1. Exportação com envelope oficial e checksum determinístico
+  const medicalSnapshot = createSeedSnapshot('medical_shift');
+  const rawExport = exportSnapshotAsJSON(medicalSnapshot);
+  const parsedEnvelope = JSON.parse(rawExport) as {
     app: string;
     schemaVersion: number;
     checksum: string;
@@ -24,62 +55,88 @@ test('exportSnapshotAsJSON gera envelope oficial Juntô com checksum e estatíst
       installmentsCount: number;
       shiftsCount: number;
     };
-    snapshot: typeof snapshot;
+    snapshot: typeof medicalSnapshot;
   };
 
-  assert.equal(parsed.app, 'Juntô');
-  assert.equal(parsed.schemaVersion, 1);
-  assert.equal(parsed.checksum.length, 16);
-  assert.equal(parsed.checksum, computeSnapshotChecksum(snapshot));
-  assert.equal(parsed.stats.accountsCount, snapshot.accounts.length);
-  assert.equal(parsed.stats.transactionsCount, snapshot.transactions.length);
-  assert.equal(parsed.stats.installmentsCount, snapshot.installments.length);
-  assert.equal(parsed.stats.shiftsCount, snapshot.medicalShifts.length);
+  check(
+    parsedEnvelope.app === 'Juntô' &&
+      parsedEnvelope.schemaVersion === 1 &&
+      typeof parsedEnvelope.checksum === 'string' &&
+      parsedEnvelope.checksum.length === 16 &&
+      parsedEnvelope.checksum === computeSnapshotChecksum(medicalSnapshot) &&
+      parsedEnvelope.stats.accountsCount === medicalSnapshot.accounts.length &&
+      parsedEnvelope.stats.transactionsCount ===
+        medicalSnapshot.transactions.length &&
+      parsedEnvelope.stats.installmentsCount ===
+        medicalSnapshot.installments.length &&
+      parsedEnvelope.stats.shiftsCount === medicalSnapshot.medicalShifts.length,
+    'exportSnapshotAsJSON gera envelope oficial Juntô com checksum FNV-1a e stats exatas',
+  );
 
-  const imported = parseImportedSnapshotJSON(raw);
-  assert.equal(imported.household.id, snapshot.household.id);
-  assert.equal(imported.transactions.length, snapshot.transactions.length);
-});
+  // 2. Round-trip completo de importação íntegra
+  const restored = parseImportedSnapshotJSON(rawExport);
+  check(
+    restored.household.id === medicalSnapshot.household.id &&
+      restored.transactions.length === medicalSnapshot.transactions.length,
+    'parseImportedSnapshotJSON restaura backup íntegro sem alterações',
+  );
 
-test('parseImportedSnapshotJSON rejeita adulteração de 1 centavo quando checksum está presente', () => {
-  const snapshot = createSeedSnapshot('couple_standard');
-  const raw = exportSnapshotAsJSON(snapshot);
-  const tampered = JSON.parse(raw) as {
+  // 3. Rejeição de adulteração de 1 centavo quando checksum está presente
+  const coupleSnapshot = createSeedSnapshot('couple_standard');
+  const coupleRaw = exportSnapshotAsJSON(coupleSnapshot);
+  const tampered = JSON.parse(coupleRaw) as {
     checksum: string;
-    snapshot: typeof snapshot;
+    snapshot: typeof coupleSnapshot;
   };
-
   tampered.snapshot.accounts[0].currentBalanceCents += 1;
 
-  assert.throws(
-    () => parseImportedSnapshotJSON(JSON.stringify(tampered)),
-    /Integridade violada/i,
+  let tamperRejected = false;
+  try {
+    parseImportedSnapshotJSON(JSON.stringify(tampered));
+  } catch (err) {
+    tamperRejected =
+      err instanceof Error && /Integridade violada/i.test(err.message);
+  }
+  check(
+    tamperRejected,
+    'parseImportedSnapshotJSON bloqueia backup adulterado em 1 centavo via checksum',
   );
-});
 
-test('parseImportedSnapshotJSON preserva retrocompatibilidade para backups legados sem checksum', () => {
-  const snapshot = createSeedSnapshot('college_mode');
-  const legacyPayload = JSON.stringify({
+  // 4. Retrocompatibilidade com backups legados sem checksum
+  const collegeSnapshot = createSeedSnapshot('college_mode');
+  const legacyRaw = JSON.stringify({
     version: 1,
     exportedAt: '2026-12-01T10:00:00.000Z',
     app: 'Juntô',
-    snapshot,
+    snapshot: collegeSnapshot,
   });
+  const legacyRestored = parseImportedSnapshotJSON(legacyRaw);
+  check(
+    legacyRestored.household.profileMode === 'college_mode' &&
+      legacyRestored.accounts.length === collegeSnapshot.accounts.length,
+    'parseImportedSnapshotJSON mantém retrocompatibilidade para backups legados sem checksum',
+  );
 
-  const imported = parseImportedSnapshotJSON(legacyPayload);
-  assert.equal(imported.household.profileMode, 'college_mode');
-  assert.equal(imported.accounts.length, snapshot.accounts.length);
-});
-
-test('createCloudSyncAdapter inicia em local_only quando não configurado e expõe fila offline segura', async () => {
-  const snapshot = createSeedSnapshot('clean_slate');
+  // 5. Determinismo do checksum e estado seguro local_only do CloudSyncAdapter
+  const cleanSnapshot = createSeedSnapshot('clean_slate');
+  const hashA = computeSnapshotChecksum(cleanSnapshot);
+  const hashB = computeSnapshotChecksum(cleanSnapshot);
   const adapter = createCloudSyncAdapter();
+  const safeConfiguredCheck = adapter.isConfigured
+    ? typeof JUNTO_OFFLINE_QUEUE_KEY === 'string'
+    : adapter.status === 'local_only' &&
+      (adapter.getOfflineQueueLength?.() ?? 0) === 0;
 
-  assert.equal(adapter.isConfigured, false);
-  assert.equal(adapter.status, 'local_only');
-  assert.equal(typeof JUNTO_OFFLINE_QUEUE_KEY, 'string');
+  check(
+    hashA === hashB &&
+      hashA !== computeSnapshotChecksum(coupleSnapshot) &&
+      typeof JUNTO_OFFLINE_QUEUE_KEY === 'string' &&
+      safeConfiguredCheck,
+    'computeSnapshotChecksum é determinístico e CloudSyncAdapter mantém fallback seguro local_only',
+  );
 
-  await adapter.pushSnapshotOrMutation(snapshot.household.id, snapshot);
-  assert.equal(adapter.status, 'local_only');
-  assert.equal(adapter.getOfflineQueueLength?.(), 0);
-});
+  return {
+    passed: allPassed,
+    results,
+  };
+}

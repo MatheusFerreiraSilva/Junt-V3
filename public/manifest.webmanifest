@@ -1,0 +1,43 @@
+{
+  "id": "/",
+  "name": "Juntô — Inteligência Financeira & Patrimonial",
+  "short_name": "Juntô",
+  "description": "Planejamento financeiro para casais, médicos plantonistas e patrimônio com Protocolo X.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090A0D",
+  "theme_color": "#090A0D",
+  "lang": "pt-BR",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Novo Lançamento (+)",
+      "short_name": "Novo +",
+      "description": "Abrir o Omni-Input inteligente do Juntô",
+      "url": "/?action=omni",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}
