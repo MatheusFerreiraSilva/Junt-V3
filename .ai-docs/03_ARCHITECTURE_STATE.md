@@ -940,9 +940,10 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
    - Protocolo X (3 Potes): `recordPotMovement(input)`, `addDreamGoal(dream)`, `allocateToDreamGoal(dreamId, amountCents)`, `executeWindfallSplit(totalWindfallCents, weights)`
    - Casal, Cenários, Importação & Onboarding: `updateHouseholdSettings(patch)`, `updatePartnerIncomeWeights(partnerAWeight)`, `addBankAccount`, `addCreditCard`, `switchProfileMode(mode)`, `switchExperienceTier(tier)`, `saveCoupleAgreement(agreement)`, `switchScenario(scenario)`, `resetScenario()`, `importSnapshot(imported)`, `importStatementCandidates(...)`, `completeOnboardingSetup(...)`
 
-4. **Persistência Local-First & Integridade (`src/services/storagePersistence.ts`):**
-   - Chaves versionadas em `localStorage`: `JUNTO_STORAGE_KEY = 'junto_os_snapshot_v1'` (`{ version: 1, updatedAt, scenarioKey, snapshot }`), `JUNTO_UI_PREFS_KEY = 'junto_os_ui_prefs_v1'` (`{ themeMode, viewScope, targetMonth }`) e `junto_os_onboarding_seen_v1` (flag de conclusão/dispensa do tour).
-   - Exportação auditável (`JuntoBackupEnvelope`): inclui `app: 'Juntô'`, `schemaVersion: 1`, `checksum` FNV-1a de 16 caracteres (`computeSnapshotChecksum`) e `stats`. A importação (`parseImportedSnapshotJSON`) rejeita adulterações quando `checksum` está presente e preserva retrocompatibilidade para arquivos legados sem checksum.
+4. **Persistência Local-First, Migração V1 → V2 & Integridade (`src/services/storagePersistence.ts`):**
+   - Chaves versionadas em `localStorage`: `JUNTO_STORAGE_KEY = 'junto_os_snapshot_v1'` (`SNAPSHOT_SCHEMA_VERSION = 2`, aceitando hidratação de `version === 1` e `version === 2` via `migrateSnapshotToV2()`), `JUNTO_UI_PREFS_KEY = 'junto_os_ui_prefs_v1'` (`{ themeMode, viewScope, targetMonth }`) e `junto_os_onboarding_seen_v1`.
+   - **`migrateSnapshotToV2(input)`:** função pura e imutável que garante defaults seguros (`defaultAnnualInflationBps = 450`, `learnedMerchantCategories = []`, `recurringRules = []`, `medicalTaxProfiles = []`, `liquidityTier` por pilar `D0_IMMEDIATE` / `D1_SHORT` / `D30_MEDIUM` e `projectionConfig` em `bps`) preservando integralmente saldos e lançamentos V1.
+   - Exportação auditável (`JuntoBackupEnvelope`): inclui `app: 'Juntô'`, `schemaVersion: 2`, `checksum` FNV-1a de 16 caracteres (`computeSnapshotChecksum`) e `stats`. A importação (`parseImportedSnapshotJSON`) valida o checksum sobre o payload original **antes** de executar `migrateSnapshotToV2`, garantindo compatibilidade integral com backups V1 com ou sem checksum.
    - Proteção global de UI: `src/components/shared/AppErrorBoundary.tsx` envolve `<App />` em `src/main.tsx`, oferecendo recuperação limpa (`window.location.reload()` ou reset seguro do `localStorage`).
 
 5. **Adaptador Cloud Sync Seguro (`src/services/firebaseAdapter.ts`):**
@@ -980,19 +981,19 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 
 ---
 
-## 5. Evolução de Arquitetura V2 (Planejada para Etapas V2-02 a V2-11)
+## 5. Evolução de Arquitetura V2 (Contratos Implementados na Onda V2-1 & Motores Planejados)
 
-> **Princípio de Continuidade:** Todos os contratos V1 acima permanecem intactos. Os novos tipos e campos da V2 entram de forma retrocompatível na Etapa **V2-02** com migração automática em **V2-03**.
+> **Princípio de Continuidade:** Todos os contratos V1 permanecem intactos. Os tipos e extensões V2 foram implementados na **Etapa V2-02** e os seeds multi-perfil + migração automática `schemaVersion: 2` na **Etapa V2-03**.
 
-### 5.1. Novos Tipos Planejados em `src/types/finance.ts`
-| Grupo / Protocolo | Novos Tipos & Campos | Referência Detalhada |
+### 5.1. Contratos Implementados em `src/types/finance.ts` (Etapa V2-02 ✅)
+| Grupo / Protocolo | Tipos & Extensões Reais | Referência Detalhada |
 | :--- | :--- | :--- |
-| **ALFA × EIXO (Navegação)** | `SuperTabId` (`'cockpit' \| 'operations' \| 'wealth' \| 'strategy'`), `SubModuleId`, `MicroenvironmentDescriptor` (token semântico + KPI vivo) | `.ai-docs/01_DESIGN_SYSTEM.md` (Seção 10) |
-| **BETA × CADÊNCIA (Tempo & Cartões)** | `RecurringRule`, `RecurringRuleKind`, `RecurringFrequency`, `AnomalyAlert`, `CardCycleInsight`, `LearnedMerchantRule`; campos opcionais `recurringRules?`, `learnedMerchantCategories?` em `DomainSnapshotInput` e `recurringRuleId?` em `Transaction` | `.ai-docs/07_CADENCE_AND_BILLING_SPEC.md` |
-| **GAMA × LASTRO (Patrimônio Real)** | `LiquidityTier`, `CompoundProjectionConfig`, `CompoundSchedulePoint`; campos opcionais `liquidityTier?`, `projectionConfig?` em `Pot` / `HouseholdSettings` | `.ai-docs/08_LASTRO_AND_ORACLE_MATH.md` (Seção 1) |
-| **DELTA × ORÁCULO (Fiscal & Sandbox)** | `MedicalTaxProfile` (sobre `TaxRegimeType`), `WhatIfScenarioDraft`, `WhatIfComparisonResult`; campo opcional `medicalTaxProfile?` em `HouseholdSettings` | `.ai-docs/08_LASTRO_AND_ORACLE_MATH.md` (Seções 2–3) |
+| **ALFA × EIXO (Navegação)** | `SuperTabId` (`'cockpit' \| 'operations' \| 'wealth' \| 'strategy'`), `CockpitSubModuleId`, `OperationsSubModuleId`, `WealthSubModuleId`, `StrategySubModuleId`, `SubModuleId`, `ModuleAccentColor` | `.ai-docs/01_DESIGN_SYSTEM.md` (Seção 10) |
+| **BETA × CADÊNCIA (Tempo & Cartões)** | `RecurringRuleKind` / `RecurringKind`, `RecurringFrequency`, `RecurringRule`, `AnomalyAlert`, `CardCycleInsight`, `LearnedMerchantRule`; `recurringRules?` em `DomainSnapshotInput`, `learnedMerchantCategories?` em `HouseholdSettings`, `recurringRuleId?` em `Transaction` e `MedicalShift` | `.ai-docs/07_CADENCE_AND_BILLING_SPEC.md` |
+| **GAMA × LASTRO (Patrimônio Real)** | `LiquidityTier`, `BasisPoints`, `CompoundProjectionConfig`, `WealthMonthlyProjectionPoint`, `PotProjectionResult`, aliases `WealthPillar` / `WealthPot`; `liquidityTier?` e `projectionConfig?` em `Pot`, `defaultAnnualInflationBps?` em `HouseholdSettings` | `.ai-docs/08_LASTRO_AND_ORACLE_MATH.md` (Seção 1) |
+| **DELTA × ORÁCULO (Fiscal & Sandbox)** | `MedicalContractRegime`, `MedicalTaxProfile`, `WhatIfScenarioDraft`, `WhatIfComparisonResult`; `medicalTaxProfiles?` em `DomainSnapshotInput` | `.ai-docs/08_LASTRO_AND_ORACLE_MATH.md` (Seções 2–3) |
 
-### 5.2. Novos Motores Puros Planejados (`src/domain/`)
+### 5.2. Novos Motores Puros Planejados (`src/domain/` — Onda V2-2)
 1. **`src/domain/microenvironmentConfig.ts` (V2-04):** Mapa determinístico de Super-Abas $\times$ Sub-Módulos visíveis por `ProfileMode` e `ExperienceTier`, incluindo os 8 tokens de cor e extratores puros dos KPIs do **Command Launcher Bento 2x2**.
 2. **`src/domain/recurringEngine.ts` (V2-05):** Projeção de pendências recorrentes com idempotência `(ruleId, monthKey)` (**Lei #11**) e detector determinístico de anomalias (`> 20%` acima da média móvel de 3 ciclos).
 3. **`src/domain/cardCycleEngine.ts` (V2-06):** Radar diário de ciclo (`daysUntilClosing`, `daysUntilDueDate`, `daysOfFloatToday`, `isBestCardToday` — **Lei #12**), em conjunto com a normalização e consulta de `LearnedMerchantRule[]` em `statementImportParser.ts`.

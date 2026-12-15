@@ -79,6 +79,10 @@ export interface HouseholdSettings {
   unilateralSpendAlertCents: Cents;
   theme?: ThemeMode;
   foodBudgetCategoryId?: string;
+  /** Dicionário aprendido de categorização automática (Protocolo CADÊNCIA). */
+  learnedMerchantCategories?: LearnedMerchantRule[];
+  /** Inflação anual padrão em basis points para projeções reais (ex: 450 = 4,50% a.a.). */
+  defaultAnnualInflationBps?: BasisPoints;
 }
 
 export interface Household {
@@ -170,6 +174,8 @@ export interface Transaction {
   triageStatus: TriageStatus;
   duplicateOfId?: string;
   importedFrom?: 'manual' | 'nlp' | 'csv' | 'ofx';
+  /** Referência idempotente para regra de recorrência originadora (Protocolo CADÊNCIA). */
+  recurringRuleId?: string;
   notes?: string;
   createdAt: string;
 }
@@ -278,6 +284,8 @@ export interface MedicalShift {
   deductionsOrGlosasCents: Cents;
   netReceivedCents?: Cents;
   targetAccountId?: string;
+  /** Referência idempotente para escala recorrente originadora (Protocolo CADÊNCIA). */
+  recurringRuleId?: string;
   notes?: string;
 }
 
@@ -310,6 +318,7 @@ export interface CareerCost {
 }
 
 export type PotPillar = 'shield_p1' | 'dreams_p2' | 'freedom_p3';
+export type WealthPillar = PotPillar;
 
 export interface DreamGoal {
   id: string;
@@ -329,7 +338,13 @@ export interface Pot {
   dreams?: DreamGoal[];
   monthlyContributionGoalCents?: Cents;
   targetCents?: Cents;
+  /** Nível de liquidez para Barreira D+0/D+1 do Escudo (Protocolo LASTRO). */
+  liquidityTier?: LiquidityTier;
+  /** Configuração de juros compostos reais e deflação IPCA (Protocolo LASTRO). */
+  projectionConfig?: CompoundProjectionConfig;
 }
+
+export type WealthPot = Pot;
 
 export type PotMovementType =
   | 'contribution'
@@ -775,6 +790,10 @@ export interface DomainSnapshotInput {
   pots: Pot[];
   potMovements: PotMovement[];
   agreements: CoupleAgreement[];
+  /** Regras de recorrência automática (Protocolo CADÊNCIA). */
+  recurringRules?: RecurringRule[];
+  /** Perfis tributários híbridos PF/PJ para plantões médicos (Protocolo ORÁCULO). */
+  medicalTaxProfiles?: MedicalTaxProfile[];
 }
 
 export interface SelectorQueryParams {
@@ -907,4 +926,207 @@ export interface FullAppDomainSnapshot {
   wealth: WealthProtocolXDomainData;
   couple: CoupleHubDomainData;
   notifications: NotificationItem[];
+}
+
+// ============================================================================
+// CONTRATOS V2 — PROTOCOLOS EIXO, CADÊNCIA, LASTRO & ORÁCULO (ETAPA V2-02)
+// ============================================================================
+
+/** ALFA × EIXO: Super-Abas Institucionais e Microambientes Coloridos */
+export type SuperTabId = 'cockpit' | 'operations' | 'wealth' | 'strategy';
+
+export type CockpitSubModuleId = 'cockpit_home' | 'cockpit_anomalies';
+
+export type OperationsSubModuleId =
+  | 'ops_flow'
+  | 'ops_recurring'
+  | 'ops_credit_radar'
+  | 'ops_import';
+
+export type WealthSubModuleId =
+  | 'wealth_shield'
+  | 'wealth_dreams'
+  | 'wealth_freedom'
+  | 'wealth_simulator';
+
+export type StrategySubModuleId =
+  | 'strategy_medical'
+  | 'strategy_tax_oracle'
+  | 'strategy_whatif_sandbox'
+  | 'strategy_couple_settings';
+
+export type SubModuleId =
+  | CockpitSubModuleId
+  | OperationsSubModuleId
+  | WealthSubModuleId
+  | StrategySubModuleId;
+
+export type ModuleAccentColor =
+  | 'emerald'
+  | 'cobalt'
+  | 'violet'
+  | 'coral'
+  | 'marigold'
+  | 'teal'
+  | 'amber'
+  | 'slate';
+
+/** BETA × CADÊNCIA: Recorrências Idempotentes, Anomalias, Ciclo de Cartão & Importação Aprendida */
+export type RecurringRuleKind = 'fixed_expense' | 'fixed_income' | 'medical_shift';
+export type RecurringKind = RecurringRuleKind;
+
+export type RecurringFrequency = 'monthly' | 'biweekly' | 'weekly';
+
+export interface RecurringRule {
+  id: string;
+  householdId: string;
+  kind: RecurringRuleKind;
+  title: string;
+  amountCents: Cents;
+  dayOfMonth: number;
+  frequency: RecurringFrequency;
+  categoryId: string;
+  accountId?: string;
+  creditCardId?: string;
+  hospitalId?: string;
+  hospitalName?: string;
+  scope: ViewScope;
+  paidByUid: string;
+  splitOverride?: Record<string, number>;
+  isVariableAmount: boolean;
+  historicalAmountsCents: Cents[];
+  active: boolean;
+  lastGeneratedMonthKey?: MonthKey;
+}
+
+export interface AnomalyAlert {
+  id: string;
+  ruleId: string;
+  title: string;
+  expectedAverageCents: Cents;
+  currentAmountCents: Cents;
+  deviationPercent: number;
+  severity: 'warning' | 'critical';
+}
+
+export interface CardCycleInsight {
+  cardId: string;
+  cardName: string;
+  closingDay: number;
+  dueDay: number;
+  daysUntilClosing: number;
+  daysUntilDueDate: number;
+  daysOfFloatToday: number;
+  isBestCardToday: boolean;
+  availableLimitCents: Cents;
+  committedLimitCents: Cents;
+  utilizationPercent: number;
+}
+
+export interface LearnedMerchantRule {
+  normalizedPattern: string;
+  categoryId: string;
+  defaultScope?: ViewScope;
+  hitCount: number;
+  updatedAt: ISODate;
+}
+
+/** GAMA × LASTRO: Liquidez, Juros Compostos Reais & Deflação IPCA */
+export type LiquidityTier =
+  | 'D0_IMMEDIATE'
+  | 'D1_SHORT'
+  | 'D30_MEDIUM'
+  | 'LOCKED_LONG';
+
+/** Taxa inteira em basis points: 100 bps = 1,00% a.a. */
+export type BasisPoints = number;
+
+export interface CompoundProjectionConfig {
+  potId: string;
+  liquidityTier: LiquidityTier;
+  annualNominalRateBps: BasisPoints;
+  annualInflationBps: BasisPoints;
+  incomeTaxRateBps: BasisPoints;
+  monthlyContributionCents: Cents;
+}
+
+export interface WealthMonthlyProjectionPoint {
+  monthIndex: number;
+  monthKey: MonthKey;
+  nominalBalanceCents: Cents;
+  principalCents: Cents;
+  nominalYieldCents: Cents;
+  realPurchasingPowerCents: Cents;
+}
+
+export interface PotProjectionResult {
+  potId: string;
+  pillar: WealthPillar;
+  liquidityTier: LiquidityTier;
+  isShieldEligible: boolean;
+  effectiveNetMonthlyRate: number;
+  effectiveRealMonthlyRate: number;
+  horizonMonths: number;
+  finalNominalBalanceCents: Cents;
+  finalRealBalanceCents: Cents;
+  totalPrincipalCents: Cents;
+  totalNominalYieldCents: Cents;
+  estimatedMonthsToTarget: number | null;
+  points: WealthMonthlyProjectionPoint[];
+}
+
+/** DELTA × ORÁCULO: Inteligência Fiscal Médica Híbrida & Sandbox "E Se?" */
+export type MedicalContractRegime =
+  | 'pf_carne_leao'
+  | 'pj_simples_anexo3'
+  | 'pj_simples_anexo5'
+  | 'pj_lucro_presumido';
+
+export interface MedicalTaxProfile {
+  id: string;
+  doctorUid: string;
+  label?: string;
+  hospitalName?: string;
+  contractRegime?: MedicalContractRegime;
+  primaryRegime: TaxRegimeType;
+  hybridSplitEnabled: boolean;
+  hospitalRegimeOverrides?: Record<string, TaxRegimeType>;
+  pjFactorRRatioPercent: number;
+  pfMonthlyDeductionsCents: Cents;
+  rolling12MonthsPjRevenueCents: Cents;
+  customRateBps?: BasisPoints;
+}
+
+export interface WhatIfScenarioDraft {
+  extraShiftsCount: number;
+  extraShiftNetCents: Cents;
+  prepayInstallmentId?: string;
+  prepayDiscountBps?: BasisPoints;
+  newMonthlyFixedExpenseCents: Cents;
+  customSplitWeightA?: number;
+}
+
+export interface WhatIfComparisonResult {
+  baseline: {
+    safeToSpendCents: Cents;
+    dailySafeQuotaCents: Cents;
+    shieldedMonths: number;
+    maxInstallmentCommitmentPercent: number;
+    settlementAmountCents: Cents;
+  };
+  simulated: {
+    safeToSpendCents: Cents;
+    dailySafeQuotaCents: Cents;
+    shieldedMonths: number;
+    maxInstallmentCommitmentPercent: number;
+    settlementAmountCents: Cents;
+  };
+  deltas: {
+    safeToSpendDeltaCents: Cents;
+    dailyQuotaDeltaCents: Cents;
+    shieldMonthsDelta: number;
+    maxCommitmentPercentDelta: number;
+    coupleTransferDeltaCents: Cents;
+  };
+  sandboxSnapshot: FullAppDomainSnapshot;
 }

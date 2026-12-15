@@ -260,5 +260,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 ### Roadmap V2 — Status Atual
 Acompanhe o plano completo de 6 Ondas e 24 Etapas em **`.ai-docs/06_ROADMAP_V2_MASTER.md`**:
 - [x] **Etapa V2-01 — Governança Documental, Matriz dos 10 Protocolos & Contratos Formais da V2** *(Concluída)*
-- [ ] **Etapa V2-02 — Esqueleto de Tipos V2 (`src/types/finance.ts`)** *(Próximo passo imediato)*
-- [ ] **Etapas V2-03 a V2-24** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
+- [x] **Etapa V2-02 — Esqueleto Completo de Tipos V2 (`src/types/finance.ts`)** *(Concluída)*
+- [x] **Etapa V2-03 — Seeds Multi-Perfil V2 & Migração Segura V1 → V2 (`migrateSnapshotToV2`, `schemaVersion: 2`)** *(Concluída — Onda V2-1 100% encerrada)*
+- [ ] **Etapas V2-04 & V2-05 — Matriz de Microambientes & Motor Puro de Recorrências/Anomalias** *(Próximos passos — início da Onda V2-2)*
+- [ ] **Etapas V2-06 a V2-24** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*

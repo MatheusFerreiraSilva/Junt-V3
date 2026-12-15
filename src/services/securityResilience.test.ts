@@ -1,4 +1,5 @@
 import { createSeedSnapshot } from '../data/seedHouseholdData';
+import type { DomainSnapshotInput } from '../types/finance';
 import {
   createCloudSyncAdapter,
   JUNTO_OFFLINE_QUEUE_KEY,
@@ -6,7 +7,9 @@ import {
 import {
   computeSnapshotChecksum,
   exportSnapshotAsJSON,
+  migrateSnapshotToV2,
   parseImportedSnapshotJSON,
+  SNAPSHOT_SCHEMA_VERSION,
 } from './storagePersistence';
 
 export interface SecurityResilienceSelfTestReport {
@@ -60,7 +63,8 @@ export function runSecurityResilienceSelfTests(): SecurityResilienceSelfTestRepo
 
   check(
     parsedEnvelope.app === 'Juntô' &&
-      parsedEnvelope.schemaVersion === 1 &&
+      parsedEnvelope.schemaVersion === SNAPSHOT_SCHEMA_VERSION &&
+      parsedEnvelope.schemaVersion === 2 &&
       typeof parsedEnvelope.checksum === 'string' &&
       parsedEnvelope.checksum.length === 16 &&
       parsedEnvelope.checksum === computeSnapshotChecksum(medicalSnapshot) &&
@@ -70,15 +74,19 @@ export function runSecurityResilienceSelfTests(): SecurityResilienceSelfTestRepo
       parsedEnvelope.stats.installmentsCount ===
         medicalSnapshot.installments.length &&
       parsedEnvelope.stats.shiftsCount === medicalSnapshot.medicalShifts.length,
-    'exportSnapshotAsJSON gera envelope oficial Juntô com checksum FNV-1a e stats exatas',
+    'exportSnapshotAsJSON gera envelope oficial Juntô V2 com checksum FNV-1a e stats exatas',
   );
 
-  // 2. Round-trip completo de importação íntegra
+  // 2. Round-trip completo de importação íntegra (incluindo contratos V2)
   const restored = parseImportedSnapshotJSON(rawExport);
   check(
     restored.household.id === medicalSnapshot.household.id &&
-      restored.transactions.length === medicalSnapshot.transactions.length,
-    'parseImportedSnapshotJSON restaura backup íntegro sem alterações',
+      restored.transactions.length === medicalSnapshot.transactions.length &&
+      (restored.recurringRules?.length ?? 0) ===
+        (medicalSnapshot.recurringRules?.length ?? 0) &&
+      (restored.medicalTaxProfiles?.length ?? 0) ===
+        (medicalSnapshot.medicalTaxProfiles?.length ?? 0),
+    'parseImportedSnapshotJSON restaura backup íntegro V2 (recorrências e perfis fiscais preservados)',
   );
 
   // 3. Rejeição de adulteração de 1 centavo quando checksum está presente
@@ -133,6 +141,74 @@ export function runSecurityResilienceSelfTests(): SecurityResilienceSelfTestRepo
       typeof JUNTO_OFFLINE_QUEUE_KEY === 'string' &&
       safeConfiguredCheck,
     'computeSnapshotChecksum é determinístico e CloudSyncAdapter mantém fallback seguro local_only',
+  );
+
+  // 6. Migração pura V1 -> V2 preservando saldos e preenchendo contratos V2 seguros
+  const strippedV1: DomainSnapshotInput = {
+    ...coupleSnapshot,
+    household: {
+      ...coupleSnapshot.household,
+      settings: {
+        ...coupleSnapshot.household.settings,
+      },
+    },
+    pots: coupleSnapshot.pots.map((pot) => ({
+      id: pot.id,
+      pillar: pot.pillar,
+      name: pot.name,
+      balanceCents: pot.balanceCents,
+      investedPrincipalCents: pot.investedPrincipalCents,
+      dreams: pot.dreams,
+      monthlyContributionGoalCents: pot.monthlyContributionGoalCents,
+      targetCents: pot.targetCents,
+    })),
+  };
+  delete strippedV1.household.settings.defaultAnnualInflationBps;
+  delete strippedV1.household.settings.learnedMerchantCategories;
+  delete strippedV1.recurringRules;
+  delete strippedV1.medicalTaxProfiles;
+
+  const migratedFromV1 = migrateSnapshotToV2(strippedV1);
+  const shieldPot = migratedFromV1.pots.find((p) => p.pillar === 'shield_p1');
+  const dreamsPot = migratedFromV1.pots.find((p) => p.pillar === 'dreams_p2');
+  const freedomPot = migratedFromV1.pots.find(
+    (p) => p.pillar === 'freedom_p3',
+  );
+  check(
+    migratedFromV1.accounts[0].currentBalanceCents ===
+      coupleSnapshot.accounts[0].currentBalanceCents &&
+      shieldPot?.balanceCents === coupleSnapshot.pots[0].balanceCents &&
+      shieldPot?.liquidityTier === 'D0_IMMEDIATE' &&
+      dreamsPot?.liquidityTier === 'D1_SHORT' &&
+      freedomPot?.liquidityTier === 'D30_MEDIUM' &&
+      shieldPot?.projectionConfig?.annualInflationBps === 450 &&
+      migratedFromV1.household.settings.defaultAnnualInflationBps === 450 &&
+      Array.isArray(
+        migratedFromV1.household.settings.learnedMerchantCategories,
+      ) &&
+      Array.isArray(migratedFromV1.recurringRules) &&
+      Array.isArray(migratedFromV1.medicalTaxProfiles),
+    'migrateSnapshotToV2 hidrata snapshot V1 sem perder saldos e preenche liquidez/IPCA/recorrências',
+  );
+
+  // 7. Importação de backup V1 com checksum V1 válido valida integridade antes de migrar para V2
+  const v1EnvelopeWithChecksum = JSON.stringify({
+    app: 'Juntô',
+    schemaVersion: 1,
+    version: 1,
+    exportedAt: '2026-12-05T12:00:00.000Z',
+    checksum: computeSnapshotChecksum(strippedV1),
+    snapshot: strippedV1,
+  });
+  const importedAndMigratedV1 = parseImportedSnapshotJSON(
+    v1EnvelopeWithChecksum,
+  );
+  check(
+    importedAndMigratedV1.pots[0].liquidityTier === 'D0_IMMEDIATE' &&
+      importedAndMigratedV1.household.settings.defaultAnnualInflationBps ===
+        450 &&
+      Array.isArray(importedAndMigratedV1.recurringRules),
+    'parseImportedSnapshotJSON valida checksum de backup V1 antes de migrar para V2',
   );
 
   return {

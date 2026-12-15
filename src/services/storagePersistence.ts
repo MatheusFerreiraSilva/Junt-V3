@@ -1,7 +1,10 @@
 import type { SeedScenarioKey } from '../data/seedHouseholdData';
 import type {
+  CompoundProjectionConfig,
   DomainSnapshotInput,
+  LiquidityTier,
   MonthKey,
+  PotPillar,
   ThemeMode,
   ViewScope,
 } from '../types/finance';
@@ -9,7 +12,8 @@ import type {
 export const JUNTO_STORAGE_KEY = 'junto_os_snapshot_v1';
 export const JUNTO_UI_PREFS_KEY = 'junto_os_ui_prefs_v1';
 
-const STORAGE_VERSION = 1;
+export const SNAPSHOT_SCHEMA_VERSION = 2;
+const STORAGE_VERSION = SNAPSHOT_SCHEMA_VERSION;
 
 const VALID_SCENARIOS: ReadonlySet<SeedScenarioKey> = new Set([
   'medical_shift',
@@ -120,7 +124,115 @@ export function isValidDomainSnapshot(
     }
   }
 
+  if (
+    value.recurringRules !== undefined &&
+    !Array.isArray(value.recurringRules)
+  ) {
+    return false;
+  }
+
+  if (
+    value.medicalTaxProfiles !== undefined &&
+    !Array.isArray(value.medicalTaxProfiles)
+  ) {
+    return false;
+  }
+
   return true;
+}
+
+const DEFAULT_LIQUIDITY_BY_PILLAR: Record<PotPillar, LiquidityTier> = {
+  shield_p1: 'D0_IMMEDIATE',
+  dreams_p2: 'D1_SHORT',
+  freedom_p3: 'D30_MEDIUM',
+};
+
+const DEFAULT_NOMINAL_RATE_BPS_BY_PILLAR: Record<PotPillar, number> = {
+  shield_p1: 1065,
+  dreams_p2: 1100,
+  freedom_p3: 1220,
+};
+
+/**
+ * Migra de forma pura e determinística qualquer snapshot V1 para o contrato V2
+ * sem mutar o objeto original e preservando 100% dos saldos, contas e lançamentos.
+ */
+export function migrateSnapshotToV2(
+  input: DomainSnapshotInput,
+): DomainSnapshotInput {
+  const defaultAnnualInflationBps =
+    typeof input.household.settings.defaultAnnualInflationBps === 'number' &&
+    Number.isFinite(input.household.settings.defaultAnnualInflationBps)
+      ? Math.round(input.household.settings.defaultAnnualInflationBps)
+      : 450;
+
+  const learnedMerchantCategories = Array.isArray(
+    input.household.settings.learnedMerchantCategories,
+  )
+    ? input.household.settings.learnedMerchantCategories.map((rule) => ({
+        ...rule,
+      }))
+    : [];
+
+  const migratedPots = input.pots.map((pot) => {
+    const resolvedTier: LiquidityTier =
+      pot.liquidityTier ??
+      pot.projectionConfig?.liquidityTier ??
+      DEFAULT_LIQUIDITY_BY_PILLAR[pot.pillar];
+
+    const existingConfig = pot.projectionConfig;
+    const projectionConfig: CompoundProjectionConfig = existingConfig
+      ? {
+          ...existingConfig,
+          potId: existingConfig.potId || pot.id,
+          liquidityTier: existingConfig.liquidityTier ?? resolvedTier,
+        }
+      : {
+          potId: pot.id,
+          liquidityTier: resolvedTier,
+          annualNominalRateBps:
+            DEFAULT_NOMINAL_RATE_BPS_BY_PILLAR[pot.pillar],
+          annualInflationBps: defaultAnnualInflationBps,
+          incomeTaxRateBps: 1500,
+          monthlyContributionCents: Math.max(
+            0,
+            Math.round(pot.monthlyContributionGoalCents ?? 0),
+          ),
+        };
+
+    return {
+      ...pot,
+      liquidityTier: resolvedTier,
+      projectionConfig,
+    };
+  });
+
+  return {
+    ...input,
+    household: {
+      ...input.household,
+      settings: {
+        ...input.household.settings,
+        defaultAnnualInflationBps,
+        learnedMerchantCategories,
+      },
+    },
+    pots: migratedPots,
+    recurringRules: Array.isArray(input.recurringRules)
+      ? input.recurringRules.map((rule) => ({
+          ...rule,
+          historicalAmountsCents: [...rule.historicalAmountsCents],
+        }))
+      : [],
+    medicalTaxProfiles: Array.isArray(input.medicalTaxProfiles)
+      ? input.medicalTaxProfiles.map((profile) => ({
+          ...profile,
+          hospitalRegimeOverrides: profile.hospitalRegimeOverrides
+            ? { ...profile.hospitalRegimeOverrides }
+            : undefined,
+        }))
+      : [],
+  };
 }
 
 export function loadPersistedSnapshot(): {
@@ -136,7 +248,7 @@ export function loadPersistedSnapshot(): {
 
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return null;
-    if (parsed.version !== STORAGE_VERSION) return null;
+    if (parsed.version !== 1 && parsed.version !== STORAGE_VERSION) return null;
     if (!isValidDomainSnapshot(parsed.snapshot)) return null;
 
     const scenarioKey: SeedScenarioKey =
@@ -146,7 +258,7 @@ export function loadPersistedSnapshot(): {
         : 'medical_shift';
 
     return {
-      snapshot: parsed.snapshot,
+      snapshot: migrateSnapshotToV2(parsed.snapshot),
       scenarioKey,
     };
   } catch {
@@ -324,7 +436,7 @@ export function parseImportedSnapshotJSON(rawJson: string): DomainSnapshotInput 
     }
   }
 
-  return candidate;
+  return migrateSnapshotToV2(candidate);
 }
 
 export function clearAllLocalStorage(): void {

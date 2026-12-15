@@ -13,6 +13,7 @@ import {
 import { useFinanceData } from '../../context/FinanceContext';
 import { runAllJuntoSelfTests } from '../../domain/runAllSelfTests';
 import { auditSnapshotInvariants } from '../../domain/runtimeInvariantAudit';
+import { SNAPSHOT_SCHEMA_VERSION } from '../../services/storagePersistence';
 
 export interface SystemDiagnosticsModalProps {
   isOpen: boolean;
@@ -178,7 +179,7 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
                   {storageKB} KB
                 </p>
                 <span className="text-[10px] text-[var(--text-secondary)] tabular-nums">
-                  Schema v1
+                  Schema v{SNAPSHOT_SCHEMA_VERSION}
                 </span>
               </div>
 

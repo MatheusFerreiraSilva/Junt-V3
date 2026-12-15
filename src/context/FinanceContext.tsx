@@ -34,6 +34,7 @@ import {
 import {
   loadPersistedSnapshot,
   loadUIPreferences,
+  migrateSnapshotToV2,
   savePersistedSnapshot,
   saveUIPreferences,
 } from '../services/storagePersistence';
@@ -309,10 +310,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
   const [scenarioKey, setScenarioKey] = useState<SeedScenarioKey>(
     () => initialPersisted?.scenarioKey ?? 'couple_standard',
   );
-  const [state, setState] = useState<DomainSnapshotInput>(
-    () =>
+  const [state, setState] = useState<DomainSnapshotInput>(() =>
+    migrateSnapshotToV2(
       initialPersisted?.snapshot ??
-      createSeedSnapshot('couple_standard', DEFAULT_REFERENCE_DATE),
+        createSeedSnapshot('couple_standard', DEFAULT_REFERENCE_DATE),
+    ),
   );
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(
@@ -1443,16 +1445,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
   >(
     (mode) => {
       const nextScenario = scenarioForProfileMode(mode);
-      const nextSeed = createSeedSnapshot(nextScenario, DEFAULT_REFERENCE_DATE);
+      const rawSeed =
+        mode === 'individual_solo'
+          ? createSeedSnapshot('individual_solo', DEFAULT_REFERENCE_DATE)
+          : createSeedSnapshot(nextScenario, DEFAULT_REFERENCE_DATE);
+      const nextSeed = migrateSnapshotToV2(rawSeed);
       nextSeed.household.profileMode = mode;
       if (mode === 'individual_solo') {
-        const { partnerA } = resolveHouseholdPartners(nextSeed.household);
-        nextSeed.household.name = partnerA
-          ? `Espaço ${partnerA.name}`
-          : 'Espaço Solo';
-        if (partnerA) {
-          nextSeed.household.members = { [partnerA.uid]: partnerA };
-        }
         setViewScope('partnerA');
       } else {
         setViewScope('couple');
@@ -1541,7 +1540,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     FinanceActionsContextValue['switchScenario']
   >(
     (nextScenario) => {
-      const fresh = createSeedSnapshot(nextScenario, DEFAULT_REFERENCE_DATE);
+      const fresh = migrateSnapshotToV2(
+        createSeedSnapshot(nextScenario, DEFAULT_REFERENCE_DATE),
+      );
       setTargetMonth(DEFAULT_MONTH_KEY);
       setSelectedCreditCardId('all');
       setViewScope(
@@ -1568,7 +1569,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const resetScenario = useCallback(() => {
-    const fresh = createSeedSnapshot(scenarioRef.current, DEFAULT_REFERENCE_DATE);
+    const fresh = migrateSnapshotToV2(
+      createSeedSnapshot(scenarioRef.current, DEFAULT_REFERENCE_DATE),
+    );
     setTargetMonth(DEFAULT_MONTH_KEY);
     setSelectedCreditCardId('all');
     setViewScope(
@@ -1583,7 +1586,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     FinanceActionsContextValue['importSnapshot']
   >(
     (imported) => {
-      commitStateMutation('Backup JSON importado', () => imported, {
+      const migrated = migrateSnapshotToV2(imported);
+      commitStateMutation('Backup JSON importado', () => migrated, {
         toastTone: 'info',
       });
     },
@@ -1742,9 +1746,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
         seedChoice === 'clean_slate'
           ? 'clean_slate'
           : scenarioForProfileMode(profileMode);
-      const baseSnapshot = createSeedSnapshot(
-        nextScenario,
-        DEFAULT_REFERENCE_DATE,
+      const baseSnapshot = migrateSnapshotToV2(
+        createSeedSnapshot(
+          seedChoice !== 'clean_slate' && profileMode === 'individual_solo'
+            ? 'individual_solo'
+            : nextScenario,
+          DEFAULT_REFERENCE_DATE,
+        ),
       );
 
       baseSnapshot.household.profileMode = profileMode;
