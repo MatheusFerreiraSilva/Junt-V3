@@ -165,3 +165,36 @@ Toda tela (`screens/*`) e todo card de dados (`components/*`) deve implementar e
 - **Hierarquia Cromática Estabilizada:** Canais semânticos **Emerald (`--text-emerald`)** para entradas/economia, **Coral (`--text-coral`)** para saídas/estouros/déficit com contraste WCAG AA e **Neutral/Cobalt** para transferências Soma Zero e reservas carimbadas.
 - **Atalhos Globais & Alvos Táteis (`>= 44px`):** Modal `KeyboardShortcutsModal` (`?`), `Escape` em cascata para modais globais e locais, e alvos interativos mínimos de `44x44px`.
 
+---
+
+## 10. Arquitetura Visual V2 — 4 Super-Abas & Command Launcher Bento Colorido (Protocolo ALFA × EIXO)
+
+Para evoluir a `FloatingPillDock` da V1 (onde `Plantões` e `Patrimônio` dividiam a 4ª posição) para uma estrutura capaz de escalar com clareza espacial em todos os perfis, o **Protocolo ALFA × EIXO** estabelece:
+
+### 10.1. As 4 Super-Abas Institucionais + Botão Central `+`
+A barra móvel (`< 768px`) e a Dock Tablet (`768px..1023px`) preservam a simetria tátil **2 à esquerda + `+` central elevado + 2 à direita**:
+1. **Esquerda 1 — `Cockpit` (`SuperTabId: 'cockpit'`):** Resumo executivo (*Livre Hoje*, Ritmo de Gastos, Compromissos Protegidos, Alertas de Anomalia & Recorrências Pendentes).
+2. **Esquerda 2 — `Operações` (`SuperTabId: 'operations'`):** Sub-módulos operacionais desacoplados: Extrato Unificado & Triagem, Central de Recorrências & Calendário, Cartões/Fatura Tripartite + Radar de Ciclo, e Plantões & Carreira Médica *(quando `showMedicalModule`)*.
+3. **Centro Elevado — `+` (`Omni-Input`):** Drawer universal com parser NLP instantâneo.
+4. **Direita 1 — `Patrimônio` (`SuperTabId: 'wealth'`):** Os 3 Blocos de Liquidez (*Bloco 1: Escudo `D+0`*, *Bloco 2: Sonhos*, *Bloco 3: Longo Prazo*), Calculadora de Juros Compostos Reais (`CDI` vs. `IPCA`) e Roteador de Recursos Extras (`Windfall`).
+5. **Direita 2 — `Estratégia` (`SuperTabId: 'strategy'`):** Laboratório Sandbox `"E Se?"`, Simulador VPL 2.0 conectado ao cartão, Inteligência Fiscal Médica Híbrida PF/PJ, Hub do Casal (Equalização, Combinados, Copiloto WhatsApp) e Ajustes do Espaço.
+
+### 10.2. Os 8 Tokens de Cor Semântica dos Sub-Módulos (Command Launcher 2x2 & Árvore Desktop)
+Cada sub-módulo interno recebe um token cromático determinístico para reconhecimento imediato no **Command Launcher Bento Colorido (2x2)** e nos indicadores da Sidebar Desktop:
+
+| Token V2 | Cor Base / Superfície | Texto / Contraste AA | Sub-Módulos Associados |
+| :--- | :--- | :--- | :--- |
+| **`lime`** | `#D2F865` (`--pop-lime`) | `#141518` | Visão Executiva do `Cockpit` & Ação Primária |
+| **`emerald`** | `#10B981` (`--pop-emerald`) | `#FFFFFF` (escuro `#047857` em tint) | Receitas, Extrato Unificado & `SafeToSpend` |
+| **`cobalt`** | `#4B6BFB` (`--pop-cobalt`) | `#FFFFFF` | **Bloco 1: Escudo Patrimonial (`D+0`)** & Cofres |
+| **`coral`** | `#F15B4C` (`--pop-coral`) | `#FFFFFF` (`--text-coral` em texto) | Cartões, Fatura Tripartite & Alertas de Anomalia (`>20%`) |
+| **`amber`** | `#F9C846` (`--pop-marigold`) | `#141518` | Central de Recorrências, Cadência & Calendário de Vales |
+| **`violet`** | `#8B5CF6` (`--pop-violet`) | `#FFFFFF` | **Módulo Médico Desacoplado** (Plantões, Fator R & Break-Even) e Sonhos |
+| **`sky`** | `#0EA5E9` (`--pop-sky`) | `#FFFFFF` / `#0C4A6E` | Laboratório `"E Se?"`, Simulador VPL 2.0 & Projeções Compostas |
+| **`slate`** | `#64748B` (`--text-secondary`) | `#F8FAFC` / `#141518` | Hub do Casal, Combinados, Importação CSV/OFX & Ajustes |
+
+### 10.3. Regras da Sidebar Desktop (`>= 1024px`) em Árvore Hierárquica Colorida
+- Exibe as **4 Super-Abas** como nós expansíveis em árvore hierárquica, destacando a Super-Aba ativa e listando abaixo seus sub-módulos visíveis com ponto/pílula do respectivo token de cor (`lime`, `emerald`, `cobalt`, `coral`, `amber`, `violet`, `sky`, `slate`) e atalho numérico correspondente.
+- O mini-card vivo do **Escudo Patrimonial** e os gatilhos de tema (`Obsidian` / `Warm Paper`) + atalhos (`?`) permanecem ancorados no rodapé da Sidebar.
+
+

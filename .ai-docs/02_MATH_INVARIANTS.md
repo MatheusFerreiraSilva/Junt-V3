@@ -233,3 +233,32 @@ Para despesas com `ownership === 'shared'` no mês `monthKey`:
 | **Lei #8 — Combinados & Modo Copiloto** | `src/domain/partnerEqualizationEngine.ts` | `calculatePartnerEqualization`, `buildCopilotWhatsAppSummary` |
 | **Lei #9 — Soma Zero em Transferências Internas** | `src/domain/unifiedLedger.ts`, `src/domain/safeToSpendEngine.ts` | `buildUnifiedLedger` (`flowDirection: 'neutral_transfer'`), `calculateSafeToSpend` (exclui `internal_transfer`, `invoice_payment`, `vault_reserve`, `pot_movement` do consumo) |
 | **Lei #10 — Coerência Temporal** | `src/domain/calendarEngine.ts`, `src/domain/cashflowForecastEngine.ts` | `buildMonthlyCalendarCashflow` (fluxo diário com detecção de `isCashValley`), `buildMacroCashflowForecast` (3/6/12/24 meses) |
+
+---
+
+## 4. Expansão V2 — Leis Invioláveis #11 a #16
+
+As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva e serão verificadas em tempo real pelo `src/domain/runtimeInvariantAudit.ts` (16/16) e pelas suítes #13 a #18 em `src/domain/runAllSelfTests.ts` (18/18):
+
+11. **Lei #11 — Idempotência Estrita de Recorrência (`BETA × CADÊNCIA`):**
+    - Uma `RecurringRule` ativa gera no máximo uma materialização efetiva por chave de competência `(ruleId, monthKey)` (ou por índice de sub-período no caso `biweekly`/`weekly`).
+    - Confirmações repetidas na UI ou reprocessamentos de estado nunca duplicam uma transação ou plantão já marcado com `recurringRuleId` naquela competência (`07_CADENCE_AND_BILLING_SPEC.md`).
+
+12. **Lei #12 — Precisão de Ciclo de Cartão (`BETA × CADÊNCIA`):**
+    - `daysUntilClosing`, `daysUntilDueDate`, `daysOfFloatToday` e a seleção de `isBestCardToday` são derivados deterministicamente do `closingDay` e `dueDay` reais de cada `CreditCard` frente à `referenceDate`, alinhados exatamente à regra de virada de fatura de `resolveFirstInstallmentMonth` (`occurrenceProjection.ts`).
+
+13. **Lei #13 — Conservação de Rendimento Real (`GAMA × LASTRO`):**
+    - Todo cálculo de juros compostos opera exclusivamente em **centavos inteiros (`Cents`)** e **basis points inteiros (`bps`, `100 bps = 1,00%`)**, distinguindo explicitamente capital principal (`principalCents`), rendimento nominal líquido de IR (`nominalYieldCents`) e poder de compra real deflacionado pelo `IPCA` (`realPurchasingPowerCents`).
+    - Invariante contínua: `nominalBalanceCents === principalCents + nominalYieldCents` e, para inflação `> 0` e horizonte `>= 1`, `realPurchasingPowerCents <= nominalBalanceCents` (`08_LASTRO_AND_ORACLE_MATH.md`).
+
+14. **Lei #14 — Barreira de Liquidez do Escudo (`GAMA × LASTRO`):**
+    - Apenas reservas com liquidez `'D0_IMMEDIATE'` ou `'D1_SHORT'` são elegíveis para compor os `shieldedMonths` do **Bloco 1 (Escudo Patrimonial)**.
+    - Ativos marcados como `'D30_MEDIUM'` ou `'LOCKED_LONG'` permanecem contabilizados no `totalWealthCents` consolidado, porém jamais inflam a cobertura de emergência imediata.
+
+15. **Lei #15 — Consistência Tributária Híbrida PF/PJ (`DELTA × ORÁCULO`):**
+    - A retenção automática do `TaxReserveVault` e as projeções de receita líquida médica respeitam o `MedicalTaxProfile` aplicável a cada vínculo/hospital (`pf_carne_leao` progressivo, `pj_simples_iii` com Fator R `>= 28%`, `pj_simples_v`, `pj_lucro_presumido` ou `custom`), preservando o monitoramento contínuo do acumulado 12 meses (`RBT12`) e a dedução integral no `SafeToSpend`.
+
+16. **Lei #16 — Isolamento Estrito de Sandbox "E Se?" (`DELTA × ORÁCULO`):**
+    - O Laboratório `"E Se?"` (`whatIfSandboxEngine.ts`) executa `selectFullAppSnapshot` sobre uma cópia isolada em memória de `DomainSnapshotInput`.
+    - É terminantemente proibido que cenários hipotéticos mutem o estado reativo principal, o `localStorage` (`junto_os_snapshot_v1`) ou o Firestore sem confirmação explícita de uma ação real do usuário.
+

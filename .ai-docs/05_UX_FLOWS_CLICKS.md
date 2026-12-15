@@ -125,3 +125,27 @@ Ao digitar no campo rápido do `OmniQuickActionModal`, o parser analisa tokens e
   - `categoryId`: `'cat_renda'`
   - `amountCents`: `650000`
 
+---
+
+## 6. Fluxos de Interação da V2 (`ALFA × EIXO`, `BETA × CADÊNCIA` & `DELTA × ORÁCULO`)
+
+A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operacional diário para no máximo **1 a 2 toques**:
+
+### 6.1. Navegação em 1 Clique nas 4 Super-Abas & Command Launcher Bento Colorido (2x2)
+1. **Troca Direta de Super-Aba (1 Clique):**
+   - Na `FloatingPillDock` (Mobile/Tablet), tocar em **`Cockpit`**, **`Operações`**, **`Patrimônio`** ou **`Estratégia`** leva imediatamente ao microambiente ativo daquela Super-Aba (com o botão central `+` sempre acessível entre os dois blocos).
+   - No Desktop (`>= 1024px`), a árvore hierárquica da Sidebar permite clicar direto tanto na Super-Aba quanto em qualquer sub-módulo colorido visível para o `ProfileMode`.
+2. **Abertura do Command Launcher Bento (2x2) (Re-toque na Aba Ativa):**
+   - Tocar novamente na **Super-Aba já ativa** (ou acionar o atalho de Launcher) abre o **Command Launcher Bento Colorido (2x2)** — um popover/sheet tátil com até 4 cards coloridos correspondentes aos sub-módulos da Super-Aba (ex.: em `Operações`: *Extrato & Triagem*, *Recorrências & Calendário*, *Cartões & Ciclo*, *Plantões Médicos*).
+   - Cada card do Launcher exibe um **KPI vivo** em `tabular-nums` vindo diretamente de `FullAppDomainSnapshot` (ex.: `"2 pendências"`, `"Melhor hoje: Itaú Black (38d)"`) e permite saltar para o sub-módulo em **1 toque**.
+
+### 6.2. Confirmação de Recorrências & Triagem de Anomalias em 1 Clique (`BETA × CADÊNCIA`)
+- No Cockpit V2 e na **Central de Recorrências (`Operações`)**, regras pendentes do `targetMonth` exibem botão inline **`"Confirmar"`** (1 clique), materializando a `Transaction` ou `MedicalShift` com atualização instantânea do `SafeToSpend` e possibilidade imediata de **`Desfazer`** (`undoLastAction()`).
+- Quando uma regra variável ultrapassar `+20%` da média móvel (`AnomalyAlert`), o card destaca o desvio (`"+28% vs. média de 3 meses"`) e oferece revisão direta do valor antes de confirmar.
+
+### 6.3. Simulação Comparativa Não-Destrutiva no Laboratório "E Se?" (`DELTA × ORÁCULO`)
+1. Dentro de **`Estratégia`**, o usuário ajusta sliders e seletores efêmeros do `WhatIfScenarioDraft` (*+N plantões extras*, *antecipar carnê com desconto*, *nova despesa fixa*, *ajuste de peso do casal*).
+2. A tela exibe lado a lado os deltas reais (**`Atual` vs. `Simulado`**) para *Livre para Gastar*, *Cota Diária Segura*, *Meses de Escudo* e *Acerto do Casal* **sem gravar nada** no `localStorage` ou Firestore (**Lei #16**).
+3. Um botão explícito de retorno/reset limpa o rascunho em 1 clique, garantindo que simulações exploratórias nunca corrompam os números oficiais da família.
+
+

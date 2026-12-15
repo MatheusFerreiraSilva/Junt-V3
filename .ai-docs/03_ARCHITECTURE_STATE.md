@@ -977,3 +977,31 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
   1. Todas as `Transaction` reais do mês (`monthKey` / `date`);
   2. Todas as `VirtualInstallmentOccurrence` do mês vindas de `occurrenceProjection.ts`;
   3. Classifica cada lançamento (`flowDirection`: `'inflow' | 'outflow' | 'neutral_transfer'`) respeitando a Lei Inviolável #9 (Soma Zero para `internal_transfer`, `vault_reserve`, `pot_movement`, `invoice_payment`) e a Lei Inviolável #10 (Competência vs. Caixa), evitando dupla contagem em qualquer seletor do sistema.
+
+---
+
+## 5. Evolução de Arquitetura V2 (Planejada para Etapas V2-02 a V2-11)
+
+> **Princípio de Continuidade:** Todos os contratos V1 acima permanecem intactos. Os novos tipos e campos da V2 entram de forma retrocompatível na Etapa **V2-02** com migração automática em **V2-03**.
+
+### 5.1. Novos Tipos Planejados em `src/types/finance.ts`
+| Grupo / Protocolo | Novos Tipos & Campos | Referência Detalhada |
+| :--- | :--- | :--- |
+| **ALFA × EIXO (Navegação)** | `SuperTabId` (`'cockpit' \| 'operations' \| 'wealth' \| 'strategy'`), `SubModuleId`, `MicroenvironmentDescriptor` (token semântico + KPI vivo) | `.ai-docs/01_DESIGN_SYSTEM.md` (Seção 10) |
+| **BETA × CADÊNCIA (Tempo & Cartões)** | `RecurringRule`, `RecurringRuleKind`, `RecurringFrequency`, `AnomalyAlert`, `CardCycleInsight`, `LearnedMerchantRule`; campos opcionais `recurringRules?`, `learnedMerchantCategories?` em `DomainSnapshotInput` e `recurringRuleId?` em `Transaction` | `.ai-docs/07_CADENCE_AND_BILLING_SPEC.md` |
+| **GAMA × LASTRO (Patrimônio Real)** | `LiquidityTier`, `CompoundProjectionConfig`, `CompoundSchedulePoint`; campos opcionais `liquidityTier?`, `projectionConfig?` em `Pot` / `HouseholdSettings` | `.ai-docs/08_LASTRO_AND_ORACLE_MATH.md` (Seção 1) |
+| **DELTA × ORÁCULO (Fiscal & Sandbox)** | `MedicalTaxProfile` (sobre `TaxRegimeType`), `WhatIfScenarioDraft`, `WhatIfComparisonResult`; campo opcional `medicalTaxProfile?` em `HouseholdSettings` | `.ai-docs/08_LASTRO_AND_ORACLE_MATH.md` (Seções 2–3) |
+
+### 5.2. Novos Motores Puros Planejados (`src/domain/`)
+1. **`src/domain/microenvironmentConfig.ts` (V2-04):** Mapa determinístico de Super-Abas $\times$ Sub-Módulos visíveis por `ProfileMode` e `ExperienceTier`, incluindo os 8 tokens de cor e extratores puros dos KPIs do **Command Launcher Bento 2x2**.
+2. **`src/domain/recurringEngine.ts` (V2-05):** Projeção de pendências recorrentes com idempotência `(ruleId, monthKey)` (**Lei #11**) e detector determinístico de anomalias (`> 20%` acima da média móvel de 3 ciclos).
+3. **`src/domain/cardCycleEngine.ts` (V2-06):** Radar diário de ciclo (`daysUntilClosing`, `daysUntilDueDate`, `daysOfFloatToday`, `isBestCardToday` — **Lei #12**), em conjunto com a normalização e consulta de `LearnedMerchantRule[]` em `statementImportParser.ts`.
+4. **`src/domain/wealthProjectionEngine.ts` (V2-07):** Capitalização composta em `Cents` + `bps` (`CDI`, `IPCA`, IR — **Lei #13**) e barreira `D0_IMMEDIATE` / `D1_SHORT` no `shieldEngine.ts` (**Lei #14**).
+5. **`src/domain/taxShiftEngine.ts` v2 (V2-08):** Cálculo híbrido `PF Carnê-Leão` + `PJ Simples III/V (Fator R)` + `Lucro Presumido` e monitor de 12 meses `RBT12` (**Lei #15**).
+6. **`src/domain/whatIfSandboxEngine.ts` (V2-09):** Simulação comparativa pura `simulateWhatIfScenario(state, baselineSnapshot, draft)` sem efeito colateral (**Lei #16**) + upgrade VPL 2.0 em `creditDebitEngine.ts`.
+
+### 5.3. Evolução Planejada em `domainSelectors.ts` (V2-10) & `FinanceContext.tsx` (V2-11)
+- **`FullAppDomainSnapshot` V2:** Mantém `cockpit`, `flowHub`, `credit`, `medical`, `wealth`, `couple`, `notifications` e adiciona blocos derivados opcionais/tipados para `cadence` (`pendingRecurrences`, `anomalyAlerts`, `cardCycleInsights`), `wealthProjections` e `hybridTaxSummary`.
+- **`UIStateContextValue` V2:** Adiciona `activeSuperTab: SuperTabId`, `activeSubModule: SubModuleId`, `isLauncherOpen: boolean`, `openLauncherForTab(tab)` mantendo retrocompatibilidade controlada durante a transição da Onda V2-4.
+- **`FinanceActionsContextValue` V2:** Adiciona ações atômicas para `addRecurringRule`, `toggleRecurringRule`, `confirmRecurringOccurrence`, `learnMerchantCategory`, `updatePotProjectionAndLiquidity` e `updateMedicalTaxProfile`.
+

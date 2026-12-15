@@ -65,7 +65,10 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 │   ├── 02_MATH_INVARIANTS.md
 │   ├── 03_ARCHITECTURE_STATE.md
 │   ├── 04_FIREBASE_SECURITY.md
-│   └── 05_UX_FLOWS_CLICKS.md
+│   ├── 05_UX_FLOWS_CLICKS.md
+│   ├── 06_ROADMAP_V2_MASTER.md
+│   ├── 07_CADENCE_AND_BILLING_SPEC.md
+│   └── 08_LASTRO_AND_ORACLE_MATH.md
 ├── .env.example                       # Variáveis VITE_FIREBASE_* e GEMINI_API_KEY
 ├── README.md                          # Documentação oficial de produto, invariantes, PWA e deploy
 ├── firestore.rules                    # Regras de segurança Cloud Firestore (Etapa 20)
@@ -236,4 +239,26 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 
 ---
 
-> **Status Oficial:** `PROJETO JUNTÔ V3 — 100% DAS ETAPAS DO ROADMAP CONCLUÍDAS E AUDITADAS`
+> **Status Oficial V1:** `PROJETO JUNTÔ V1 — 100% DAS ETAPAS DO ROADMAP CONCLUÍDAS E AUDITADAS (10/10 Leis, 12/12 Suítes, 99 Asserções)`
+
+---
+
+## 5. Documentação Oficial (`.ai-docs/`) & Roadmap V2 — Status Atual
+
+| Documento | Escopo Principal | Versão / Papel |
+| :--- | :--- | :--- |
+| `00_MASTER_INDEX.md` | Índice mestre, regras de ouro e status geral V1 → V2 | V1 + V2 (Memória Central) |
+| `01_DESIGN_SYSTEM.md` | Identidade Tactile Pop-Bento, Liquid Bento e Super-Abas V2 | V1 + V2 (`ALFA × EIXO`) |
+| `02_MATH_INVARIANTS.md` | Leis Invioláveis #1–#10 (V1) e expansão #11–#16 (V2) | V1 + V2 (Núcleo Puro) |
+| `03_ARCHITECTURE_STATE.md` | Contratos `src/types/finance.ts`, Contextos e Evolução V2 | V1 + V2 (`FinanceContext`) |
+| `04_FIREBASE_SECURITY.md` | Local-First, fila offline e `/firestore.rules` | V1 (Auditado) |
+| `05_UX_FLOWS_CLICKS.md` | Navegação, 3 Blocos e Fluxos da V2 (Launcher 2x2 & Sandbox) | V1 + V2 (`UX/Cliques`) |
+| `06_ROADMAP_V2_MASTER.md` | Matriz dos 10 Protocolos, Auditoria V1/MiroFish e 24 Etapas V2 | **V2 (Documento Mestre)** |
+| `07_CADENCE_AND_BILLING_SPEC.md` | Recorrências, Anomalias `>20%`, Ciclo de Cartão e Importação Aprendida | **V2 (`BETA × CADÊNCIA`)** |
+| `08_LASTRO_AND_ORACLE_MATH.md` | Juros Compostos Reais (`bps`), Liquidez `D+0`, Fiscal PF/PJ, VPL 2.0 e Sandbox | **V2 (`GAMA × LASTRO` & `DELTA × ORÁCULO`)** |
+
+### Roadmap V2 — Status Atual
+Acompanhe o plano completo de 6 Ondas e 24 Etapas em **`.ai-docs/06_ROADMAP_V2_MASTER.md`**:
+- [x] **Etapa V2-01 — Governança Documental, Matriz dos 10 Protocolos & Contratos Formais da V2** *(Concluída)*
+- [ ] **Etapa V2-02 — Esqueleto de Tipos V2 (`src/types/finance.ts`)** *(Próximo passo imediato)*
+- [ ] **Etapas V2-03 a V2-24** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
