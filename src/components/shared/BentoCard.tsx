@@ -49,7 +49,7 @@ export const BentoCard: React.FC<BentoCardProps> = ({
       className={`rounded-3xl border p-5 sm:p-6 transition-colors ${VARIANT_CLASSES[variant]} ${className}`}
     >
       {hasHeader && (
-        <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div className="min-w-0 space-y-0.5">
             {title && (
               <h2 className="font-editorial text-lg sm:text-xl font-bold leading-snug tracking-tight">
@@ -62,7 +62,7 @@ export const BentoCard: React.FC<BentoCardProps> = ({
               </p>
             )}
           </div>
-          {rightAction && <div className="shrink-0">{rightAction}</div>}
+          {rightAction && <div className="shrink-0 max-w-full">{rightAction}</div>}
         </div>
       )}
 

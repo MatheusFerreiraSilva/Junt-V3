@@ -12,7 +12,8 @@ import { PartnerEqualizationCard } from './PartnerEqualizationCard';
 
 export const CoupleHubScreen: React.FC = () => {
   const { state, snapshot, scenarioKey } = useFinanceData();
-  const { referenceDate, targetMonth } = useFinanceUI();
+  const { referenceDate, targetMonth, setImportOpen, setOnboardingOpen } =
+    useFinanceUI();
   const {
     addTransaction,
     saveCoupleAgreement,
@@ -84,6 +85,8 @@ export const CoupleHubScreen: React.FC = () => {
         onSwitchScenario={switchScenario}
         onResetScenario={resetScenario}
         onImportSnapshot={importSnapshot}
+        onOpenOnboarding={() => setOnboardingOpen(true)}
+        onOpenImport={() => setImportOpen(true)}
       />
     </div>
   );

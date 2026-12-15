@@ -21,6 +21,7 @@ import {
 import type { OmniEntryKind } from '../domain/omniInputParser';
 import { validateBudgetRebalance } from '../domain/rebalanceBudgetEngine';
 import { evaluateProtocolXStatus } from '../domain/shieldEngine';
+import type { ImportedStatementCandidate } from '../domain/statementImportParser';
 import {
   calculateShiftNetBreakdown,
   resolveEffectiveTaxRate,
@@ -56,6 +57,7 @@ import type {
   PotMovement,
   ProfileMode,
   ShiftLifecycleStatus,
+  SplitRuleMode,
   ThemeMode,
   Transaction,
   ViewScope,
@@ -117,6 +119,12 @@ export interface UIStateContextValue {
   setNotificationsOpen: (open: boolean) => void;
   isAssistantOpen: boolean;
   setAssistantOpen: (open: boolean) => void;
+  isGeminiOpen: boolean;
+  setGeminiOpen: (open: boolean) => void;
+  isImportOpen: boolean;
+  setImportOpen: (open: boolean) => void;
+  isOnboardingOpen: boolean;
+  setOnboardingOpen: (open: boolean) => void;
   readNotificationIds: string[];
   markNotificationRead: (id: string) => void;
   toastMessage: ToastMessage | null;
@@ -205,6 +213,22 @@ export interface FinanceActionsContextValue {
   switchScenario: (scenario: SeedScenarioKey) => void;
   resetScenario: () => void;
   importSnapshot: (imported: DomainSnapshotInput) => void;
+  importStatementCandidates: (params: {
+    candidates: ImportedStatementCandidate[];
+    format: 'ofx' | 'csv' | 'text' | 'json';
+    targetAccountId?: string;
+    targetCreditCardId?: string;
+    convertInstallmentsToSinglePurchase?: boolean;
+  }) => { importedTransactions: number; importedInstallments: number };
+  completeOnboardingSetup: (params: {
+    profileMode: ProfileMode;
+    experienceTier: ExperienceTier;
+    householdName: string;
+    partnerAName: string;
+    partnerBName?: string;
+    splitRuleMode: SplitRuleMode;
+    seedChoice: 'demo' | 'clean_slate';
+  }) => void;
 }
 
 const FinanceDataContext = createContext<FinanceDataContextValue | null>(null);
@@ -320,6 +344,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
   >(undefined);
   const [isNotificationsOpen, setNotificationsOpen] = useState(false);
   const [isAssistantOpen, setAssistantOpen] = useState(false);
+  const [isImportOpen, setImportOpen] = useState(false);
+  const [isOnboardingOpen, setOnboardingOpen] = useState(false);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [toastMessage, setToastMessage] = useState<ToastMessage | null>(null);
 
@@ -415,6 +441,19 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     setToastMessage(null);
   }, []);
 
+  // Auto-abertura segura do Onboarding apenas em conta limpa sem lançamentos e sem histórico prévio
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const seen = window.localStorage.getItem('junto_os_onboarding_seen_v1');
+      if (!seen && scenarioKey === 'clean_slate' && state.transactions.length === 0) {
+        setOnboardingOpen(true);
+      }
+    } catch {
+      // Ignora acesso bloqueado a localStorage
+    }
+  }, [scenarioKey, state.transactions.length]);
+
   // Atalhos de teclado globais: "+" ou "n" abre Omni-Input; Escape fecha modais
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -431,6 +470,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
         setIsOmniOpen(false);
         setNotificationsOpen(false);
         setAssistantOpen(false);
+        setImportOpen(false);
+        setOnboardingOpen(false);
         return;
       }
 
@@ -1557,6 +1598,249 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     [commitStateMutation],
   );
 
+  const importStatementCandidates = useCallback<
+    FinanceActionsContextValue['importStatementCandidates']
+  >(
+    ({
+      candidates,
+      format,
+      targetAccountId,
+      targetCreditCardId,
+      convertInstallmentsToSinglePurchase = true,
+    }) => {
+      const selectedRows = candidates.filter(
+        (item) => item.selected && item.amountCents > 0,
+      );
+      if (selectedRows.length === 0) {
+        return { importedTransactions: 0, importedInstallments: 0 };
+      }
+
+      const { partnerA } = resolveHouseholdPartners(stateRef.current.household);
+      const fallbackAccId =
+        targetAccountId ??
+        stateRef.current.accounts.find((a) => !a.isVaultAccount)?.id ??
+        stateRef.current.accounts[0]?.id;
+      const fallbackCardId =
+        targetCreditCardId ?? stateRef.current.creditCards[0]?.id;
+      const sourceTag: Transaction['importedFrom'] =
+        format === 'ofx' ? 'ofx' : 'csv';
+
+      const newTransactions: Transaction[] = [];
+      const newInstallments: InstallmentPurchase[] = [];
+
+      for (const item of selectedRows) {
+        const effectiveCardId =
+          item.paymentMethod === 'credit'
+            ? targetCreditCardId ?? fallbackCardId
+            : undefined;
+
+        if (
+          convertInstallmentsToSinglePurchase &&
+          item.type === 'expense' &&
+          item.installmentInfo &&
+          item.installmentInfo.total >= 2 &&
+          effectiveCardId
+        ) {
+          const card = stateRef.current.creditCards.find(
+            (c) => c.id === effectiveCardId,
+          );
+          const closingDay =
+            card?.closingDay ??
+            stateRef.current.household.settings.cycleClosingDay;
+          const totalMonths = item.installmentInfo.total;
+          const offsetFromFirst = -(item.installmentInfo.current - 1);
+          const baseMonth = resolveFirstInstallmentMonth(item.date, closingDay);
+          const firstMonth = addMonthsToMonthKey(baseMonth, offsetFromFirst);
+          const totalCents = item.amountCents * totalMonths;
+
+          newInstallments.push({
+            id: createUniqueId('inst_imp'),
+            householdId: stateRef.current.household.id,
+            description: item.description,
+            totalAmountCents: totalCents,
+            installmentCount: totalMonths,
+            installmentAmountCents: item.amountCents,
+            firstInstallmentMonth: firstMonth,
+            purchaseDate: item.date,
+            creditCardId: effectiveCardId,
+            categoryId: item.suggestedCategoryId,
+            paidByUid: partnerA?.uid ?? 'u_owner',
+            scope: item.scope,
+            anticipatedCount: 0,
+            anticipationDiscountCents: 0,
+            isActive: true,
+            createdAt: new Date().toISOString(),
+          });
+          continue;
+        }
+
+        const isCreditTx =
+          Boolean(effectiveCardId) &&
+          item.paymentMethod === 'credit' &&
+          item.type === 'expense';
+        const tx: Transaction = {
+          id: createUniqueId('tx_imp'),
+          householdId: stateRef.current.household.id,
+          type: item.type,
+          description: item.description,
+          amountCents: item.amountCents,
+          date: item.date,
+          monthKey: item.date.slice(0, 7),
+          categoryId: item.suggestedCategoryId,
+          paymentMethod: isCreditTx ? 'credit' : item.paymentMethod,
+          accountId: isCreditTx ? undefined : fallbackAccId,
+          targetAccountId:
+            item.type === 'internal_transfer'
+              ? stateRef.current.accounts.find((a) => a.id !== fallbackAccId)?.id
+              : undefined,
+          creditCardId: isCreditTx ? effectiveCardId : undefined,
+          paidByUid: partnerA?.uid ?? 'u_owner',
+          scope: item.scope,
+          isSettled: !isCreditTx,
+          triageStatus: item.isDuplicate ? 'possible_duplicate' : 'verified',
+          duplicateOfId: item.duplicateOfId,
+          importedFrom: sourceTag,
+          createdAt: new Date().toISOString(),
+        };
+        newTransactions.push(tx);
+      }
+
+      const totalCount = newTransactions.length + newInstallments.length;
+      commitStateMutation(
+        `${totalCount} ${totalCount === 1 ? 'lançamento importado' : 'lançamentos importados'} com sucesso`,
+        (prev) => {
+          let nextAccounts = prev.accounts;
+          for (const tx of newTransactions) {
+            nextAccounts = applySettledTransactionToAccounts(
+              nextAccounts,
+              tx,
+              1,
+            );
+          }
+          return {
+            ...prev,
+            accounts: nextAccounts,
+            transactions: [...newTransactions, ...prev.transactions],
+            installments: [...newInstallments, ...prev.installments],
+          };
+        },
+      );
+
+      return {
+        importedTransactions: newTransactions.length,
+        importedInstallments: newInstallments.length,
+      };
+    },
+    [commitStateMutation],
+  );
+
+  const completeOnboardingSetup = useCallback<
+    FinanceActionsContextValue['completeOnboardingSetup']
+  >(
+    ({
+      profileMode,
+      experienceTier,
+      householdName,
+      partnerAName,
+      partnerBName,
+      splitRuleMode,
+      seedChoice,
+    }) => {
+      const nextScenario: SeedScenarioKey =
+        seedChoice === 'clean_slate'
+          ? 'clean_slate'
+          : scenarioForProfileMode(profileMode);
+      const baseSnapshot = createSeedSnapshot(
+        nextScenario,
+        DEFAULT_REFERENCE_DATE,
+      );
+
+      baseSnapshot.household.profileMode = profileMode;
+      baseSnapshot.household.experienceTier = experienceTier;
+      baseSnapshot.household.settings.splitRuleMode = splitRuleMode;
+      baseSnapshot.household.updatedAt = new Date().toISOString();
+
+      const { partnerA, partnerB } = resolveHouseholdPartners(
+        baseSnapshot.household,
+      );
+
+      const makeMonogram = (name: string, fallback: string) => {
+        const clean = name
+          .replace(/^dra?\.\s+/i, '')
+          .trim()
+          .split(/\s+/);
+        if (clean.length >= 2) {
+          return `${clean[0][0] ?? ''}${clean[1][0] ?? ''}`.toUpperCase();
+        }
+        return (clean[0]?.slice(0, 2) || fallback).toUpperCase();
+      };
+
+      const trimmedA = partnerAName.trim();
+      const trimmedB = partnerBName?.trim() ?? '';
+
+      if (partnerA && trimmedA) {
+        baseSnapshot.household.members[partnerA.uid] = {
+          ...partnerA,
+          name: trimmedA,
+          monogram: makeMonogram(trimmedA, partnerA.monogram),
+          isMedicalProfessional: profileMode === 'medical_shift',
+        };
+      }
+
+      if (profileMode === 'individual_solo') {
+        if (partnerA) {
+          baseSnapshot.household.members = {
+            [partnerA.uid]: baseSnapshot.household.members[partnerA.uid],
+          };
+        }
+        baseSnapshot.household.name =
+          householdName.trim() || `Espaço ${trimmedA || 'Solo'}`;
+        setViewScope('partnerA');
+      } else {
+        if (partnerB && trimmedB) {
+          baseSnapshot.household.members[partnerB.uid] = {
+            ...partnerB,
+            name: trimmedB,
+            monogram: makeMonogram(trimmedB, partnerB.monogram),
+          };
+        } else if (!partnerB && trimmedB) {
+          baseSnapshot.household.members.u_partner = {
+            uid: 'u_partner',
+            name: trimmedB,
+            monogram: makeMonogram(trimmedB, 'PB'),
+            color: '#10B981',
+            role: 'partner',
+            incomeWeight: 0.5,
+            monthlyIncomeCents: 0,
+          };
+        }
+
+        baseSnapshot.household.name =
+          householdName.trim() ||
+          (trimmedA && trimmedB ? `${trimmedA} & ${trimmedB}` : baseSnapshot.household.name);
+        setViewScope('couple');
+      }
+
+      setTargetMonth(DEFAULT_MONTH_KEY);
+      setSelectedCreditCardId('all');
+
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('junto_os_onboarding_seen_v1', '1');
+        } catch {
+          // Ignora falha de escrita
+        }
+      }
+
+      commitStateMutation(
+        `Espaço "${baseSnapshot.household.name}" configurado`,
+        () => baseSnapshot,
+        { nextScenarioKey: nextScenario, toastTone: 'success' },
+      );
+    },
+    [commitStateMutation],
+  );
+
   const dataValue = useMemo<FinanceDataContextValue>(
     () => ({
       state,
@@ -1594,6 +1878,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       setNotificationsOpen,
       isAssistantOpen,
       setAssistantOpen,
+      isGeminiOpen: isAssistantOpen,
+      setGeminiOpen: setAssistantOpen,
+      isImportOpen,
+      setImportOpen,
+      isOnboardingOpen,
+      setOnboardingOpen,
       readNotificationIds,
       markNotificationRead,
       toastMessage,
@@ -1614,6 +1904,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       closeOmni,
       isNotificationsOpen,
       isAssistantOpen,
+      isImportOpen,
+      isOnboardingOpen,
       readNotificationIds,
       markNotificationRead,
       toastMessage,
@@ -1652,6 +1944,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       switchScenario,
       resetScenario,
       importSnapshot,
+      importStatementCandidates,
+      completeOnboardingSetup,
     }),
     [
       undoLastAction,
@@ -1683,6 +1977,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       switchScenario,
       resetScenario,
       importSnapshot,
+      importStatementCandidates,
+      completeOnboardingSetup,
     ],
   );
 

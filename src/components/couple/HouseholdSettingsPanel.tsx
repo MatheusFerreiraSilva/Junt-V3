@@ -2,10 +2,12 @@ import React, { useRef, useState } from 'react';
 import {
   CreditCard as CreditCardIcon,
   Download,
+  FileSpreadsheet,
   Landmark,
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -46,6 +48,8 @@ export interface HouseholdSettingsPanelProps {
   onSwitchScenario: (scenario: SeedScenarioKey) => void;
   onResetScenario: () => void;
   onImportSnapshot: (imported: DomainSnapshotInput) => void;
+  onOpenOnboarding?: () => void;
+  onOpenImport?: () => void;
 }
 
 const PROFILE_MODES: Array<{
@@ -102,6 +106,8 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
   onSwitchScenario,
   onResetScenario,
   onImportSnapshot,
+  onOpenOnboarding,
+  onOpenImport,
 }) => {
   const { partnerA, partnerB } = resolveHouseholdPartners(state.household);
   const partnerAPercent = Math.round((partnerA?.incomeWeight ?? 0.5) * 100);
@@ -237,10 +243,23 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
         title="Perfil de Uso & Preferências do Espaço"
         subtitle="Adapta os módulos visíveis, nível de profundidade e regras de rateio"
         rightAction={
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)]">
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{state.household.name}</span>
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenOnboarding && (
+              <button
+                type="button"
+                onClick={onOpenOnboarding}
+                data-testid="open-onboarding-settings"
+                className="min-h-[36px] px-3.5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-105"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Iniciar Tour &amp; Configurar Perfil</span>
+              </button>
+            )}
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)]">
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{state.household.name}</span>
+            </span>
+          </div>
         }
       >
         <div className="space-y-6">
@@ -669,6 +688,18 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
           </div>
 
           <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2.5">
+            {onOpenImport && (
+              <button
+                type="button"
+                onClick={onOpenImport}
+                data-testid="open-statement-import-settings"
+                className="min-h-[42px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-2 hover:brightness-105 cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Importar Extrato (CSV/OFX)</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleExportJSON}

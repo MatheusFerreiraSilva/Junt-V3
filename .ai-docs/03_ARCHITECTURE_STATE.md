@@ -928,8 +928,8 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 2. **`UIStateContext` / `useFinanceUI()`:**
    - Navegação e escopo: `activeDestination`, `setActiveDestination`, `targetMonth`, `setTargetMonth`, `stepMonth(offset)`, `referenceDate` (`'2026-12-14'`), `viewScope`, `setViewScope`
    - Tema e filtros: `themeMode`, `setThemeMode`, `resolvedTheme` (`'obsidian_dark' | 'warm_paper_light'`), `selectedCreditCardId`, `setSelectedCreditCardId`, `forecastHorizonMonths`, `setForecastHorizonMonths`
-   - Drawers e toasts: `isOmniOpen`, `omniInitialKind`, `openOmni(initialKind?)`, `closeOmni()`, `isNotificationsOpen`, `setNotificationsOpen`, `isAssistantOpen`, `setAssistantOpen`, `readNotificationIds`, `markNotificationRead(id)`, `toastMessage`, `dismissToast()`
-   - Atalhos globais de teclado: `+` ou `n` abre o `OmniInputDrawer` (exceto durante digitação em `input`/`textarea`/`select`); `Escape` fecha drawers abertos.
+   - Drawers e toasts: `isOmniOpen`, `omniInitialKind`, `openOmni(initialKind?)`, `closeOmni()`, `isNotificationsOpen`, `setNotificationsOpen`, `isAssistantOpen` / `isGeminiOpen`, `setAssistantOpen` / `setGeminiOpen`, `isImportOpen`, `setImportOpen`, `isOnboardingOpen`, `setOnboardingOpen`, `readNotificationIds`, `markNotificationRead(id)`, `toastMessage`, `dismissToast()`
+   - Atalhos globais de teclado: `+` ou `n` abre o `OmniInputDrawer` (exceto durante digitação em `input`/`textarea`/`select`); `Escape` fecha drawers/modais abertos.
 
 3. **`FinanceActionsContext` / `useFinanceActions()` (Ações atômicas invariantes):**
    - Undo: `undoLastAction()` (restaura snapshot anterior da pilha de até 10 ações)
@@ -938,19 +938,22 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
    - Contas Fixas & Orçamentos: `toggleFixedBillStatus(billId, monthKey)` (ciclo `pending -> reserved -> paid` gerando/estornando lançamento liquidado correspondente para preservar `SafeToSpend`), `applyBudgetRebalance({ fromCategoryId, toCategoryId, amountCents, reason? })`, `setCategoryBaseBudget(categoryId, monthKey, baseLimitCents)`
    - Plantões Médicos & Carreira: `addMedicalShift(input)`, `transitionMedicalShiftStatus(shiftId, nextStatus, payload?)`, `addCareerCost`, `toggleCareerCost`, `deleteCareerCost`
    - Protocolo X (3 Potes): `recordPotMovement(input)`, `addDreamGoal(dream)`, `allocateToDreamGoal(dreamId, amountCents)`, `executeWindfallSplit(totalWindfallCents, weights)`
-   - Casal, Cenários & Portabilidade: `updateHouseholdSettings(patch)`, `switchProfileMode(mode)`, `switchExperienceTier(tier)`, `saveCoupleAgreement(agreement)`, `switchScenario(scenario)`, `resetScenario()`, `importSnapshot(imported)`
+   - Casal, Cenários, Importação & Onboarding: `updateHouseholdSettings(patch)`, `updatePartnerIncomeWeights(partnerAWeight)`, `addBankAccount`, `addCreditCard`, `switchProfileMode(mode)`, `switchExperienceTier(tier)`, `saveCoupleAgreement(agreement)`, `switchScenario(scenario)`, `resetScenario()`, `importSnapshot(imported)`, `importStatementCandidates(...)`, `completeOnboardingSetup(...)`
 
 4. **Persistência Local-First (`src/services/storagePersistence.ts`):**
-   - Chaves versionadas em `localStorage`: `JUNTO_STORAGE_KEY = 'junto_os_snapshot_v1'` (`{ version: 1, updatedAt, scenarioKey, snapshot }`) e `JUNTO_UI_PREFS_KEY = 'junto_os_ui_prefs_v1'` (`{ themeMode, viewScope, targetMonth }`).
+   - Chaves versionadas em `localStorage`: `JUNTO_STORAGE_KEY = 'junto_os_snapshot_v1'` (`{ version: 1, updatedAt, scenarioKey, snapshot }`), `JUNTO_UI_PREFS_KEY = 'junto_os_ui_prefs_v1'` (`{ themeMode, viewScope, targetMonth }`) e `junto_os_onboarding_seen_v1` (flag de conclusão/dispensa do tour).
    - API: `isValidDomainSnapshot`, `loadPersistedSnapshot`, `savePersistedSnapshot`, `loadUIPreferences`, `saveUIPreferences`, `exportSnapshotAsJSON`, `parseImportedSnapshotJSON`, `clearAllLocalStorage`.
 
 5. **Adaptador Cloud Sync Seguro (`src/services/firebaseAdapter.ts`):**
    - `resolveFirebaseRuntimeConfig()`, `createCloudSyncAdapter()`, `defaultCloudSyncAdapter: CloudSyncAdapter`.
    - Carrega SDK modular apenas quando `VITE_FIREBASE_*` válidos existem e o pacote está instalado; caso contrário opera em `status: 'local_only'` sem erros de runtime ou build.
 
-6. **Parser NLP Puro (`src/domain/omniInputParser.ts`):**
+6. **Parser NLP Puro (`src/domain/omniInputParser.ts`) & Parser de Extratos (`src/domain/statementImportParser.ts`):**
    - `parseOmniInputText(rawText: string, snapshot: DomainSnapshotInput): ParsedOmniDraft`
-   - Extrai valor em centavos (`120,50`, `2k`, `6.5k`), parcelas (`3x`, `10 parcelas`), plantões (`plantão`, `12h`/`24h`, `noturno`/`diurno`, hospital), transferências/potes, receitas, forma de pagamento, cartão/conta correspondente, categoria sugerida e `scope` (`couple` / `partnerA` / `partnerB`).
+   - `parseBankStatementFile({ fileName, content, state, targetAccountId?, targetCreditCardId?, defaultScope })`: interpreta OFX (`<STMTTRN>`), CSV (`;` / `,`) e JSON/texto, detecta parcelas (`02/10`, `PARC 1/4`), bloqueia duplicidades automáticas (`±1` dia + mesmo `amountCents` + descrição compatível ou `FITID` repetido) e inclui `generateSampleStatementCSV(profileMode)`.
+
+7. **Consultor Contextual Gemini (`src/services/geminiAdvisorService.ts` + `GeminiAdvisorDrawer`):**
+   - `buildFinancialContextPrompt(snapshot, state)` + `askJuntoAdvisor(...)` usando `gemini-2.5-flash` quando `VITE_GEMINI_API_KEY` está configurada e fallback determinístico offline (`local_copilot_engine`) 100% ancorado no `FullAppDomainSnapshot`.
 
 ---
 

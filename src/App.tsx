@@ -4,7 +4,8 @@
  */
 
 import React, { useState } from 'react';
-import { ShieldCheck, Sparkles, Stethoscope, X } from 'lucide-react';
+import { ShieldCheck, Stethoscope } from 'lucide-react';
+import { GeminiAdvisorDrawer } from './components/ai/GeminiAdvisorDrawer';
 import { CockpitScreen } from './components/cockpit/CockpitScreen';
 import { CoupleHubScreen } from './components/couple/CoupleHubScreen';
 import { CreditScreen } from './components/credit/CreditScreen';
@@ -12,8 +13,10 @@ import {
   FlowHubScreen,
   type FlowSubTab,
 } from './components/flow/FlowHubScreen';
+import { StatementImportModal } from './components/import/StatementImportModal';
 import { MedicalCareerScreen } from './components/medical/MedicalCareerScreen';
 import { OmniInputDrawer } from './components/omni/OmniInputDrawer';
+import { OnboardingWizardModal } from './components/onboarding/OnboardingWizardModal';
 import { NotificationDrawer } from './components/shared/NotificationDrawer';
 import { ToastFeedback } from './components/shared/ToastFeedback';
 import { AppShell } from './components/ui/AppShell';
@@ -23,19 +26,12 @@ import {
   useFinanceData,
   useFinanceUI,
 } from './context/FinanceContext';
-import { formatBRL } from './utils/currency';
 
 type WealthMedicalSubTab = 'medical' | 'wealth';
 
 const JuntoWorkspace: React.FC = () => {
   const { snapshot } = useFinanceData();
-  const {
-    activeDestination,
-    setActiveDestination,
-    targetMonth,
-    isAssistantOpen,
-    setAssistantOpen,
-  } = useFinanceUI();
+  const { activeDestination, setActiveDestination } = useFinanceUI();
 
   const [flowSubTab, setFlowSubTab] = useState<FlowSubTab>('ledger');
   const [wealthMedicalSubTab, setWealthMedicalSubTab] =
@@ -46,7 +42,7 @@ const JuntoWorkspace: React.FC = () => {
     setActiveDestination('flow');
   };
 
-  const { cockpit, credit, wealth, visibilityFlags } = snapshot;
+  const { visibilityFlags } = snapshot;
 
   return (
     <AppShell>
@@ -120,87 +116,16 @@ const JuntoWorkspace: React.FC = () => {
       {/* 5. HUB DO CASAL & AJUSTES */}
       {activeDestination === 'couple_hub' && <CoupleHubScreen />}
 
-      {/* Drawers & Feedbacks Universais */}
+      {/* Drawers, Modais & Feedbacks Universais */}
       <OmniInputDrawer />
       <NotificationDrawer />
+      <StatementImportModal />
+      <OnboardingWizardModal />
+      <GeminiAdvisorDrawer
+        onNavigateFlowTab={handleNavigateFlow}
+        onOpenWealthMedicalTab={setWealthMedicalSubTab}
+      />
       <ToastFeedback />
-
-      {/* Resumo Contextual do Assistente (Baseado exclusivamente no snapshot) */}
-      {isAssistantOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="assistant-modal-title"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
-        >
-          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-strong)] p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5">
-                <Sparkles className="w-5 h-5 text-[var(--pop-pink)]" />
-                <h2
-                  id="assistant-modal-title"
-                  className="font-editorial text-lg font-bold text-[var(--text-primary)]"
-                >
-                  Assistente Juntô
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAssistantOpen(false)}
-                aria-label="Fechar assistente"
-                className="min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="bento-subcard p-4 space-y-2 text-xs sm:text-sm text-[var(--text-secondary)]">
-              <p className="font-semibold text-[var(--text-primary)]">
-                Leitura ao vivo do seu ciclo ({targetMonth}):
-              </p>
-              <p>
-                • Livre para gastar:{' '}
-                <strong className="text-[var(--text-primary)] tabular-nums">
-                  {formatBRL(cockpit.safeToSpend.safeToSpendCents)}
-                </strong>
-              </p>
-              <p>
-                • Fatura atual:{' '}
-                <strong className="text-[var(--text-primary)] tabular-nums">
-                  {formatBRL(credit.tripartiteSummary.totalInvoiceCents)}
-                </strong>{' '}
-                (Teto {credit.capHorizon.currentCommitmentPercent.toFixed(1)}%)
-              </p>
-              <p>
-                • Escudo Patrimonial:{' '}
-                <strong className="text-[var(--text-primary)] tabular-nums">
-                  {wealth.shieldStatus.shieldedMonths.toFixed(1)} meses
-                </strong>
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setAssistantOpen(false);
-                  setActiveDestination('credit');
-                }}
-                className="min-h-[42px] px-4 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] cursor-pointer"
-              >
-                Ver Crédito
-              </button>
-              <button
-                type="button"
-                onClick={() => setAssistantOpen(false)}
-                className="min-h-[42px] px-5 rounded-full bg-[var(--pop-pink)] text-[#141518] font-bold text-xs cursor-pointer"
-              >
-                Fechar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </AppShell>
   );
 };

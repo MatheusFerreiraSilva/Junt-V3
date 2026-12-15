@@ -101,6 +101,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── flowLedgerHelpers.ts       # Filtros, agrupamento diário Soma Zero e alívio de parcelas
     │   ├── creditMedicalHelpers.ts    # Helpers puros de Crédito & Carreira Médica (Etapas 13–14)
     │   ├── wealthCoupleHelpers.ts     # Helpers puros de Patrimônio Protocolo X & Casal (Etapas 15–16)
+    │   ├── statementImportParser.ts   # Parser puro CSV/OFX/JSON, parcelas e deduplicação automática (Etapa 17)
     │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
     │   ├── phase4.selftest.ts         # Autotestes Etapa 04
     │   ├── phase5.selftest.ts         # Autotestes Etapa 05
@@ -111,10 +112,12 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── flowLedgerHelpers.test.ts  # Autotestes Etapa 12 (Agrupamento Soma Zero & Filtros)
     │   ├── creditMedicalHelpers.selftest.ts # Autotestes Etapas 13 & 14 (Crédito & Carreira Médica)
     │   ├── wealthCoupleHelpers.selftest.ts  # Autotestes Etapas 15 & 16 (Patrimônio & Hub do Casal)
+    │   ├── statementImportParser.selftest.ts # Autotestes Etapa 17 (OFX, CSV, Duplicidades & Parcelas)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
-    ├── services/                      # Persistência Local-First e adaptador opcional Firebase
+    ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON
-    │   └── firebaseAdapter.ts         # CloudSyncAdapter dinâmico com fallback seguro `local_only`
+    │   ├── firebaseAdapter.ts         # CloudSyncAdapter dinâmico com fallback seguro `local_only`
+    │   └── geminiAdvisorService.ts    # Consultor contextual Gemini Flash + fallback determinístico offline (Etapa 18)
     ├── context/
     │   └── FinanceContext.tsx         # Split contexts (`Data`, `UIState`, `Actions`) + Undo stack
     └── components/
@@ -162,15 +165,20 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
         │   ├── QuickRebalanceModal.tsx
         │   ├── ReinforcementProvenanceBar.tsx
         │   └── UnifiedLedgerList.tsx
+        ├── import/                    # Importação Inteligente de Extratos CSV / OFX (Etapa 17)
+        │   └── StatementImportModal.tsx
+        ├── onboarding/                # Tour Guiado e Setup Rápido por Perfil (Etapa 17)
+        │   └── OnboardingWizardModal.tsx
+        ├── ai/                        # Consultor Financeiro Contextual Gemini (Etapa 18)
+        │   └── GeminiAdvisorDrawer.tsx
         └── wealth/                    # Patrimônio & Protocolo X: Escudo, 3 Potes & Windfall (Etapa 15)
             ├── PotMovementModal.tsx
             ├── ShieldTankHeroCard.tsx
             ├── ThreePotsGrid.tsx
             ├── WealthProtocolXScreen.tsx
             └── WindfallRouterCard.tsx
-    # Módulos planejados para Etapas 17–22:
-    # - src/domain/statementImport.ts
-    # - src/components/{modals,ai}/*
+    # Próxima etapa prioritária de acabamento visual:
+    # - Etapa 18.5 — Protocolo Liquid Bento (`FloatingPillDock`, `AppShell`, `BentoCard`)
 ```
 
 ---
@@ -204,13 +212,13 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 - [x] **Etapa 15:** Protocolo X Completo (`WealthProtocolXScreen`: Escudo Patrimonial, Sonhos & Metas, Liberdade, `WindfallRouterCard` e Modal de Aportes/Resgates/Marcação a Mercado)
 - [x] **Etapa 16:** Hub do Casal Completo (`CoupleHubScreen`: Equalização bilateral com acerto 1 clique, Combinados com histórico, Modo Copiloto WhatsApp, Perfis & Ajustes Local-First)
 
-### Onda 6 — Identidade Tactile Pop-Bento & Visualizações Assinatura
-- [ ] **Etapa 17:** Biblioteca de Mascotes Geométricos Reativos (`<JuntôMascot />`)
-- [ ] **Etapa 18:** Componentes Assinatura (`<SegmentedArcGauge />`, `<StackedFolderCards />`, `<WeeklyPulseStrip />`, `<DisciplineHeatmap />`)
+### Onda 6 — Onboarding, Importação Inteligente, Consultor IA & Acabamento Visual
+- [x] **Etapa 17:** Onboarding Guiado (`OnboardingWizardModal`) & Importação Inteligente de Extratos/Faturas CSV / OFX / JSON (`statementImportParser.ts`, `StatementImportModal`) com deduplicação automática
+- [x] **Etapa 18:** Consultor Financeiro Contextual Gemini (`geminiAdvisorService.ts`, `GeminiAdvisorDrawer`) conectado ao `FullAppDomainSnapshot` com fallback determinístico offline
 - [ ] **Etapa 18.5 — Protocolo Liquid Bento (Multi-Device Glass Dock para Smartphone/Tablet/Desktop, Hierarquia Cromática Emerald/Coral & Elevação de Cards)**
-- [ ] **Etapa 19:** Tanque Animado do Escudo (`ShieldTankVisualizer`) & Gráficos SVG Nativos
+- [ ] **Etapa 19:** Tanque Animado do Escudo (`ShieldTankVisualizer`) & Visualizações Assinatura (`SegmentedArcGauge`, `WeeklyPulseStrip`, `DisciplineHeatmap`)
 - [ ] **Etapa 20:** Appearance Studio & Polimento OLED / Warm Paper + Acessibilidade WCAG AA
 
-### Onda 7 — Inteligência Assistiva & Auditoria Final
-- [ ] **Etapa 21:** Importação Inteligente (`statementImport`) & Insights Preditivos (`AIPredictiveInsightsCard`)
-- [ ] **Etapa 22:** Assistente Contextual (`GeminiChatDrawer`) & Auditoria Final das 10 Leis Invioláveis
+### Onda 7 — Auditoria Final & Hardening
+- [ ] **Etapa 21:** Insights Preditivos no Cockpit & Otimizações de Performance / Offline PWA
+- [ ] **Etapa 22:** Auditoria Final Completa das 10 Leis Invioláveis & Prontidão de Produção
