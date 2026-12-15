@@ -98,6 +98,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── calendarEngine.ts          # Fluxo diário no mês e detecção de Vales de Caixa
     │   ├── cashflowForecastEngine.ts  # Projeções macro de 3, 6, 12 e 24 meses
     │   ├── omniInputParser.ts         # Parser NLP em português puro do Omni-Input (+)
+    │   ├── flowLedgerHelpers.ts       # Filtros, agrupamento diário Soma Zero e alívio de parcelas
     │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
     │   ├── phase4.selftest.ts         # Autotestes Etapa 04
     │   ├── phase5.selftest.ts         # Autotestes Etapa 05
@@ -105,6 +106,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── phase7.selftest.ts         # Autotestes Etapa 07
     │   ├── phase8.selftest.ts         # Autotestes Etapa 08 & Regressão Onda 2
     │   ├── phase9.selftest.ts         # Autotestes Etapa 09 (Parser NLP do Omni-Input)
+    │   ├── flowLedgerHelpers.test.ts  # Autotestes Etapa 12 (Agrupamento Soma Zero & Filtros)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
     ├── services/                      # Persistência Local-First e adaptador opcional Firebase
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON
@@ -124,12 +126,23 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
         │   ├── NotificationDrawer.tsx
         │   ├── StatPill.tsx
         │   └── ToastFeedback.tsx
-        └── omni/                      # Lançamento universal inteligente (Etapa 10)
-            └── OmniInputDrawer.tsx
-    # Módulos planejados para Etapas 11–22:
-    # - src/screens/{HomeScreen,FlowHubScreen,CreditScreen,MedicalShiftsScreen,WealthCoupleHub}.tsx
+        ├── omni/                      # Lançamento universal inteligente (Etapa 10)
+        │   └── OmniInputDrawer.tsx
+        ├── cockpit/                   # Tela Cockpit Principal — Regra dos 3 Blocos (Etapa 11)
+        │   ├── CockpitScreen.tsx
+        │   ├── FoodPacingCard.tsx
+        │   ├── ProtectedCommitmentsCard.tsx
+        │   └── SafeToSpendHeroCard.tsx
+        └── flow/                      # Hub de Fluxo, Razão, Orçamentos & Previsões (Etapa 12)
+            ├── CashflowCalendarForecast.tsx
+            ├── CategoryBudgetsPanel.tsx
+            ├── FlowHubScreen.tsx
+            ├── QuickRebalanceModal.tsx
+            ├── ReinforcementProvenanceBar.tsx
+            └── UnifiedLedgerList.tsx
+    # Módulos planejados para Etapas 13–22:
     # - src/domain/statementImport.ts
-    # - src/components/{cockpit,flow,credit,medical,wealth,couple,modals,ai}/*
+    # - src/components/{credit,medical,wealth,couple,modals,ai}/*
 ```
 
 ---
@@ -154,8 +167,8 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 
 ### Onda 4 — Telas Principais do Fluxo Diário
 - [x] **Etapa 10:** Biblioteca Pop-Bento Compartilhada (`JuntoMascot`, `BentoCard`, `StatPill`, `ToastFeedback`, `NotificationDrawer`), Drawer Universal `Omni-Input (+)` com Simulação `1x–24x` e `PurchaseSplit`, & Shell Integrado ao `FinanceContext`
-- [ ] **Etapa 11:** Cockpit Executivo (`HomeScreen`) Completo (Regra dos 3 Blocos na Primeira Dobra, Memória de Cálculo & Remanejamento Interativo)
-- [ ] **Etapa 12:** Hub de Fluxo (`FlowHubScreen`: Extrato, Triagem/Duplicidades, Calendário com Vale de Caixa & Projeções 3-24m)
+- [x] **Etapa 11:** Cockpit Executivo (`CockpitScreen`) Completo (Regra dos 3 Blocos na Primeira Dobra, Memória de Cálculo, Ritmo de Gastos & Compromissos Protegidos)
+- [x] **Etapa 12:** Hub de Fluxo (`FlowHubScreen`: Extrato Unificado com Triagem/Duplicidades, Orçamentos com Proveniência e Remanejamento, Calendário com Vale de Caixa & Projeções 3–24m)
 
 ### Onda 5 — Crédito, Renda Médica & Patrimônio
 - [ ] **Etapa 13:** Módulo de Crédito (`CreditScreen`: Raio-X Tripartite, Teto de Parcelas, Score/Radar Unificado & Carnês)
@@ -166,6 +179,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 ### Onda 6 — Identidade Tactile Pop-Bento & Visualizações Assinatura
 - [ ] **Etapa 17:** Biblioteca de Mascotes Geométricos Reativos (`<JuntôMascot />`)
 - [ ] **Etapa 18:** Componentes Assinatura (`<SegmentedArcGauge />`, `<StackedFolderCards />`, `<WeeklyPulseStrip />`, `<DisciplineHeatmap />`)
+- [ ] **Etapa 18.5 — Protocolo Liquid Bento (Multi-Device Glass Dock para Smartphone/Tablet/Desktop, Hierarquia Cromática Emerald/Coral & Elevação de Cards)**
 - [ ] **Etapa 19:** Tanque Animado do Escudo (`ShieldTankVisualizer`) & Gráficos SVG Nativos
 - [ ] **Etapa 20:** Appearance Studio & Polimento OLED / Warm Paper + Acessibilidade WCAG AA
 

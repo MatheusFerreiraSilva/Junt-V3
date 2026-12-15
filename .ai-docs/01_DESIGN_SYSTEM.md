@@ -148,3 +148,13 @@ Toda tela (`screens/*`) e todo card de dados (`components/*`) deve implementar e
 | **`src/components/ui/FloatingPillDock.tsx`** | `<FloatingPillDock />` | Cápsula inferior flutuante com 4 destinos adaptativos (`showMedicalModule`) e botão central `+` (`--pop-pink`) |
 | **`src/components/ui/JuntoLogo.tsx`** | `<JuntoLogo />` | Marca oficial **"Juntô"** com emblema geométrico em SVG puro |
 | **`src/components/ui/PartnerMonogram.tsx`** | `<PartnerMonogram />` | Avatar duplo do casal (ou monograma solo em `individual_solo`) com borda limpa e contraste tátil |
+
+---
+
+## 9. Roadmap Planejado — Protocolo Liquid Bento (Etapa 18.5)
+
+Após a conclusão dos componentes assinatura na Etapa 18, a **Etapa 18.5** consolidará o **Protocolo Liquid Bento**:
+- **Navegação Multi-Device Adaptativa:** Separação nativa entre **Liquid Glass Dock** flutuante no Smartphone, **Dock-Rail** lateral compacto em Tablets e **Sidebar** estruturada em Desktop (`>= lg`), mantendo zero conflito com a altura útil da tela.
+- **Elevação Zenital & Superfícies Translúcidas:** Aplicação controlada de luz zenital (`backdrop-blur` e realce superior sutil em bordas) para diferenciar superfícies ativas de fundo sem comprometer o contraste WCAG AA nem gerar ruído visual.
+- **Hierarquia Cromática Estabilizada:** Consolidação unificada dos canais semânticos **Emerald** (`inflow` / liquidez segura), **Coral** (`outflow` / déficit / estouro / vale de caixa) e **Neutral / Cobalt** (transferências internas Soma Zero e reservas carimbadas) em todos os temas (`Obsidian Studio` e `Warm Paper`).
+

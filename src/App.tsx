@@ -5,21 +5,21 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
-  Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Copy,
   CreditCard,
   Download,
-  Plus,
   ShieldCheck,
   Sparkles,
   Stethoscope,
   Trash2,
   X,
 } from 'lucide-react';
+import { CockpitScreen } from './components/cockpit/CockpitScreen';
+import {
+  FlowHubScreen,
+  type FlowSubTab,
+} from './components/flow/FlowHubScreen';
 import { OmniInputDrawer } from './components/omni/OmniInputDrawer';
 import { BentoCard } from './components/shared/BentoCard';
 import { JuntoMascot } from './components/shared/JuntoMascot';
@@ -38,22 +38,8 @@ import {
   clearAllLocalStorage,
   exportSnapshotAsJSON,
 } from './services/storagePersistence';
-import type { FixedBillStatus, ShiftLifecycleStatus } from './types/finance';
+import type { ShiftLifecycleStatus } from './types/finance';
 import { formatBRL } from './utils/currency';
-
-const BILL_STATUS_LABEL: Record<FixedBillStatus, string> = {
-  pending: 'Pendente',
-  reserved: 'Reservada',
-  paid: 'Paga',
-};
-
-const BILL_STATUS_STYLE: Record<FixedBillStatus, string> = {
-  pending:
-    'bg-[var(--bg-surface)] text-[var(--pop-coral)] border-[var(--pop-coral)]/40',
-  reserved:
-    'bg-[var(--bg-surface)] text-[var(--pop-marigold)] border-[var(--pop-marigold)]/40',
-  paid: 'bg-[var(--pop-emerald)]/15 text-[var(--pop-emerald)] border-[var(--pop-emerald)]/40',
-};
 
 const SHIFT_STATUS_LABEL: Record<ShiftLifecycleStatus, string> = {
   scheduled: 'Agendado',
@@ -67,15 +53,11 @@ const JuntoWorkspace: React.FC = () => {
     activeDestination,
     setActiveDestination,
     targetMonth,
-    forecastHorizonMonths,
-    setForecastHorizonMonths,
     openOmni,
     isAssistantOpen,
     setAssistantOpen,
   } = useFinanceUI();
   const {
-    toggleFixedBillStatus,
-    resolveTransactionTriage,
     anticipateInstallment,
     transitionMedicalShiftStatus,
     executeWindfallSplit,
@@ -83,27 +65,21 @@ const JuntoWorkspace: React.FC = () => {
     resetScenario,
   } = useFinanceActions();
 
-  const [showMemory, setShowMemory] = useState(false);
+  const [flowSubTab, setFlowSubTab] = useState<FlowSubTab>('ledger');
   const [copiedCopilot, setCopiedCopilot] = useState(false);
+
+  const handleNavigateFlow = (tab: FlowSubTab = 'ledger') => {
+    setFlowSubTab(tab);
+    setActiveDestination('flow');
+  };
 
   const { partnerA, partnerB } = useMemo(
     () => resolveHouseholdPartners(state.household),
     [state.household],
   );
 
-  const { cockpit, flowHub, credit, medical, wealth, couple, visibilityFlags } =
+  const { cockpit, credit, medical, wealth, couple, visibilityFlags } =
     snapshot;
-  const isSolo = state.household.profileMode === 'individual_solo';
-
-  const greetingHeadline = useMemo(() => {
-    if (isSolo) {
-      return `Olá, ${partnerA?.name ?? 'Você'}`;
-    }
-    if (partnerA && partnerB) {
-      return `Bom dia, ${partnerA.name} e ${partnerB.name}`;
-    }
-    return state.household.name;
-  }, [isSolo, partnerA, partnerB, state.household.name]);
 
   const monthMedicalShifts = useMemo(
     () =>
@@ -146,409 +122,15 @@ const JuntoWorkspace: React.FC = () => {
     <AppShell>
       {/* 1. COCKPIT EXECUTIVO */}
       {activeDestination === 'cockpit' && (
-        <div className="space-y-5">
-          {visibilityFlags.showCollegeBanner && (
-            <div className="rounded-2xl border border-[var(--pop-cobalt)]/35 bg-[var(--pop-cobalt)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[var(--text-primary)]">
-                Modo Faculdade ativo: foco em ritmo semanal, despesas de
-                república e alerta contra micro-parcelamentos.
-              </span>
-              <button
-                type="button"
-                onClick={() => openOmni('expense')}
-                className="font-bold text-[var(--pop-cobalt)] hover:underline cursor-pointer"
-              >
-                + Lançar gasto rápido
-              </button>
-            </div>
-          )}
-
-          {/* Bloco 1: Hero Livre para Gastar */}
-          <BentoCard
-            title={greetingHeadline}
-            subtitle={`Competência ${targetMonth} · Fonte única verificável (domainSelectors)`}
-            rightAction={
-              <button
-                type="button"
-                onClick={() => openOmni('expense')}
-                className="min-h-[44px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] font-bold text-xs inline-flex items-center gap-1.5 hover:brightness-95 transition-all whitespace-nowrap cursor-pointer"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Lançar Agora</span>
-              </button>
-            }
-          >
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-              <div className="md:col-span-7 space-y-3">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                  Livre para Gastar hoje (SafeToSpend)
-                </span>
-                <p
-                  data-testid="hero-safe-to-spend"
-                  className={`font-editorial text-3xl sm:text-4xl font-bold tracking-tight tabular-nums ${
-                    cockpit.safeToSpend.safeToSpendCents <= 0
-                      ? 'text-[var(--pop-coral)]'
-                      : 'text-[var(--text-primary)]'
-                  }`}
-                >
-                  {formatBRL(cockpit.safeToSpend.safeToSpendCents)}
-                </p>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
-                  <StatPill
-                    label="Cota Diária Segura"
-                    value={formatBRL(cockpit.safeToSpend.dailySafeQuotaCents)}
-                    hint={`${cockpit.safeToSpend.daysRemainingInMonth} dias restantes`}
-                    tone="emerald"
-                  />
-                  <StatPill
-                    label="Fatura Atual"
-                    value={formatBRL(
-                      cockpit.safeToSpend.currentInvoiceTotalCents,
-                    )}
-                    hint="Cartão no ciclo"
-                    tone="marigold"
-                  />
-                  <StatPill
-                    label="Contas Protegidas"
-                    value={formatBRL(
-                      cockpit.safeToSpend.protectedCommitmentsCents,
-                    )}
-                    hint="Fixas + Cofres"
-                    tone="cobalt"
-                  />
-                </div>
-              </div>
-
-              <div className="md:col-span-5 bento-subcard p-4 space-y-3">
-                <JuntoMascot
-                  mood={cockpit.safeToSpend.mascotMood}
-                  size="md"
-                  headline="Termômetro de Liquidez"
-                  message={
-                    cockpit.safeToSpend.deficitCents > 0
-                      ? `Déficit previsto de ${formatBRL(cockpit.safeToSpend.deficitCents)}. Revise contas ou orçamentos.`
-                      : cockpit.safeToSpend.pendingShiftsReceivableCents > 0
-                        ? `${formatBRL(cockpit.safeToSpend.pendingShiftsReceivableCents)} em plantões a receber fora do saldo livre.`
-                        : 'Saldo livre calculado após subtrair contas pendentes e faturas.'
-                  }
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowMemory((prev) => !prev)}
-                  aria-expanded={showMemory}
-                  className="w-full min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-between cursor-pointer"
-                >
-                  <span>Memória de Cálculo Verificável</span>
-                  {showMemory ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </button>
-
-                {showMemory && (
-                  <ul className="space-y-1.5 pt-1 text-xs">
-                    {cockpit.safeToSpend.calculationMemory.map((step) => (
-                      <li
-                        key={step.id}
-                        className="flex items-center justify-between gap-2 text-[var(--text-secondary)]"
-                      >
-                        <span className="truncate">
-                          {step.operator} {step.label}
-                        </span>
-                        <span className="font-bold text-[var(--text-primary)] tabular-nums shrink-0">
-                          {formatBRL(step.amountCents)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          </BentoCard>
-
-          {/* Blocos 2 e 3: Contas Fixas + Ritmo de Gastos & Orçamentos */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Bloco 2: Cofre de Contas Fixas */}
-            <BentoCard
-              title="Cofre de Contas Fixas"
-              subtitle={`${cockpit.fixedBillsSummary.paidCount}/${cockpit.fixedBillsSummary.totalCount} pagas · Pendente: ${formatBRL(cockpit.fixedBillsSummary.pendingAmountCents)}`}
-            >
-              {cockpit.fixedBillsSummary.items.length === 0 ? (
-                <p className="text-sm text-[var(--text-secondary)] py-4">
-                  Nenhuma conta fixa cadastrada neste cenário. Use o botão
-                  &quot;+&quot; para lançar suas despesas.
-                </p>
-              ) : (
-                <ul className="space-y-2.5">
-                  {cockpit.fixedBillsSummary.items.map(
-                    ({ bill, status, effectiveAmountCents }) => (
-                      <li
-                        key={bill.id}
-                        className="bento-subcard px-3.5 py-2.5 flex items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                            {bill.title}
-                          </p>
-                          <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                            Vencimento dia {bill.dueDay} ·{' '}
-                            {formatBRL(effectiveAmountCents)}
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            toggleFixedBillStatus(bill.id, targetMonth)
-                          }
-                          aria-label={`Alternar status de ${bill.title} (atual: ${BILL_STATUS_LABEL[status]})`}
-                          className={`min-h-[36px] px-3 rounded-full border text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${BILL_STATUS_STYLE[status]}`}
-                        >
-                          {BILL_STATUS_LABEL[status]}
-                        </button>
-                      </li>
-                    ),
-                  )}
-                </ul>
-              )}
-            </BentoCard>
-
-            {/* Bloco 3: Ritmo de Gastos & Orçamento por Categoria */}
-            <BentoCard
-              title="Ritmo de Gastos & Orçamentos"
-              subtitle={`Gasto monitorado: ${formatBRL(cockpit.foodPacing.spentCents)} de ${formatBRL(cockpit.foodPacing.effectiveBudgetCents)}`}
-            >
-              <div className="space-y-4">
-                <div className="bento-subcard p-3.5">
-                  <JuntoMascot
-                    mood={cockpit.foodPacing.mascotMood}
-                    size="sm"
-                    headline={cockpit.foodPacing.headline}
-                    message={cockpit.foodPacing.humanMessage}
-                  />
-                </div>
-
-                {cockpit.budgetsReport.statuses.length === 0 ? (
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    Nenhum teto por categoria configurado ainda.
-                  </p>
-                ) : (
-                  <ul className="space-y-2.5">
-                    {cockpit.budgetsReport.statuses.slice(0, 4).map((st) => {
-                      const pct = Math.min(100, Math.round(st.usagePercent));
-                      const isOver = st.overrunCents > 0;
-                      return (
-                        <li key={st.categoryId} className="space-y-1">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-[var(--text-primary)] truncate">
-                              {st.categoryName}
-                            </span>
-                            <span className="tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
-                              <strong
-                                className={
-                                  isOver
-                                    ? 'text-[var(--pop-coral)]'
-                                    : 'text-[var(--text-primary)]'
-                                }
-                              >
-                                {formatBRL(st.spentCents)}
-                              </strong>{' '}
-                              / {formatBRL(st.effectiveLimitCents)}
-                            </span>
-                          </div>
-                          <div className="h-2 rounded-full bg-[var(--bg-surface-elevated)] overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all ${
-                                isOver
-                                  ? 'bg-[var(--pop-coral)]'
-                                  : pct >= 85
-                                    ? 'bg-[var(--pop-marigold)]'
-                                    : 'bg-[var(--pop-emerald)]'
-                              }`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            </BentoCard>
-          </div>
-        </div>
+        <CockpitScreen
+          onNavigateFlow={handleNavigateFlow}
+          onNavigateCredit={() => setActiveDestination('credit')}
+        />
       )}
 
-      {/* 2. FLUXO, CALENDÁRIO & PROJEÇÕES */}
+      {/* 2. FLUXO, RAZÃO, ORÇAMENTOS & PREVISÕES */}
       {activeDestination === 'flow' && (
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <StatPill
-              label="Lançamentos no Ciclo"
-              value={String(flowHub.ledgerEntries.length)}
-              hint="Reais + Parcelas virtuais"
-              tone="cobalt"
-            />
-            <StatPill
-              label="Triagem Pendente"
-              value={String(
-                flowHub.pendingTriageCount + flowHub.possibleDuplicateCount,
-              )}
-              hint={`${flowHub.possibleDuplicateCount} duplicidade(s)`}
-              tone={
-                flowHub.pendingTriageCount + flowHub.possibleDuplicateCount > 0
-                  ? 'marigold'
-                  : 'emerald'
-              }
-            />
-            <StatPill
-              label="Menor Saldo do Mês"
-              value={formatBRL(
-                flowHub.calendarCashflow.lowestProjectedBalanceCents,
-              )}
-              hint={
-                flowHub.calendarCashflow.hasCashValley
-                  ? `Vale em ${flowHub.calendarCashflow.firstValleyDate}`
-                  : 'Sem vale de caixa'
-              }
-              tone={flowHub.calendarCashflow.hasCashValley ? 'coral' : 'emerald'}
-            />
-            <StatPill
-              label="Saldo Final Projetado"
-              value={formatBRL(
-                flowHub.calendarCashflow.closingProjectedBalanceCents,
-              )}
-              hint={`Horizonte ${forecastHorizonMonths}m`}
-              tone="neutral"
-            />
-          </div>
-
-          {flowHub.calendarCashflow.hasCashValley && (
-            <div className="rounded-2xl border border-[var(--pop-coral)]/40 bg-[var(--pop-coral)]/10 px-4 py-3 flex items-center gap-3 text-xs sm:text-sm">
-              <AlertTriangle className="w-5 h-5 text-[var(--pop-coral)] shrink-0" />
-              <p className="text-[var(--text-primary)]">
-                <strong>Alerta de Caixa Negativo:</strong> projeção de vale em{' '}
-                <span className="tabular-nums font-bold">
-                  {flowHub.calendarCashflow.firstValleyDate}
-                </span>{' '}
-                chegando a{' '}
-                <span className="tabular-nums font-bold text-[var(--pop-coral)]">
-                  {formatBRL(
-                    flowHub.calendarCashflow.lowestProjectedBalanceCents,
-                  )}
-                </span>
-                .
-              </p>
-            </div>
-          )}
-
-          <BentoCard
-            title="Livro-Razão Unificado"
-            subtitle={`Extrato consolidado da competência ${targetMonth}`}
-            rightAction={
-              <div className="flex items-center gap-1">
-                {([3, 6, 12, 24] as const).map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    onClick={() => setForecastHorizonMonths(h)}
-                    aria-pressed={forecastHorizonMonths === h}
-                    className={`min-h-[34px] px-2.5 rounded-full text-xs font-bold tabular-nums cursor-pointer ${
-                      forecastHorizonMonths === h
-                        ? 'bg-[var(--pop-lime)] text-[#141518]'
-                        : 'bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {h}m
-                  </button>
-                ))}
-              </div>
-            }
-          >
-            {flowHub.ledgerEntries.length === 0 ? (
-              <p className="text-sm text-[var(--text-secondary)] py-4">
-                Sem movimentações registradas nesta competência.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {flowHub.ledgerEntries.slice(0, 14).map((entry) => {
-                  const needsTriage =
-                    entry.sourceKind === 'transaction' &&
-                    entry.triageStatus !== 'verified';
-                  return (
-                    <li
-                      key={entry.id}
-                      className="bento-subcard px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                            {entry.description}
-                          </span>
-                          {entry.badgeLabel && (
-                            <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px] font-bold text-[var(--text-secondary)] whitespace-nowrap">
-                              {entry.badgeLabel}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                          {entry.date} · {entry.paymentMethod.toUpperCase()}
-                          {needsTriage ? ' · Aguardando triagem' : ''}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-sm font-bold tabular-nums whitespace-nowrap ${
-                            entry.flowDirection === 'inflow'
-                              ? 'text-[var(--pop-emerald)]'
-                              : entry.flowDirection === 'neutral_transfer'
-                                ? 'text-[var(--text-secondary)]'
-                                : 'text-[var(--text-primary)]'
-                          }`}
-                        >
-                          {entry.flowDirection === 'inflow' ? '+' : ''}{' '}
-                          {formatBRL(entry.effectiveAmountCents)}
-                        </span>
-
-                        {needsTriage && (
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                resolveTransactionTriage(entry.id, 'verify')
-                              }
-                              aria-label={`Confirmar lançamento ${entry.description}`}
-                              className="min-h-[34px] px-2.5 rounded-full bg-[var(--pop-emerald)]/15 text-[var(--pop-emerald)] text-xs font-bold cursor-pointer"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                resolveTransactionTriage(
-                                  entry.id,
-                                  'discard_duplicate',
-                                )
-                              }
-                              aria-label={`Descartar duplicidade ${entry.description}`}
-                              className="min-h-[34px] px-2.5 rounded-full bg-[var(--pop-coral)]/15 text-[var(--pop-coral)] text-xs font-bold cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </BentoCard>
-        </div>
+        <FlowHubScreen activeTab={flowSubTab} onChangeTab={setFlowSubTab} />
       )}
 
       {/* 3. CRÉDITO & PARCELAMENTO INTELIGENTE */}
