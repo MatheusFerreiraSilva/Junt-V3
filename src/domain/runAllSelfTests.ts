@@ -7,6 +7,7 @@ import { runPhase6SelfTests } from './phase6.selftest';
 import { runPhase7SelfTests } from './phase7.selftest';
 import { runPhase8SelfTests } from './phase8.selftest';
 import { runPhase9SelfTests } from './phase9.selftest';
+import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
 
 export interface SelfTestSuiteSummary {
   suite: string;
@@ -22,7 +23,7 @@ export interface AllJuntoSelfTestsReport {
 }
 
 /**
- * Executa toda a suíte determinística de regressão do Juntô (Etapas 02 a 14) em TypeScript puro.
+ * Executa toda a suíte determinística de regressão do Juntô (Etapas 02 a 16) em TypeScript puro.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
   const suites: Array<{
@@ -38,6 +39,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { suite: 'Etapa 09 — OmniInputParser (NLP Determinístico)', run: runPhase9SelfTests },
     { suite: 'Etapa 12 — FlowLedgerHelpers (Soma Zero & Filtros)', run: runFlowLedgerSelfTests },
     { suite: 'Etapas 13 & 14 — Credit & Medical Helpers', run: runCreditMedicalSelfTests },
+    { suite: 'Etapas 15 & 16 — Wealth & Couple Helpers', run: runWealthCoupleSelfTests },
   ];
 
   const summary: SelfTestSuiteSummary[] = suites.map(({ suite, run }) => {

@@ -37,10 +37,12 @@ import {
   saveUIPreferences,
 } from '../services/storagePersistence';
 import type {
+  BankAccount,
   BudgetReinforcement,
   CareerCost,
   Cents,
   CoupleAgreement,
+  CreditCard,
   DomainSnapshotInput,
   DreamGoal,
   ExperienceTier,
@@ -187,6 +189,11 @@ export interface FinanceActionsContextValue {
     weights: [number, number, number],
   ) => void;
   updateHouseholdSettings: (patch: Partial<HouseholdSettings>) => void;
+  updatePartnerIncomeWeights: (partnerAWeight: number) => void;
+  addBankAccount: (
+    input: Omit<BankAccount, 'id' | 'currentBalanceCents'>,
+  ) => void;
+  addCreditCard: (input: Omit<CreditCard, 'id'>) => void;
   switchProfileMode: (mode: ProfileMode) => void;
   switchExperienceTier: (tier: ExperienceTier) => void;
   saveCoupleAgreement: (
@@ -1329,6 +1336,75 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     [commitStateMutation],
   );
 
+  const updatePartnerIncomeWeights = useCallback<
+    FinanceActionsContextValue['updatePartnerIncomeWeights']
+  >(
+    (partnerAWeightRaw) => {
+      const weightA = Math.min(
+        0.95,
+        Math.max(0.05, Math.round(sanitizeNumber(partnerAWeightRaw, 0.5) * 100) / 100),
+      );
+      const weightB = Math.round((1 - weightA) * 100) / 100;
+
+      commitStateMutation('Pesos proporcionais de renda atualizados', (prev) => {
+        const { partnerA, partnerB } = resolveHouseholdPartners(prev.household);
+        if (!partnerA || !partnerB) return prev;
+
+        return {
+          ...prev,
+          household: {
+            ...prev.household,
+            members: {
+              ...prev.household.members,
+              [partnerA.uid]: { ...partnerA, incomeWeight: weightA },
+              [partnerB.uid]: { ...partnerB, incomeWeight: weightB },
+            },
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+    },
+    [commitStateMutation],
+  );
+
+  const addBankAccount = useCallback<
+    FinanceActionsContextValue['addBankAccount']
+  >(
+    (input) => {
+      const initialCents = Math.round(
+        sanitizeNumber(input.initialBalanceCents, 0),
+      );
+      const created: BankAccount = {
+        ...input,
+        id: createUniqueId('acc'),
+        initialBalanceCents: initialCents,
+        currentBalanceCents: initialCents,
+      };
+      commitStateMutation(`Conta adicionada: ${created.name}`, (prev) => ({
+        ...prev,
+        accounts: [...prev.accounts, created],
+      }));
+    },
+    [commitStateMutation],
+  );
+
+  const addCreditCard = useCallback<
+    FinanceActionsContextValue['addCreditCard']
+  >(
+    (input) => {
+      const created: CreditCard = {
+        ...input,
+        id: createUniqueId('card'),
+        limitCents: Math.max(0, Math.round(sanitizeNumber(input.limitCents, 0))),
+      };
+      commitStateMutation(`Cartão adicionado: ${created.name}`, (prev) => ({
+        ...prev,
+        creditCards: [...prev.creditCards, created],
+      }));
+    },
+    [commitStateMutation],
+  );
+
   const switchProfileMode = useCallback<
     FinanceActionsContextValue['switchProfileMode']
   >(
@@ -1567,6 +1643,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       allocateToDreamGoal,
       executeWindfallSplit,
       updateHouseholdSettings,
+      updatePartnerIncomeWeights,
+      addBankAccount,
+      addCreditCard,
       switchProfileMode,
       switchExperienceTier,
       saveCoupleAgreement,
@@ -1595,6 +1674,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       allocateToDreamGoal,
       executeWindfallSplit,
       updateHouseholdSettings,
+      updatePartnerIncomeWeights,
+      addBankAccount,
+      addCreditCard,
       switchProfileMode,
       switchExperienceTier,
       saveCoupleAgreement,

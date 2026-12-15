@@ -100,6 +100,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── omniInputParser.ts         # Parser NLP em português puro do Omni-Input (+)
     │   ├── flowLedgerHelpers.ts       # Filtros, agrupamento diário Soma Zero e alívio de parcelas
     │   ├── creditMedicalHelpers.ts    # Helpers puros de Crédito & Carreira Médica (Etapas 13–14)
+    │   ├── wealthCoupleHelpers.ts     # Helpers puros de Patrimônio Protocolo X & Casal (Etapas 15–16)
     │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
     │   ├── phase4.selftest.ts         # Autotestes Etapa 04
     │   ├── phase5.selftest.ts         # Autotestes Etapa 05
@@ -109,6 +110,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── phase9.selftest.ts         # Autotestes Etapa 09 (Parser NLP do Omni-Input)
     │   ├── flowLedgerHelpers.test.ts  # Autotestes Etapa 12 (Agrupamento Soma Zero & Filtros)
     │   ├── creditMedicalHelpers.selftest.ts # Autotestes Etapas 13 & 14 (Crédito & Carreira Médica)
+    │   ├── wealthCoupleHelpers.selftest.ts  # Autotestes Etapas 15 & 16 (Patrimônio & Hub do Casal)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
     ├── services/                      # Persistência Local-First e adaptador opcional Firebase
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON
@@ -147,16 +149,28 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
         │   ├── MedicalCareerScreen.tsx
         │   ├── ShiftsReceivablesBoard.tsx
         │   └── TaxRegimeAndVaultCard.tsx
-        └── flow/                      # Hub de Fluxo, Razão, Orçamentos & Previsões (Etapa 12)
-            ├── CashflowCalendarForecast.tsx
-            ├── CategoryBudgetsPanel.tsx
-            ├── FlowHubScreen.tsx
-            ├── QuickRebalanceModal.tsx
-            ├── ReinforcementProvenanceBar.tsx
-            └── UnifiedLedgerList.tsx
-    # Módulos planejados para Etapas 15–22:
+        ├── couple/                    # Hub do Casal, Equalização, Combinados & Ajustes (Etapa 16)
+        │   ├── CopilotWhatsAppCard.tsx
+        │   ├── CoupleAgreementsBoard.tsx
+        │   ├── CoupleHubScreen.tsx
+        │   ├── HouseholdSettingsPanel.tsx
+        │   └── PartnerEqualizationCard.tsx
+        ├── flow/                      # Hub de Fluxo, Razão, Orçamentos & Previsões (Etapa 12)
+        │   ├── CashflowCalendarForecast.tsx
+        │   ├── CategoryBudgetsPanel.tsx
+        │   ├── FlowHubScreen.tsx
+        │   ├── QuickRebalanceModal.tsx
+        │   ├── ReinforcementProvenanceBar.tsx
+        │   └── UnifiedLedgerList.tsx
+        └── wealth/                    # Patrimônio & Protocolo X: Escudo, 3 Potes & Windfall (Etapa 15)
+            ├── PotMovementModal.tsx
+            ├── ShieldTankHeroCard.tsx
+            ├── ThreePotsGrid.tsx
+            ├── WealthProtocolXScreen.tsx
+            └── WindfallRouterCard.tsx
+    # Módulos planejados para Etapas 17–22:
     # - src/domain/statementImport.ts
-    # - src/components/{wealth,couple,modals,ai}/*
+    # - src/components/{modals,ai}/*
 ```
 
 ---
@@ -187,8 +201,8 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 ### Onda 5 — Crédito, Renda Médica & Patrimônio
 - [x] **Etapa 13:** Módulo de Crédito Completo (`CreditScreen`: Raio-X Tripartite da Fatura, Termômetro de Teto de Parcelas + Horizonte 12m, Simulador Inteligente VPL vs. À Vista, Score de Uso Inteligente com Radar de Fragmentação & Antecipação de Carnês)
 - [x] **Etapa 14:** Módulo Médico — Plantões, Impostos & Carreira (`MedicalCareerScreen`: Competência vs. Caixa com conciliação 1 clique, `HospitalScoreboardCard` D+X/Glosas, Break-Even de Custos de Carreira & Cofre Tributário / Regime Fiscal)
-- [ ] **Etapa 15:** Protocolo X Completo (Escudo Patrimonial, Sonhos & Metas, Liberdade, WindfallRouter e Aportes/Resgates)
-- [ ] **Etapa 16:** Hub do Casal Completo (Equalização bilateral, Combinados com histórico, Modo Copiloto WhatsApp, Modo Faculdade & Ajustes)
+- [x] **Etapa 15:** Protocolo X Completo (`WealthProtocolXScreen`: Escudo Patrimonial, Sonhos & Metas, Liberdade, `WindfallRouterCard` e Modal de Aportes/Resgates/Marcação a Mercado)
+- [x] **Etapa 16:** Hub do Casal Completo (`CoupleHubScreen`: Equalização bilateral com acerto 1 clique, Combinados com histórico, Modo Copiloto WhatsApp, Perfis & Ajustes Local-First)
 
 ### Onda 6 — Identidade Tactile Pop-Bento & Visualizações Assinatura
 - [ ] **Etapa 17:** Biblioteca de Mascotes Geométricos Reativos (`<JuntôMascot />`)
