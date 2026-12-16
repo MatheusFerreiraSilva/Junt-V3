@@ -127,7 +127,7 @@ Ao digitar no campo rápido do `OmniQuickActionModal`, o parser analisa tokens e
 
 ---
 
-## 6. Fluxos de Interação da V2 (`ALFA × EIXO`, `BETA × CADÊNCIA` & `DELTA × ORÁCULO`)
+## 6. Fluxos de Interação da V2 & V2.2 (`ALFA × EIXO`, `CADÊNCIA`, `ORÁCULO`, `ROLLOVER`, `DECISÃO`, `FECHAMENTO` & `GRÁFICOS`)
 
 A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operacional diário para no máximo **1 a 2 toques**:
 
@@ -147,5 +147,19 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 1. Dentro de **`Estratégia`**, o usuário ajusta sliders e seletores efêmeros do `WhatIfScenarioDraft` (*+N plantões extras*, *antecipar carnê com desconto*, *nova despesa fixa*, *ajuste de peso do casal*).
 2. A tela exibe lado a lado os deltas reais (**`Atual` vs. `Simulado`**) para *Livre para Gastar*, *Cota Diária Segura*, *Meses de Escudo* e *Acerto do Casal* **sem gravar nada** no `localStorage` ou Firestore (**Lei #16**).
 3. Um botão explícito de retorno/reset limpa o rascunho em 1 clique, garantindo que simulações exploratórias nunca corrompam os números oficiais da família.
+
+### 6.4. Reconciliação Bancária em 1 Toque & Elasticidade `60/30/10` (`ROLLOVER`)
+- No card **Livre para Gastar** (Cockpit), ao tocar em **`"Conferir Saldo Real"`**, um popover compacto pergunta apenas o saldo exibido no banco e o motivo (`untracked_small_expenses`, `bank_fee_or_iof`, `yield_or_refund`, `manual_calibration`). Confirmar ajusta o saldo em 1 toque via `ReconciliationAdjustment` (**Lei #17**) sem poluir categorias de consumo.
+- No módulo orçamentário, um seletor simples alterna entre **`Acelerar Patrimônio`**, **`Equilibrado 50/50`** e **`Compressão Defensiva`** quando essenciais ficam abaixo de `60%` ou acima de `60%` (**Lei #18**).
+
+### 6.5. Arena de Decisão, Catálogo de 20 Itens & Quarentena 48h (`DECISÃO`)
+1. Ao simular uma compra relevante em `Estratégia` ou no Omni-Input, o usuário pode selecionar rapidamente um dos **20 Itens Pré-Calibrados** em 5 grupos (visualizando Vida Útil, Prazo Recomendado e `R$/dia`) e escolher a fonte pagadora (`Orçamento Geral`, `Mesada A`, `Mesada B`, `Pool Casal` ou `Pote Sonhos`).
+2. A **Arena de 3 Caminhos** compara instantaneamente *Comprar Hoje no Crédito* (checando limite real do cartão via `simulateInstallmentPurchaseV2`), *Caixinha Turbo* (com desconto break-even no PIX) e *Estratégia Híbrida*, exibindo o **Termômetro da Mesada (`0–30%` / `30–50%` / `>50%`)** (**Lei #19**).
+3. Compras não urgentes podem ser enviadas em 1 clique para a **Quarentena 48h** (`WishQuarantineItem`).
+
+### 6.6. Ritual do Café em 7 Atos (`FECHAMENTO`) & Drill-Down dos 11 Gráficos (`GRÁFICOS`)
+- Entre o dia 25 e o dia 05 (ou por botão explícito `"Ritual do Café"`), o usuário percorre uma sequência serena de **7 cards (Atos 0 a 6)**: revisão rápida → *Wrapped* do mês → acerto/sobra do casal → slider *Pague-se Primeiro* → mapa semanal de essenciais S1–S4 → variáveis carimbadas + 3 insights → selo idempotente do novo mês (**Lei #20**).
+- Todos os **11 gráficos SVG puros** respondem ao clique/toque abrindo o filtro ou modal contextual correspondente (*drill-down* zero-fricção).
+
 
 

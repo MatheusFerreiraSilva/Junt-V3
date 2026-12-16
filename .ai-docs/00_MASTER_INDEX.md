@@ -68,7 +68,9 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 │   ├── 05_UX_FLOWS_CLICKS.md
 │   ├── 06_ROADMAP_V2_MASTER.md
 │   ├── 07_CADENCE_AND_BILLING_SPEC.md
-│   └── 08_LASTRO_AND_ORACLE_MATH.md
+│   ├── 08_LASTRO_AND_ORACLE_MATH.md
+│   ├── 09_ROLLOVER_AND_CLOSING_SPEC.md
+│   └── 10_DECISION_AND_CHARTS_SPEC.md
 ├── .env.example                       # Variáveis VITE_FIREBASE_* e GEMINI_API_KEY
 ├── README.md                          # Documentação oficial de produto, invariantes, PWA e deploy
 ├── firestore.rules                    # Regras de segurança Cloud Firestore (Etapa 20)
@@ -131,6 +133,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── recurringEngine.selftest.ts        # Autotestes Etapa V2-05 (Recorrências, Lei #11 & Anomalias)
     │   ├── cardCycleEngine.selftest.ts        # Autotestes Etapa V2-06 (Radar de Ciclo de Cartão & Lei #12)
     │   ├── wealthProjectionEngine.selftest.ts # Autotestes Etapa V2-07 (Juros Compostos Reais & Liquidez Escudo)
+    │   ├── oracleEngines.selftest.ts        # Autotestes Etapa V2-09 (Oráculo Fiscal Híbrido & VPL 2.0)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum
@@ -257,20 +260,23 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 | :--- | :--- | :--- |
 | `00_MASTER_INDEX.md` | Índice mestre, regras de ouro e status geral V1 → V2 | V1 + V2 (Memória Central) |
 | `01_DESIGN_SYSTEM.md` | Identidade Tactile Pop-Bento, Liquid Bento e Super-Abas V2 | V1 + V2 (`ALFA × EIXO`) |
-| `02_MATH_INVARIANTS.md` | Leis Invioláveis #1–#10 (V1) e expansão #11–#16 (V2) | V1 + V2 (Núcleo Puro) |
-| `03_ARCHITECTURE_STATE.md` | Contratos `src/types/finance.ts`, Contextos e Evolução V2 | V1 + V2 (`FinanceContext`) |
+| `02_MATH_INVARIANTS.md` | Leis Invioláveis #1–#10 (V1) e expansão #11–#20 (V2.2) | V1 + V2.2 (Núcleo Puro) |
+| `03_ARCHITECTURE_STATE.md` | Contratos `src/types/finance.ts`, Contextos e Evolução V2.2 | V1 + V2.2 (`FinanceContext`) |
 | `04_FIREBASE_SECURITY.md` | Local-First, fila offline e `/firestore.rules` | V1 (Auditado) |
-| `05_UX_FLOWS_CLICKS.md` | Navegação, 3 Blocos e Fluxos da V2 (Launcher 2x2 & Sandbox) | V1 + V2 (`UX/Cliques`) |
-| `06_ROADMAP_V2_MASTER.md` | Matriz dos 10 Protocolos, Auditoria V1/MiroFish e 24 Etapas V2 | **V2 (Documento Mestre)** |
+| `05_UX_FLOWS_CLICKS.md` | Navegação, 3 Blocos e Fluxos da V2.2 (Launcher, ROLLOVER, DECISÃO, FECHAMENTO) | V1 + V2.2 (`UX/Cliques`) |
+| `06_ROADMAP_V2_MASTER.md` | Matriz dos **14 Protocolos**, Auditoria V1/MiroFish e **29 Etapas V2.2** | **V2.2 (Documento Mestre)** |
 | `07_CADENCE_AND_BILLING_SPEC.md` | Recorrências, Anomalias `>20%`, Ciclo de Cartão e Importação Aprendida | **V2 (`BETA × CADÊNCIA`)** |
 | `08_LASTRO_AND_ORACLE_MATH.md` | Juros Compostos Reais (`bps`), Liquidez `D+0`, Fiscal PF/PJ, VPL 2.0 e Sandbox | **V2 (`GAMA × LASTRO` & `DELTA × ORÁCULO`)** |
+| `09_ROLLOVER_AND_CLOSING_SPEC.md` | Elasticidade `60/30/10`, Reconciliação em 1 Toque e Ritual do Café em 7 Atos | **V2.2 (`ROLLOVER` & `FECHAMENTO`)** |
+| `10_DECISION_AND_CHARTS_SPEC.md` | Custeio Carimbado na Mesada, Arena 3 Caminhos, Catálogo 20 Itens & 11 Gráficos SVG | **V2.2 (`DECISÃO` & `GRÁFICOS`)** |
 
-### Roadmap V2 — Status Atual
-Acompanhe o plano completo de 6 Ondas e 24 Etapas em **`.ai-docs/06_ROADMAP_V2_MASTER.md`**:
-- [x] **Etapa V2-01 — Governança Documental, Matriz dos 10 Protocolos & Contratos Formais da V2** *(Concluída)*
+### Roadmap V2.2 — Status Atual
+Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_V2_MASTER.md`**:
+- [x] **Etapa V2-01 — Governança Documental, Matriz dos Protocolos & Contratos Formais da V2** *(Concluída)*
 - [x] **Etapa V2-02 — Esqueleto Completo de Tipos V2 (`src/types/finance.ts`)** *(Concluída)*
-- [x] **Etapa V2-03 — Seeds Multi-Perfil V2 & Migração Segura V1 → V2 (`migrateSnapshotToV2`, `schemaVersion: 2`)** *(Concluída — Onda V2-1 100% encerrada)*
+- [x] **Etapa V2-03 — Seeds Multi-Perfil V2 & Migração Segura V1 → V2 (`migrateSnapshotToV2`, `schemaVersion: 2`)** *(Concluída — Onda V2-1 encerrada)*
 - [x] **Etapas V2-04 & V2-05 — Matriz de Microambientes (`ALFA × EIXO`) & Motor Puro de Recorrências/Anomalias (`BETA × CADÊNCIA`)** *(Concluídas)*
-- [x] **Etapas V2-06 & V2-07 — Radar de Ciclo de Cartão, Memória de Importação & Motor de Juros Compostos Reais** *(Concluídas — 16/16 suítes de regressão aprovadas)*
-- [ ] **Etapas V2-08 & V2-09 — Fiscal Médico Híbrido PF/PJ, VPL 2.0, Sandbox "E Se?" & Auditoria das 16 Leis Invioláveis** *(Próximos passos — fechamento da Onda V2-2)*
-- [ ] **Etapas V2-10 a V2-24** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
+- [x] **Etapas V2-06 & V2-07 — Radar de Ciclo de Cartão, Memória de Importação & Motor de Juros Compostos Reais** *(Concluídas)*
+- [x] **Etapas V2-08 & V2-09 — Consolidação V2.2 (`09_`, `10_`, Leis #17–#20, Tipos/Seeds/Migração ROLLOVER/DECISÃO/FECHAMENTO) & Oráculo Fiscal Híbrido PF/PJ + VPL 2.0 (`17/17` suítes)** *(Concluídas)*
+- [ ] **Etapas V2-10 & V2-11 — Motores Puros dos Protocolos ROLLOVER (`rolloverEngine.ts`) e DECISÃO (`decisionEngine.ts` com Catálogo Rápido de 20 Itens)** *(Próximos passos — Onda V2-2B)*
+- [ ] **Etapas V2-12 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*

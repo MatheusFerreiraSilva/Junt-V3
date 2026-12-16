@@ -123,6 +123,14 @@ export function createSeedSnapshot(
           theme: 'obsidian_dark',
           defaultAnnualInflationBps: 450,
           learnedMerchantCategories: [],
+          elasticityConfig: {
+            essentialCeilingPercent: 60,
+            variableBasePercent: 30,
+            investmentFloorPercent: 10,
+            structuralSlackMode: 'wealth_acceleration',
+            maxRolloverCarryoverPercent: 100,
+            categoryPolicies: {},
+          },
         },
         createdAt: createdStamp,
         updatedAt: createdStamp,
@@ -201,6 +209,10 @@ export function createSeedSnapshot(
       agreements: [],
       recurringRules: [],
       medicalTaxProfiles: [],
+      reconciliationAdjustments: [],
+      allowanceCommitments: [],
+      wishQuarantine: [],
+      monthlyClosings: [],
     };
   }
 
@@ -266,6 +278,18 @@ export function createSeedSnapshot(
               updatedAt: referenceDate,
             },
           ],
+          elasticityConfig: {
+            essentialCeilingPercent: 60,
+            variableBasePercent: 30,
+            investmentFloorPercent: 10,
+            structuralSlackMode: 'balanced_50_50',
+            maxRolloverCarryoverPercent: 100,
+            categoryPolicies: {
+              cat_food: 'carry_over',
+              cat_lazer: 'carry_over',
+              cat_moradia: 'reset_zero',
+            },
+          },
         },
         createdAt: createdStamp,
         updatedAt: createdStamp,
@@ -600,6 +624,52 @@ export function createSeedSnapshot(
         },
       ],
       medicalTaxProfiles: [],
+      reconciliationAdjustments: [
+        {
+          id: 'rec_adj_std_1',
+          householdId: 'hh_couple_std',
+          accountId: 'acc_std_joint',
+          monthKey: targetMonth,
+          date: isoDateInMonth(targetMonth, 12),
+          previousComputedBalanceCents: 914500,
+          realReportedBalanceCents: 910000,
+          deltaCents: -4500,
+          reason: 'untracked_small_expenses',
+          note: 'Pequenos gastos de padaria e estacionamento em dinheiro',
+          createdAt: createdStamp,
+        },
+      ],
+      allowanceCommitments: [
+        {
+          id: 'all_std_bike',
+          householdId: 'hh_couple_std',
+          title: 'Bike Ergométrica da Varanda',
+          fundingSource: 'couple_allowance_pool',
+          monthlyInstallmentCents: 18000,
+          totalInstallments: 6,
+          remainingInstallments: 4,
+          startMonthKey: twoMonthsAgo,
+          endMonthKey: addMonthsToMonthKey(targetMonth, 3),
+          active: true,
+          createdAt: createdStamp,
+        },
+      ],
+      wishQuarantine: [
+        {
+          id: 'wq_std_1',
+          householdId: 'hh_couple_std',
+          title: 'Cafeteira Espresso Automática',
+          amountCents: 199000,
+          catalogItemId: 'appliance_white',
+          fundingSource: 'couple_allowance_pool',
+          desiredInstallments: 8,
+          createdAt: createdStamp,
+          unlockAtISO: `${referenceDate.slice(0, 8)}${String(Number(referenceDate.slice(8, 10)) + 2).padStart(2, '0')}T09:00:00.000Z`,
+          status: 'cooling_off',
+          reasonNote: 'Esperar 48h para checar se o filtro atual ainda atende bem.',
+        },
+      ],
+      monthlyClosings: [],
     };
   }
 
@@ -658,6 +728,17 @@ export function createSeedSnapshot(
               updatedAt: referenceDate,
             },
           ],
+          elasticityConfig: {
+            essentialCeilingPercent: 60,
+            variableBasePercent: 30,
+            investmentFloorPercent: 10,
+            structuralSlackMode: 'balanced_50_50',
+            maxRolloverCarryoverPercent: 100,
+            categoryPolicies: {
+              cat_food: 'carry_over',
+              cat_faculdade: 'carry_over',
+            },
+          },
         },
         createdAt: createdStamp,
         updatedAt: createdStamp,
@@ -918,6 +999,10 @@ export function createSeedSnapshot(
         },
       ],
       medicalTaxProfiles: [],
+      reconciliationAdjustments: [],
+      allowanceCommitments: [],
+      wishQuarantine: [],
+      monthlyClosings: [],
     };
   }
 
@@ -967,6 +1052,17 @@ export function createSeedSnapshot(
               updatedAt: referenceDate,
             },
           ],
+          elasticityConfig: {
+            essentialCeilingPercent: 60,
+            variableBasePercent: 30,
+            investmentFloorPercent: 10,
+            structuralSlackMode: 'wealth_acceleration',
+            maxRolloverCarryoverPercent: 100,
+            categoryPolicies: {
+              cat_food: 'carry_over',
+              cat_lazer: 'sweep_to_wealth',
+            },
+          },
         },
         createdAt: createdStamp,
         updatedAt: createdStamp,
@@ -1210,6 +1306,10 @@ export function createSeedSnapshot(
         },
       ],
       medicalTaxProfiles: [],
+      reconciliationAdjustments: [],
+      allowanceCommitments: [],
+      wishQuarantine: [],
+      monthlyClosings: [],
     };
   }
 
@@ -1283,6 +1383,18 @@ export function createSeedSnapshot(
             updatedAt: referenceDate,
           },
         ],
+        elasticityConfig: {
+          essentialCeilingPercent: 60,
+          variableBasePercent: 30,
+          investmentFloorPercent: 10,
+          structuralSlackMode: 'wealth_acceleration',
+          maxRolloverCarryoverPercent: 100,
+          categoryPolicies: {
+            cat_food: 'carry_over',
+            cat_lazer: 'sweep_to_wealth',
+            cat_moradia: 'reset_zero',
+          },
+        },
       },
       createdAt: createdStamp,
       updatedAt: createdStamp,
@@ -1914,5 +2026,51 @@ export function createSeedSnapshot(
         rolling12MonthsPjRevenueCents: 15600000,
       },
     ],
+    reconciliationAdjustments: [
+      {
+        id: 'rec_adj_med_1',
+        householdId: 'hh_med_shift',
+        accountId: 'acc_med_nubank_joint',
+        monthKey: targetMonth,
+        date: isoDateInMonth(targetMonth, 13),
+        previousComputedBalanceCents: 1183200,
+        realReportedBalanceCents: 1180000,
+        deltaCents: -3200,
+        reason: 'untracked_small_expenses',
+        note: 'Café de plantão e pedágio não lançados no extrato',
+        createdAt: createdStamp,
+      },
+    ],
+    allowanceCommitments: [
+      {
+        id: 'all_med_1',
+        householdId: 'hh_med_shift',
+        title: 'Monitoramento Esportivo Garmin',
+        fundingSource: 'partner_a_allowance',
+        monthlyInstallmentCents: 24000,
+        totalInstallments: 6,
+        remainingInstallments: 4,
+        startMonthKey: twoMonthsAgo,
+        endMonthKey: addMonthsToMonthKey(targetMonth, 3),
+        active: true,
+        createdAt: createdStamp,
+      },
+    ],
+    wishQuarantine: [
+      {
+        id: 'wq_med_1',
+        householdId: 'hh_med_shift',
+        title: 'Mala de Bordo Rimowa',
+        amountCents: 420000,
+        catalogItemId: 'travel_bag',
+        fundingSource: 'dreams_pot',
+        desiredInstallments: 10,
+        createdAt: createdStamp,
+        unlockAtISO: `${referenceDate.slice(0, 8)}${String(Number(referenceDate.slice(8, 10)) + 2).padStart(2, '0')}T09:00:00.000Z`,
+        status: 'cooling_off',
+        reasonNote: 'Quarentena 48h para decidir frente à meta da viagem à Itália.',
+      },
+    ],
+    monthlyClosings: [],
   };
 }

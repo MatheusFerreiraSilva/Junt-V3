@@ -981,28 +981,34 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 
 ---
 
-## 5. Evolução de Arquitetura V2 (Contratos Implementados na Onda V2-1 & Motores Planejados)
+## 5. Evolução de Arquitetura V2 & V2.2 (Contratos Reais Implementados & Motores)
 
-> **Princípio de Continuidade:** Todos os contratos V1 permanecem intactos. Os tipos e extensões V2 foram implementados na **Etapa V2-02** e os seeds multi-perfil + migração automática `schemaVersion: 2` na **Etapa V2-03**.
+> **Princípio de Continuidade:** Todos os contratos V1 permanecem intactos. Os tipos da V2 foram implementados na **Etapa V2-02**, os seeds/migração na **Etapa V2-03** e a expansão **V2.2** (`ROLLOVER`, `DECISÃO`, `FECHAMENTO`) + **Oráculo Fiscal/VPL 2.0** nas **Etapas V2-08 e V2-09**.
 
-### 5.1. Contratos Implementados em `src/types/finance.ts` (Etapa V2-02 ✅)
+### 5.1. Contratos Implementados em `src/types/finance.ts` (Etapas V2-02 & V2-08 ✅)
 | Grupo / Protocolo | Tipos & Extensões Reais | Referência Detalhada |
 | :--- | :--- | :--- |
 | **ALFA × EIXO (Navegação)** | `SuperTabId` (`'cockpit' \| 'operations' \| 'wealth' \| 'strategy'`), `CockpitSubModuleId`, `OperationsSubModuleId`, `WealthSubModuleId`, `StrategySubModuleId`, `SubModuleId`, `ModuleAccentColor` | `.ai-docs/01_DESIGN_SYSTEM.md` (Seção 10) |
 | **BETA × CADÊNCIA (Tempo & Cartões)** | `RecurringRuleKind` / `RecurringKind`, `RecurringFrequency`, `RecurringRule`, `AnomalyAlert`, `CardCycleInsight`, `LearnedMerchantRule`; `recurringRules?` em `DomainSnapshotInput`, `learnedMerchantCategories?` em `HouseholdSettings`, `recurringRuleId?` em `Transaction` e `MedicalShift` | `.ai-docs/07_CADENCE_AND_BILLING_SPEC.md` |
 | **GAMA × LASTRO (Patrimônio Real)** | `LiquidityTier`, `BasisPoints`, `CompoundProjectionConfig`, `WealthMonthlyProjectionPoint`, `PotProjectionResult`, aliases `WealthPillar` / `WealthPot`; `liquidityTier?` e `projectionConfig?` em `Pot`, `defaultAnnualInflationBps?` em `HouseholdSettings` | `.ai-docs/08_LASTRO_AND_ORACLE_MATH.md` (Seção 1) |
 | **DELTA × ORÁCULO (Fiscal & Sandbox)** | `MedicalContractRegime`, `MedicalTaxProfile`, `WhatIfScenarioDraft`, `WhatIfComparisonResult`; `medicalTaxProfiles?` em `DomainSnapshotInput` | `.ai-docs/08_LASTRO_AND_ORACLE_MATH.md` (Seções 2–3) |
+| **ROLLOVER (Elasticidade & Caixa)** | `BudgetElasticityMode`, `CategoryRolloverPolicy`, `BudgetElasticityConfig`, `ReconciliationReason`, `ReconciliationAdjustment`; `elasticityConfig?` em `HouseholdSettings`, `reconciliationAdjustments?` em `DomainSnapshotInput` | `.ai-docs/09_ROLLOVER_AND_CLOSING_SPEC.md` (Seção 2) |
+| **DECISÃO (Mesada & Catálogo)** | `AllowanceFundingSource`, `AllowanceCommitment`, `DecisionCatalogCategoryGroup`, `DecisionCatalogItem`, `WishQuarantineItem`; `allowanceCommitments?` e `wishQuarantine?` em `DomainSnapshotInput` | `.ai-docs/10_DECISION_AND_CHARTS_SPEC.md` (Seção 1) |
+| **FECHAMENTO (Ritual 7 Atos)** | `CarryoverRoutingMode`, `MonthlyClosingRecord`; `monthlyClosings?` em `DomainSnapshotInput` | `.ai-docs/09_ROLLOVER_AND_CLOSING_SPEC.md` (Seção 3) |
 
-### 5.2. Novos Motores Puros Planejados (`src/domain/` — Onda V2-2)
-1. **`src/domain/microenvironmentConfig.ts` (V2-04):** Mapa determinístico de Super-Abas $\times$ Sub-Módulos visíveis por `ProfileMode` e `ExperienceTier`, incluindo os 8 tokens de cor e extratores puros dos KPIs do **Command Launcher Bento 2x2**.
-2. **`src/domain/recurringEngine.ts` (V2-05):** Projeção de pendências recorrentes com idempotência `(ruleId, monthKey)` (**Lei #11**) e detector determinístico de anomalias (`> 20%` acima da média móvel de 3 ciclos).
-3. **`src/domain/cardCycleEngine.ts` (V2-06):** Radar diário de ciclo (`daysUntilClosing`, `daysUntilDueDate`, `daysOfFloatToday`, `isBestCardToday` — **Lei #12**), em conjunto com a normalização e consulta de `LearnedMerchantRule[]` em `statementImportParser.ts`.
-4. **`src/domain/wealthProjectionEngine.ts` (V2-07):** Capitalização composta em `Cents` + `bps` (`CDI`, `IPCA`, IR — **Lei #13**) e barreira `D0_IMMEDIATE` / `D1_SHORT` no `shieldEngine.ts` (**Lei #14**).
-5. **`src/domain/taxShiftEngine.ts` v2 (V2-08):** Cálculo híbrido `PF Carnê-Leão` + `PJ Simples III/V (Fator R)` + `Lucro Presumido` e monitor de 12 meses `RBT12` (**Lei #15**).
-6. **`src/domain/whatIfSandboxEngine.ts` (V2-09):** Simulação comparativa pura `simulateWhatIfScenario(state, baselineSnapshot, draft)` sem efeito colateral (**Lei #16**) + upgrade VPL 2.0 em `creditDebitEngine.ts`.
+### 5.2. Motores Puros Implementados & Planejados (`src/domain/`)
+1. **`src/domain/microenvironmentConfig.ts` (V2-04 ✅):** Mapa determinístico de Super-Abas $\times$ Sub-Módulos visíveis por `ProfileMode` e `ExperienceTier`, incluindo os 8 tokens de cor e extratores puros dos KPIs do **Command Launcher Bento 2x2**.
+2. **`src/domain/recurringEngine.ts` (V2-05 ✅):** Projeção de pendências recorrentes com idempotência `(ruleId, monthKey)` (**Lei #11**) e detector determinístico de anomalias (`> 20%` acima da média móvel de 3 ciclos).
+3. **`src/domain/cardCycleEngine.ts` + `statementImportParser.ts` v2 (V2-06 ✅):** Radar diário de ciclo (`daysUntilClosing`, `daysUntilDueDate`, `daysOfFloatToday`, `isBestCardToday` — **Lei #12**) e normalização/aprendizado em `LearnedMerchantRule[]`.
+4. **`src/domain/wealthProjectionEngine.ts` (V2-07 ✅):** Capitalização composta em `Cents` + `bps` (`CDI`, `IPCA`, IR — **Lei #13**) e barreira `D0_IMMEDIATE` / `D1_SHORT` (**Lei #14**).
+5. **`src/domain/taxShiftEngine.ts` v2 & `creditDebitEngine.ts` v2 (V2-09 ✅):**
+   - `calculateHybridMedicalShiftTax` (**Lei #15**): tabela progressiva mensal `pf_carne_leao` com dedução de livro-caixa/INSS, `pj_simples_anexo3`/`anexo5` com verificação dinâmica de **Fator R >= 28%** e faixas `RBT12`, `pj_lucro_presumido` e monitor preventivo do teto anual `R$ 4.800.000,00`.
+   - `simulateInstallmentPurchaseV2`: integra `analyzeCardBillingCycles` + `buildWealthStudioProjections` (taxa líquida real do Escudo), checando `availableLimitCents` real do cartão escolhido, `daysOfFloatIfBoughtToday`, `minimumCashDiscountPercentToBeatInstallments` e teto global (`20%+`).
+6. **`src/domain/rolloverEngine.ts` (V2-10), `decisionEngine.ts` (V2-11), `closingRitualEngine.ts` (V2-12) & `whatIfSandboxEngine.ts` (V2-13):** Próxima sub-onda (`Onda V2-2B`) implementando **Leis #16 a #20** + Catálogo Rápido de 20 Itens.
 
-### 5.3. Evolução Planejada em `domainSelectors.ts` (V2-10) & `FinanceContext.tsx` (V2-11)
-- **`FullAppDomainSnapshot` V2:** Mantém `cockpit`, `flowHub`, `credit`, `medical`, `wealth`, `couple`, `notifications` e adiciona blocos derivados opcionais/tipados para `cadence` (`pendingRecurrences`, `anomalyAlerts`, `cardCycleInsights`), `wealthProjections` e `hybridTaxSummary`.
-- **`UIStateContextValue` V2:** Adiciona `activeSuperTab: SuperTabId`, `activeSubModule: SubModuleId`, `isLauncherOpen: boolean`, `openLauncherForTab(tab)` mantendo retrocompatibilidade controlada durante a transição da Onda V2-4.
-- **`FinanceActionsContextValue` V2:** Adiciona ações atômicas para `addRecurringRule`, `toggleRecurringRule`, `confirmRecurringOccurrence`, `learnMerchantCategory`, `updatePotProjectionAndLiquidity` e `updateMedicalTaxProfile`.
+### 5.3. Evolução Planejada em `domainSelectors.ts` (V2-14) & `FinanceContext.tsx` (V2-15)
+- **`FullAppDomainSnapshot` V2.2:** Mantém `cockpit`, `flowHub`, `credit`, `medical`, `wealth`, `couple`, `notifications` e adiciona blocos derivados para `cadence`, `wealthProjections`, `hybridTaxSummary`, `elasticitySummary`, `allowanceCommitmentsSummary`, `closingEligibility` e séries para os **11 Gráficos SVG**.
+- **`UIStateContextValue` V2.2:** Adiciona `activeSuperTab: SuperTabId`, `activeSubModule: SubModuleId`, `isLauncherOpen: boolean`, `isClosingRitualOpen: boolean`, `openLauncherForTab(tab)`.
+- **`FinanceActionsContextValue` V2.2:** Adiciona ações atômicas para `addRecurringRule`, `toggleRecurringRule`, `confirmRecurringOccurrence`, `learnMerchantCategory`, `recordBankReconciliation`, `saveAllowanceCommitment`, `moveWishToQuarantine`, `sealMonthlyClosing` (`Recalibração` idempotente), `updatePotProjectionAndLiquidity` e `updateMedicalTaxProfile`.
+
 

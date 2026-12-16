@@ -2,6 +2,7 @@ import type {
   Cents,
   CreditCard,
   CreditHealthScoreResult,
+  DomainSnapshotInput,
   Household,
   InstallmentAnticipationResult,
   InstallmentCapHorizonResult,
@@ -24,6 +25,7 @@ import {
   sanitizeNumber,
   splitInstallmentCents,
 } from '../utils/currency';
+import { analyzeCardBillingCycles } from './cardCycleEngine';
 import {
   addMonthsToMonthKey,
   diffMonths,
@@ -33,8 +35,10 @@ import {
 } from './occurrenceProjection';
 import {
   resolveAmountForScope,
+  resolveHouseholdPartners,
   resolveTransactionEffectiveAmountForScope,
 } from './unifiedLedger';
+import { buildWealthStudioProjections } from './wealthProjectionEngine';
 
 export interface BuildInvoiceTripartiteParams {
   creditCards: CreditCard[];
@@ -776,3 +780,305 @@ export function calculateInstallmentAnticipation({
     newRemainingInstallments: remainingCount - count,
   };
 }
+
+// ============================================================================
+// SIMULADOR VPL 2.0 INTEGRADO AO CICLO DE CARTÃO & RENDIMENTO REAL DO ESCUDO
+// ============================================================================
+
+export interface PurchaseOracleV2Analysis {
+  purchaseAmountCents: Cents;
+  installments: number;
+  selectedCardId: string | null;
+  selectedCardName: string | null;
+  hasSufficientCardLimit: boolean;
+  cardLimitShortfallCents: Cents;
+  daysOfFloatIfBoughtToday: number;
+  shieldMonthlyYieldRate: number;
+  presentValueOfInstallmentsCents: Cents;
+  cashDiscountedCents: Cents;
+  npvSavingsVsCashCents: Cents;
+  minimumCashDiscountPercentToBeatInstallments: number;
+  projectedInstallmentCapPercent: number;
+  exceedsInstallmentCap: boolean;
+  verdict:
+    | 'card_limit_blocked'
+    | 'cap_risk'
+    | 'prefer_cash_discount'
+    | 'optimal_installments';
+  explanation: string;
+}
+
+export interface SimulateInstallmentPurchaseV2Params {
+  purchaseAmountCents: Cents;
+  installments: number;
+  cashDiscountPercent?: number;
+  cardId?: string;
+  state: DomainSnapshotInput;
+  referenceDate?: ISODate;
+  targetMonth?: MonthKey;
+  scope?: ViewScope;
+}
+
+function resolveSnapshotMonthlyIncomeBase(
+  state: DomainSnapshotInput,
+  targetMonth: MonthKey,
+  scope: ViewScope,
+): Cents {
+  let confirmedTxIncome: Cents = 0;
+  for (const tx of state.transactions) {
+    if (tx.monthKey !== targetMonth || tx.type !== 'income' || !tx.isSettled) {
+      continue;
+    }
+    confirmedTxIncome = safeAdd(
+      confirmedTxIncome,
+      resolveTransactionEffectiveAmountForScope(tx, scope, state.household),
+    );
+  }
+
+  let paidShiftsNet: Cents = 0;
+  for (const shift of state.medicalShifts) {
+    if (shift.monthKey !== targetMonth || shift.status !== 'paid_reconciled') {
+      continue;
+    }
+    const baseNet =
+      shift.netReceivedCents ??
+      Math.max(
+        0,
+        safeSub(
+          safeSub(shift.grossAmountCents, shift.taxReservedCents),
+          shift.deductionsOrGlosasCents,
+        ),
+      );
+    const shiftScope: ViewScope =
+      state.household.profileMode === 'individual_solo'
+        ? 'partnerA'
+        : 'couple';
+    paidShiftsNet = safeAdd(
+      paidShiftsNet,
+      resolveAmountForScope(
+        baseNet,
+        shiftScope,
+        'cat_saude',
+        scope,
+        state.household,
+      ),
+    );
+  }
+
+  const realized = safeAdd(confirmedTxIncome, paidShiftsNet);
+  if (realized > 0) return realized;
+
+  const { partnerA, partnerB } = resolveHouseholdPartners(state.household);
+  if (
+    state.household.profileMode === 'individual_solo' ||
+    scope === 'couple'
+  ) {
+    return Object.values(state.household.members).reduce(
+      (acc, m) =>
+        safeAdd(
+          acc,
+          Math.max(0, Math.round(sanitizeNumber(m.monthlyIncomeCents, 0))),
+        ),
+      0,
+    );
+  }
+
+  if (scope === 'partnerA' && partnerA) {
+    return Math.max(0, Math.round(sanitizeNumber(partnerA.monthlyIncomeCents, 0)));
+  }
+  if (scope === 'partnerB' && partnerB) {
+    return Math.max(0, Math.round(sanitizeNumber(partnerB.monthlyIncomeCents, 0)));
+  }
+  return 0;
+}
+
+/**
+ * Oráculo VPL 2.0: integra o Radar de Ciclo de Cartão (`analyzeCardBillingCycles`),
+ * o rendimento líquido real do Escudo (`buildWealthStudioProjections`) e o Teto de Parcelas 12m.
+ */
+export function simulateInstallmentPurchaseV2({
+  purchaseAmountCents,
+  installments,
+  cashDiscountPercent = 0,
+  cardId,
+  state,
+  referenceDate,
+  targetMonth,
+  scope,
+}: SimulateInstallmentPurchaseV2Params): PurchaseOracleV2Analysis {
+  const safeAmount = Math.max(
+    0,
+    Math.round(sanitizeNumber(purchaseAmountCents, 0)),
+  );
+  const safeCount = Math.max(
+    1,
+    Math.trunc(sanitizeNumber(installments, 1)),
+  );
+  const safeDiscountPercent = Math.max(
+    0,
+    Math.min(100, sanitizeNumber(cashDiscountPercent, 0)),
+  );
+
+  const effectiveRefDate =
+    referenceDate ?? new Date().toISOString().slice(0, 10);
+  const effectiveMonth: MonthKey =
+    targetMonth ?? effectiveRefDate.slice(0, 7);
+  const effectiveScope: ViewScope =
+    scope ??
+    (state.household.profileMode === 'individual_solo'
+      ? 'partnerA'
+      : 'couple');
+
+  // 1. Checagem de Limite Real & Fôlego de Ciclo do Cartão (Lei #12)
+  const cardRadar = analyzeCardBillingCycles(state, effectiveRefDate);
+  const selectedCard = cardId
+    ? (cardRadar.cards.find((c) => c.cardId === cardId) ?? null)
+    : (cardRadar.bestCardToday ?? cardRadar.cards[0] ?? null);
+
+  const availableLimitCents = selectedCard?.availableLimitCents ?? 0;
+  const hasSufficientCardLimit =
+    selectedCard !== null
+      ? safeAmount <= availableLimitCents
+      : safeAmount === 0;
+  const cardLimitShortfallCents = hasSufficientCardLimit
+    ? 0
+    : Math.max(0, safeSub(safeAmount, availableLimitCents));
+  const daysOfFloatIfBoughtToday = selectedCard?.daysOfFloatToday ?? 0;
+
+  // 2. Custo de oportunidade real líquido do Bloco 1 (Escudo Patrimonial - LASTRO)
+  const wealthSummary = buildWealthStudioProjections(state, effectiveMonth, 12);
+  const shieldRate = wealthSummary.potProjections.shield_p1?.effectiveNetMonthlyRate;
+  const fallbackRate = Math.max(
+    0,
+    sanitizeNumber(state.household.settings.riskFreeMonthlyRate, 0.0075),
+  );
+  const shieldMonthlyYieldRate =
+    typeof shieldRate === 'number' && Number.isFinite(shieldRate) && shieldRate > 0
+      ? shieldRate
+      : fallbackRate;
+
+  // 3. Cálculo exato de VPL em centavos e desconto break-even no PIX
+  const slices = splitInstallmentCents(safeAmount, safeCount);
+  const npvFloat = slices.reduce(
+    (acc, slice, idx) =>
+      acc + slice / Math.pow(1 + shieldMonthlyYieldRate, idx + 1),
+    0,
+  );
+  const presentValueOfInstallmentsCents = Math.round(npvFloat);
+
+  const discountCents = safeMulPercent(safeAmount, safeDiscountPercent / 100);
+  const cashDiscountedCents = Math.max(0, safeSub(safeAmount, discountCents));
+
+  // Positivo: parcelar economiza dinheiro em VP frente ao pagamento à vista
+  // Negativo: pagar à vista com desconto é mais vantajoso que parcelar
+  const npvSavingsVsCashCents = safeSub(
+    cashDiscountedCents,
+    presentValueOfInstallmentsCents,
+  );
+
+  const minimumCashDiscountPercentToBeatInstallments =
+    safeAmount > 0
+      ? Math.max(
+          0,
+          Number(
+            (
+              ((safeAmount - presentValueOfInstallmentsCents) * 100) /
+              safeAmount
+            ).toFixed(2),
+          ),
+        )
+      : 0;
+
+  // 4. Impacto no Teto Global de Parcelas pelos próximos 12 meses
+  const monthlyNetIncomeBaseCents = resolveSnapshotMonthlyIncomeBase(
+    state,
+    effectiveMonth,
+    effectiveScope,
+  );
+  const capPercent = Math.max(
+    1,
+    Math.min(
+      100,
+      sanitizeNumber(state.household.settings.installmentCapPercent, 25),
+    ),
+  );
+
+  const baselineHorizon = calculateInstallmentCapHorizon({
+    installments: state.installments,
+    targetMonth: effectiveMonth,
+    monthlyNetIncomeBaseCents,
+    installmentCapPercent: capPercent,
+    scope: effectiveScope,
+    household: state.household,
+  });
+
+  const closingDay =
+    selectedCard?.closingDay ?? state.household.settings.cycleClosingDay;
+  const firstInstallmentMonth = resolveFirstInstallmentMonth(
+    effectiveRefDate,
+    closingDay,
+  );
+
+  let projectedInstallmentCapPercent = 0;
+  for (const point of baselineHorizon.months) {
+    const idxFromStart = diffMonths(firstInstallmentMonth, point.monthKey);
+    const addedCents =
+      safeCount >= 2 && idxFromStart >= 0 && idxFromStart < safeCount
+        ? (slices[idxFromStart] ?? 0)
+        : 0;
+    const afterCents = safeAdd(point.committedInstallmentsCents, addedCents);
+    const ratioPercent =
+      monthlyNetIncomeBaseCents > 0
+        ? (afterCents / monthlyNetIncomeBaseCents) * 100
+        : afterCents > 0
+          ? 100
+          : 0;
+    if (ratioPercent > projectedInstallmentCapPercent) {
+      projectedInstallmentCapPercent = ratioPercent;
+    }
+  }
+  projectedInstallmentCapPercent = Number(
+    projectedInstallmentCapPercent.toFixed(1),
+  );
+  const exceedsInstallmentCap = projectedInstallmentCapPercent > capPercent;
+
+  // 5. Veredito e explicação determinística
+  let verdict: PurchaseOracleV2Analysis['verdict'];
+  let explanation: string;
+
+  if (!hasSufficientCardLimit) {
+    verdict = 'card_limit_blocked';
+    explanation = selectedCard
+      ? `Limite insuficiente no cartão ${selectedCard.cardName}: faltam ${formatBRL(cardLimitShortfallCents)} de limite livre para cobrir ${formatBRL(safeAmount)}.`
+      : `Nenhum cartão com limite disponível para cobrir ${formatBRL(safeAmount)}.`;
+  } else if (exceedsInstallmentCap) {
+    verdict = 'cap_risk';
+    explanation = `O parcelamento em ${safeCount}x eleva o comprometimento mensal máximo para ${projectedInstallmentCapPercent.toFixed(1).replace('.', ',')}% da renda líquida, ultrapassando o teto combinado de ${capPercent}%.`;
+  } else if (npvSavingsVsCashCents < 0) {
+    verdict = 'prefer_cash_discount';
+    explanation = `O desconto à vista de ${safeDiscountPercent.toFixed(1).replace('.', ',')}% supera o break-even do Escudo (${minimumCashDiscountPercentToBeatInstallments.toFixed(2).replace('.', ',')}%), gerando economia líquida de ${formatBRL(Math.abs(npvSavingsVsCashCents))} em valor presente.`;
+  } else {
+    verdict = 'optimal_installments';
+    explanation = `Parcelar em ${safeCount}x no cartão ${selectedCard?.cardName ?? 'selecionado'} garante ${daysOfFloatIfBoughtToday} dias de fôlego hoje e vantagem líquida estimada de ${formatBRL(npvSavingsVsCashCents)} frente ao pagamento à vista (break-even no PIX: ${minimumCashDiscountPercentToBeatInstallments.toFixed(2).replace('.', ',')}%).`;
+  }
+
+  return {
+    purchaseAmountCents: safeAmount,
+    installments: safeCount,
+    selectedCardId: selectedCard?.cardId ?? null,
+    selectedCardName: selectedCard?.cardName ?? null,
+    hasSufficientCardLimit,
+    cardLimitShortfallCents,
+    daysOfFloatIfBoughtToday,
+    shieldMonthlyYieldRate,
+    presentValueOfInstallmentsCents,
+    cashDiscountedCents,
+    npvSavingsVsCashCents,
+    minimumCashDiscountPercentToBeatInstallments,
+    projectedInstallmentCapPercent,
+    exceedsInstallmentCap,
+    verdict,
+    explanation,
+  };
+}
+

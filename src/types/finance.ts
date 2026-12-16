@@ -83,6 +83,8 @@ export interface HouseholdSettings {
   learnedMerchantCategories?: LearnedMerchantRule[];
   /** Inflação anual padrão em basis points para projeções reais (ex: 450 = 4,50% a.a.). */
   defaultAnnualInflationBps?: BasisPoints;
+  /** Configuração de elasticidade 60/30/10 e políticas de rollover entre ciclos (Protocolo ROLLOVER). */
+  elasticityConfig?: BudgetElasticityConfig;
 }
 
 export interface Household {
@@ -794,6 +796,14 @@ export interface DomainSnapshotInput {
   recurringRules?: RecurringRule[];
   /** Perfis tributários híbridos PF/PJ para plantões médicos (Protocolo ORÁCULO). */
   medicalTaxProfiles?: MedicalTaxProfile[];
+  /** Ajustes auditados de reconciliação bancária em 1 toque (Protocolo ROLLOVER — Lei #17). */
+  reconciliationAdjustments?: ReconciliationAdjustment[];
+  /** Compromissos carimbados diretamente na mesada/pote de sonhos (Protocolo DECISÃO — Lei #19). */
+  allowanceCommitments?: AllowanceCommitment[];
+  /** Itens em quarentena anti-impulso de 48h (Protocolo DECISÃO). */
+  wishQuarantine?: WishQuarantineItem[];
+  /** Selos idempotentes de fechamento mensal do Ritual do Café (Protocolo FECHAMENTO — Lei #20). */
+  monthlyClosings?: MonthlyClosingRecord[];
 }
 
 export interface SelectorQueryParams {
@@ -1133,3 +1143,128 @@ export interface WhatIfComparisonResult {
   };
   sandboxSnapshot: FullAppDomainSnapshot;
 }
+
+// ============================================================================
+// CONTRATOS V2.2 — PROTOCOLOS ROLLOVER, DECISÃO & FECHAMENTO (ETAPA V2-08)
+// ============================================================================
+
+/** ROLLOVER: Elasticidade Orçamentária 60/30/10, Carregamento & Reconciliação Bancária Auditada */
+export type BudgetElasticityMode =
+  | 'wealth_acceleration'
+  | 'balanced_50_50'
+  | 'defensive_compression';
+
+export type CategoryRolloverPolicy =
+  | 'carry_over'
+  | 'sweep_to_wealth'
+  | 'reset_zero';
+
+export interface BudgetElasticityConfig {
+  essentialCeilingPercent: number;
+  variableBasePercent: number;
+  investmentFloorPercent: number;
+  structuralSlackMode: BudgetElasticityMode;
+  maxRolloverCarryoverPercent: number;
+  categoryPolicies: Record<string, CategoryRolloverPolicy>;
+}
+
+export type ReconciliationReason =
+  | 'untracked_small_expenses'
+  | 'bank_fee_or_iof'
+  | 'yield_or_refund'
+  | 'manual_calibration';
+
+export interface ReconciliationAdjustment {
+  id: string;
+  householdId: string;
+  accountId: string;
+  monthKey: MonthKey;
+  date: ISODate;
+  previousComputedBalanceCents: Cents;
+  realReportedBalanceCents: Cents;
+  /** deltaCents = realReportedBalanceCents - previousComputedBalanceCents */
+  deltaCents: Cents;
+  reason: ReconciliationReason;
+  note?: string;
+  createdAt: string;
+}
+
+/** DECISÃO: Custeio Carimbado na Mesada, Catálogo Rápido (20 itens) & Quarentena 48h */
+export type AllowanceFundingSource =
+  | 'general_budget'
+  | 'partner_a_allowance'
+  | 'partner_b_allowance'
+  | 'couple_allowance_pool'
+  | 'dreams_pot';
+
+export interface AllowanceCommitment {
+  id: string;
+  householdId: string;
+  title: string;
+  fundingSource: AllowanceFundingSource;
+  monthlyInstallmentCents: Cents;
+  totalInstallments: number;
+  remainingInstallments: number;
+  startMonthKey: MonthKey;
+  endMonthKey: MonthKey;
+  linkedInstallmentPurchaseId?: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export type DecisionCatalogCategoryGroup =
+  | 'immediate_consumption'
+  | 'experiences_events'
+  | 'short_duration_style'
+  | 'medium_duration_daily'
+  | 'durable_wealth';
+
+export interface DecisionCatalogItem {
+  id: string;
+  label: string;
+  group: DecisionCatalogCategoryGroup;
+  estimatedLifespanDays: number;
+  recommendedMaxInstallments: number;
+  forceSinglePayment?: boolean;
+  requiresEventDate?: boolean;
+  defaultCategoryId: string;
+  icon: string;
+}
+
+export interface WishQuarantineItem {
+  id: string;
+  householdId: string;
+  title: string;
+  amountCents: Cents;
+  catalogItemId?: string;
+  fundingSource: AllowanceFundingSource;
+  desiredInstallments: number;
+  createdAt: string;
+  unlockAtISO: string;
+  status: 'cooling_off' | 'ready_to_decide' | 'approved' | 'discarded';
+  reasonNote?: string;
+}
+
+/** FECHAMENTO: Ritual do Café em 7 Atos & Selo Idempotente */
+export type CarryoverRoutingMode =
+  | 'keep_in_cash'
+  | 'route_to_wealth'
+  | 'split_50_50';
+
+export interface MonthlyClosingRecord {
+  id: string;
+  householdId: string;
+  closedMonthKey: MonthKey;
+  targetMonthKey: MonthKey;
+  isColdStart: boolean;
+  carryoverCents: Cents;
+  carryoverRouting: CarryoverRoutingMode;
+  payYourselfFirstPercent: number;
+  investedAmountCents: Cents;
+  essentialCommitmentsTotalCents: Cents;
+  variableAllowancePoolCents: Cents;
+  activeAllowanceCommitmentsDeductedCents: Cents;
+  recalibrationCount: number;
+  completedAt: string;
+}
+

@@ -1,5 +1,6 @@
 import type { SeedScenarioKey } from '../data/seedHouseholdData';
 import type {
+  BudgetElasticityConfig,
   CompoundProjectionConfig,
   DomainSnapshotInput,
   LiquidityTier,
@@ -138,6 +139,19 @@ export function isValidDomainSnapshot(
     return false;
   }
 
+  const optionalV22Arrays = [
+    'reconciliationAdjustments',
+    'allowanceCommitments',
+    'wishQuarantine',
+    'monthlyClosings',
+  ] as const;
+
+  for (const key of optionalV22Arrays) {
+    if (value[key] !== undefined && !Array.isArray(value[key])) {
+      return false;
+    }
+  }
+
   return true;
 }
 
@@ -153,8 +167,17 @@ const DEFAULT_NOMINAL_RATE_BPS_BY_PILLAR: Record<PotPillar, number> = {
   freedom_p3: 1220,
 };
 
+export const DEFAULT_ELASTICITY_CONFIG: BudgetElasticityConfig = {
+  essentialCeilingPercent: 60,
+  variableBasePercent: 30,
+  investmentFloorPercent: 10,
+  structuralSlackMode: 'wealth_acceleration',
+  maxRolloverCarryoverPercent: 100,
+  categoryPolicies: {},
+};
+
 /**
- * Migra de forma pura e determinística qualquer snapshot V1 para o contrato V2
+ * Migra de forma pura e determinística qualquer snapshot V1/V2 para o contrato V2.2
  * sem mutar o objeto original e preservando 100% dos saldos, contas e lançamentos.
  */
 export function migrateSnapshotToV2(
@@ -173,6 +196,41 @@ export function migrateSnapshotToV2(
         ...rule,
       }))
     : [];
+
+  const rawElasticity = input.household.settings.elasticityConfig;
+  const elasticityConfig: BudgetElasticityConfig = rawElasticity
+    ? {
+        essentialCeilingPercent:
+          typeof rawElasticity.essentialCeilingPercent === 'number' &&
+          Number.isFinite(rawElasticity.essentialCeilingPercent)
+            ? rawElasticity.essentialCeilingPercent
+            : DEFAULT_ELASTICITY_CONFIG.essentialCeilingPercent,
+        variableBasePercent:
+          typeof rawElasticity.variableBasePercent === 'number' &&
+          Number.isFinite(rawElasticity.variableBasePercent)
+            ? rawElasticity.variableBasePercent
+            : DEFAULT_ELASTICITY_CONFIG.variableBasePercent,
+        investmentFloorPercent:
+          typeof rawElasticity.investmentFloorPercent === 'number' &&
+          Number.isFinite(rawElasticity.investmentFloorPercent)
+            ? rawElasticity.investmentFloorPercent
+            : DEFAULT_ELASTICITY_CONFIG.investmentFloorPercent,
+        structuralSlackMode:
+          rawElasticity.structuralSlackMode ??
+          DEFAULT_ELASTICITY_CONFIG.structuralSlackMode,
+        maxRolloverCarryoverPercent:
+          typeof rawElasticity.maxRolloverCarryoverPercent === 'number' &&
+          Number.isFinite(rawElasticity.maxRolloverCarryoverPercent)
+            ? rawElasticity.maxRolloverCarryoverPercent
+            : DEFAULT_ELASTICITY_CONFIG.maxRolloverCarryoverPercent,
+        categoryPolicies: isRecord(rawElasticity.categoryPolicies)
+          ? { ...rawElasticity.categoryPolicies }
+          : {},
+      }
+    : {
+        ...DEFAULT_ELASTICITY_CONFIG,
+        categoryPolicies: {},
+      };
 
   const migratedPots = input.pots.map((pot) => {
     const resolvedTier: LiquidityTier =
@@ -215,6 +273,7 @@ export function migrateSnapshotToV2(
         ...input.household.settings,
         defaultAnnualInflationBps,
         learnedMerchantCategories,
+        elasticityConfig,
       },
     },
     pots: migratedPots,
@@ -231,6 +290,18 @@ export function migrateSnapshotToV2(
             ? { ...profile.hospitalRegimeOverrides }
             : undefined,
         }))
+      : [],
+    reconciliationAdjustments: Array.isArray(input.reconciliationAdjustments)
+      ? input.reconciliationAdjustments.map((adj) => ({ ...adj }))
+      : [],
+    allowanceCommitments: Array.isArray(input.allowanceCommitments)
+      ? input.allowanceCommitments.map((item) => ({ ...item }))
+      : [],
+    wishQuarantine: Array.isArray(input.wishQuarantine)
+      ? input.wishQuarantine.map((item) => ({ ...item }))
+      : [],
+    monthlyClosings: Array.isArray(input.monthlyClosings)
+      ? input.monthlyClosings.map((item) => ({ ...item }))
       : [],
   };
 }

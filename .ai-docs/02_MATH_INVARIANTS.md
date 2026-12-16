@@ -238,7 +238,7 @@ Para despesas com `ownership === 'shared'` no mês `monthKey`:
 
 ## 4. Expansão V2 — Leis Invioláveis #11 a #16
 
-As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva e serão verificadas em tempo real pelo `src/domain/runtimeInvariantAudit.ts` (16/16) e pelas suítes #13 a #18 em `src/domain/runAllSelfTests.ts` (18/18):
+As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva para evolução contínua até as **20 Leis Invioláveis** em `src/domain/runtimeInvariantAudit.ts`:
 
 11. **Lei #11 — Idempotência Estrita de Recorrência (`BETA × CADÊNCIA`):**
     - Uma `RecurringRule` ativa gera no máximo uma materialização efetiva por chave de competência `(ruleId, monthKey)` (ou por índice de sub-período no caso `biweekly`/`weekly`).
@@ -256,9 +256,28 @@ As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva e ser
     - Ativos marcados como `'D30_MEDIUM'` ou `'LOCKED_LONG'` permanecem contabilizados no `totalWealthCents` consolidado, porém jamais inflam a cobertura de emergência imediata.
 
 15. **Lei #15 — Consistência Tributária Híbrida PF/PJ (`DELTA × ORÁCULO`):**
-    - A retenção automática do `TaxReserveVault` e as projeções de receita líquida médica respeitam o `MedicalTaxProfile` aplicável a cada vínculo/hospital (`pf_carne_leao` progressivo, `pj_simples_iii` com Fator R `>= 28%`, `pj_simples_v`, `pj_lucro_presumido` ou `custom`), preservando o monitoramento contínuo do acumulado 12 meses (`RBT12`) e a dedução integral no `SafeToSpend`.
+    - A retenção automática do `TaxReserveVault` e as projeções de receita líquida médica respeitam o `MedicalTaxProfile` aplicável a cada vínculo/hospital (`pf_carne_leao` progressivo com livro-caixa/INSS, `pj_simples_iii` com Fator R `>= 28%`, `pj_simples_v`, `pj_lucro_presumido` ou `custom`), preservando o monitoramento contínuo do acumulado 12 meses (`RBT12` vs. teto de `R$ 4.800.000,00`) e a dedução integral no `SafeToSpend`.
 
 16. **Lei #16 — Isolamento Estrito de Sandbox "E Se?" (`DELTA × ORÁCULO`):**
     - O Laboratório `"E Se?"` (`whatIfSandboxEngine.ts`) executa `selectFullAppSnapshot` sobre uma cópia isolada em memória de `DomainSnapshotInput`.
     - É terminantemente proibido que cenários hipotéticos mutem o estado reativo principal, o `localStorage` (`junto_os_snapshot_v1`) ou o Firestore sem confirmação explícita de uma ação real do usuário.
+
+---
+
+## 5. Expansão V2.2 — Leis Invioláveis #17 a #20 (`ROLLOVER`, `DECISÃO` & `FECHAMENTO`)
+
+17. **Lei #17 — Conservação de Reconciliação Bancária Auditada (`ROLLOVER`):**
+    - Nenhuma conta bancária altera seu saldo por calibração manual sem registrar um `ReconciliationAdjustment` rastreável (`deltaCents = realReportedBalanceCents - previousComputedBalanceCents`, motivo explícito e competência `monthKey`).
+    - Invariante contínua: `Saldo Inicial + Soma Líquida de Eventos + Soma(ReconciliationAdjustments) === Saldo Atual`, preservando o **Índice de Precisão Contábil (%)** sem contaminar categorias de consumo (`09_ROLLOVER_AND_CLOSING_SPEC.md`).
+
+18. **Lei #18 — Elasticidade Orçamentária `60/30/10` & Teto de Carregamento (`ROLLOVER`):**
+    - O orçamento elástico distingue **Teto de Essenciais (`60%`)**, **Faixa de Manobra Variável (`30%`)** e **Chão Mínimo de Investimentos (`10%`)**: folga estrutural abaixo de `60%` alimenta `wealth_acceleration` ou `balanced_50_50`, enquanto estouro em essenciais aciona `defensive_compression` sobre variáveis antes de tocar o chão de `10%` (salvo override explícito).
+    - Políticas `'carry_over'` positivas entre ciclos respeitam o teto máximo configurável `maxRolloverCarryoverPercent` (padrão `100%`, equivalente a no máximo 1 mês extra acumulado).
+
+19. **Lei #19 — Conservação de Custeio Carimbado na Mesada (`DECISÃO`):**
+    - Toda compra parcelada vinculada a uma fonte específica (`partner_a_allowance`, `partner_b_allowance`, `couple_allowance_pool` ou `dreams_pot`) cria um `AllowanceCommitment` que abate exatamente `monthlyInstallmentCents` da cota disponível correspondente ao longo de `[startMonthKey .. endMonthKey]`, sem duplicar lançamentos no razão consolidado nem alterar a Lei #3 (`10_DECISION_AND_CHARTS_SPEC.md`).
+
+20. **Lei #20 — Idempotência do Ritual de Fechamento (`FECHAMENTO`):**
+    - Executar ou reabrir o **Ritual do Café em 7 Atos** para um `targetMonthKey` já selado em `monthlyClosings` ativa obrigatoriamente o **Modo de Recalibração**: ajusta parâmetros no `MonthlyClosingRecord` existente sem jamais duplicar aportes nos Potes, movimentos de carryover, lançamentos de equalização ou regras recorrentes.
+
 

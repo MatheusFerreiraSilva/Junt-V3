@@ -4,6 +4,7 @@ import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
+import { runOracleEnginesSelfTests } from './oracleEngines.selftest';
 import { runPhase4SelfTests } from './phase4.selftest';
 import { runPhase5SelfTests } from './phase5.selftest';
 import { runPhase6SelfTests } from './phase6.selftest';
@@ -40,7 +41,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 16 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-07)
+ * Executa todas as 17 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-09)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -66,6 +67,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-05 — Recorrências, Lei #11 & Anomalias (CADÊNCIA)', run: runRecurringEngineSelfTests },
     { name: 'Etapa V2-06 — Radar de Ciclo de Cartão & Lei #12 (CADÊNCIA)', run: runCardCycleEngineSelfTests },
     { name: 'Etapa V2-07 — Juros Compostos Reais & Liquidez (Leis #13 e #14)', run: runWealthProjectionEngineSelfTests },
+    { name: 'Etapa V2-09 — Oráculo Fiscal Híbrido PF/PJ (Lei #15) & VPL 2.0', run: runOracleEnginesSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {
