@@ -24,6 +24,7 @@ import {
   splitInstallmentCents,
 } from '../utils/currency';
 import { buildMonthlyCalendarCashflow } from './calendarEngine';
+import { analyzeCardBillingCycles } from './cardCycleEngine';
 import { calculateMedicalCareerBreakEven } from './careerCostEngine';
 import { buildMacroCashflowForecast } from './cashflowForecastEngine';
 import {
@@ -31,7 +32,10 @@ import {
   calculateInstallmentCapHorizon,
   evaluateCreditHealthScore,
 } from './creditDebitEngine';
+import { computeActiveAllowanceCommitmentsForMonth } from './decisionEngine';
 import { calculateFoodPacing } from './foodPacingEngine';
+import { buildMicroenvironmentsMap } from './microenvironmentConfig';
+import { evaluateClosingWindowEligibility } from './monthlyClosingEngine';
 import { diffMonths } from './occurrenceProjection';
 import {
   buildCopilotWhatsAppSummary,
@@ -41,6 +45,8 @@ import {
   computeCategoryBudgetsStatus,
   suggestBudgetRebalance,
 } from './rebalanceBudgetEngine';
+import { projectRecurringOccurrencesForMonth } from './recurringEngine';
+import { analyzeRolloverAndReconciliation } from './rolloverAndReconciliationEngine';
 import { calculateSafeToSpend } from './safeToSpendEngine';
 import {
   calculateWindfallAllocation,
@@ -56,6 +62,7 @@ import {
   resolveHouseholdPartners,
   resolveTransactionEffectiveAmountForScope,
 } from './unifiedLedger';
+import { buildWealthStudioProjections } from './wealthProjectionEngine';
 
 /**
  * Resolve o escopo efetivo e as flags de visibilidade determinísticas por ProfileMode & ExperienceTier.
@@ -811,7 +818,38 @@ export function selectFullAppSnapshot(
     wealth,
   });
 
-  return {
+  const recurrences = projectRecurringOccurrencesForMonth(
+    state,
+    params.targetMonth,
+    params.referenceDate,
+  );
+  const cardCycles = analyzeCardBillingCycles(state, params.referenceDate);
+  const wealthProjections = buildWealthStudioProjections(
+    state,
+    params.targetMonth,
+    60,
+  );
+  const rolloverSummary = analyzeRolloverAndReconciliation(
+    state,
+    params.targetMonth,
+    params.referenceDate,
+    effectiveScope,
+  );
+  const rawAllowanceSummary = computeActiveAllowanceCommitmentsForMonth(
+    state.allowanceCommitments,
+    params.targetMonth,
+  );
+  const allowanceCommitmentsSummary = {
+    ...rawAllowanceSummary,
+    totalCommittedCents: rawAllowanceSummary.totalMonthlyCents,
+    activeItems: rawAllowanceSummary.activeCommitments,
+  };
+  const closingEligibility = evaluateClosingWindowEligibility(
+    state,
+    params.referenceDate,
+  );
+
+  const baseSnapshot = {
     effectiveScope,
     visibilityFlags,
     cockpit,
@@ -821,5 +859,21 @@ export function selectFullAppSnapshot(
     wealth,
     couple,
     notifications,
+    recurrences,
+    cardCycles,
+    wealthProjections,
+    rolloverSummary,
+    allowanceCommitmentsSummary,
+    closingEligibility,
+  };
+
+  const microenvironments = buildMicroenvironmentsMap(
+    baseSnapshot as FullAppDomainSnapshot,
+    state,
+  );
+
+  return {
+    ...baseSnapshot,
+    microenvironments,
   };
 }

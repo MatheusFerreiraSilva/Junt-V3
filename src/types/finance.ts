@@ -6,6 +6,14 @@
  * Ex.: R$ 1.234,56 -> 123456.
  */
 
+import type { CardBillingRadarSummary } from '../domain/cardCycleEngine';
+import type { ActiveAllowanceCommitmentsSummary } from '../domain/decisionEngine';
+import type { MicroenvironmentDefinition } from '../domain/microenvironmentConfig';
+import type { ClosingEligibilityStatus } from '../domain/monthlyClosingEngine';
+import type { RecurringEngineSummary } from '../domain/recurringEngine';
+import type { RolloverAndReconciliationSummary } from '../domain/rolloverAndReconciliationEngine';
+import type { WealthStudioProjectionSummary } from '../domain/wealthProjectionEngine';
+
 /**
  * Valor monetário inteiro em centavos de BRL.
  * Ex.: `123456` representa `R$ 1.234,56`.
@@ -936,6 +944,16 @@ export interface FullAppDomainSnapshot {
   wealth: WealthProtocolXDomainData;
   couple: CoupleHubDomainData;
   notifications: NotificationItem[];
+  recurrences: RecurringEngineSummary;
+  cardCycles: CardBillingRadarSummary;
+  wealthProjections: WealthStudioProjectionSummary;
+  rolloverSummary: RolloverAndReconciliationSummary;
+  allowanceCommitmentsSummary: ActiveAllowanceCommitmentsSummary & {
+    totalCommittedCents: Cents;
+    activeItems: AllowanceCommitment[];
+  };
+  closingEligibility: ClosingEligibilityStatus;
+  microenvironments: Record<SuperTabId, MicroenvironmentDefinition>;
 }
 
 // ============================================================================

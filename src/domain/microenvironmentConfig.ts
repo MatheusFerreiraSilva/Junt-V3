@@ -172,6 +172,31 @@ export function mapLegacyDestinationToModule(
 }
 
 /**
+ * Mapeia a hierarquia V2 (`SuperTabId` + `SubModuleId`) de volta à rota legada V1 (`LegacyNavDestination`),
+ * preservando 100% da compatibilidade com atalhos e telas existentes até a conclusão da Onda V2-4.
+ */
+export function mapModuleToLegacyDestination(
+  superTab: SuperTabId,
+  subModule?: SubModuleId,
+): LegacyNavDestination {
+  switch (superTab) {
+    case 'cockpit':
+      return 'cockpit';
+    case 'operations':
+      if (subModule === 'shifts') return 'wealth_medical';
+      if (subModule === 'ledger' || subModule === 'budgets') return 'flow';
+      return 'credit';
+    case 'wealth':
+      return 'wealth_medical';
+    case 'strategy':
+      if (subModule === 'calendar_invoices' || subModule === 'forecast_macro') {
+        return 'flow';
+      }
+      return 'couple_hub';
+  }
+}
+
+/**
  * Constrói o mapa declarativo completo das 4 Super-Abas Institucionais e seus 15 Sub-módulos
  * com KPIs vivos extraídos exclusivamente de `FullAppDomainSnapshot` e `DomainSnapshotInput`.
  */

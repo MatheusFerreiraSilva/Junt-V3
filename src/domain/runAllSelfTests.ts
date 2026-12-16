@@ -13,6 +13,7 @@ import { runPhase6SelfTests } from './phase6.selftest';
 import { runPhase7SelfTests } from './phase7.selftest';
 import { runPhase8SelfTests } from './phase8.selftest';
 import { runPhase9SelfTests } from './phase9.selftest';
+import { runReactiveV2LayerSelfTests } from './reactiveV2Layer.selftest';
 import { runRecurringEngineSelfTests } from './recurringEngine.selftest';
 import { runRolloverEngineSelfTests } from './rolloverEngine.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
@@ -45,7 +46,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 21 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-13)
+ * Executa todas as 22 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-15)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -76,6 +77,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-11 — DECISÃO: Custeio Carimbado (Lei #19), Arena 3 Caminhos & Catálogo 20 Itens', run: runDecisionEngineSelfTests },
     { name: 'Etapa V2-12 — FECHAMENTO: Ritual do Café em 7 Atos & Selo Idempotente (Lei #20)', run: runMonthlyClosingEngineSelfTests },
     { name: 'Etapa V2-13 — ORÁCULO: Laboratório Sandbox "E Se?" Isolado em Memória (Lei #16)', run: runWhatIfSandboxEngineSelfTests },
+    { name: 'Etapas V2-14 & V2-15 — Onda V2-3: Fachada domainSelectors V2.2 & Ações Atômicas FinanceContext', run: runReactiveV2LayerSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

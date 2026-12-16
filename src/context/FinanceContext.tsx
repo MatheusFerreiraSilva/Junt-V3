@@ -13,13 +13,34 @@ import {
   type SeedScenarioKey,
 } from '../data/seedHouseholdData';
 import { calculateInstallmentAnticipation } from '../domain/creditDebitEngine';
+import {
+  commitStampedAllowanceDecision,
+  createWishQuarantineItem,
+  type DecisionSimulationResult,
+} from '../domain/decisionEngine';
 import { selectFullAppSnapshot } from '../domain/domainSelectors';
+import {
+  mapLegacyDestinationToModule,
+  mapModuleToLegacyDestination,
+  resolveDefaultSubModule,
+} from '../domain/microenvironmentConfig';
+import {
+  buildMonthlyClosingCommitPlan,
+  buildMonthlyClosingRitualPreview,
+  type MonthlyClosingCommitChoices,
+  type MonthlyClosingRitualPreview,
+} from '../domain/monthlyClosingEngine';
 import {
   addMonthsToMonthKey,
   resolveFirstInstallmentMonth,
 } from '../domain/occurrenceProjection';
 import type { OmniEntryKind } from '../domain/omniInputParser';
 import { validateBudgetRebalance } from '../domain/rebalanceBudgetEngine';
+import {
+  buildMaterializedEntryFromOccurrence,
+  type ProjectedRecurringOccurrence,
+} from '../domain/recurringEngine';
+import { buildReconciliationAdjustment } from '../domain/rolloverAndReconciliationEngine';
 import { evaluateProtocolXStatus } from '../domain/shieldEngine';
 import type { ImportedStatementCandidate } from '../domain/statementImportParser';
 import {
@@ -39,10 +60,13 @@ import {
   saveUIPreferences,
 } from '../services/storagePersistence';
 import type {
+  AllowanceFundingSource,
   BankAccount,
+  BudgetElasticityConfig,
   BudgetReinforcement,
   CareerCost,
   Cents,
+  CompoundProjectionConfig,
   CoupleAgreement,
   CreditCard,
   DomainSnapshotInput,
@@ -53,18 +77,27 @@ import type {
   HouseholdSettings,
   InstallmentPurchase,
   ISODate,
+  LearnedMerchantRule,
+  LiquidityTier,
   MedicalShift,
+  MedicalTaxProfile,
   MonthKey,
   PotMovement,
   ProfileMode,
+  ReconciliationReason,
+  RecurringRule,
   ShiftLifecycleStatus,
   SplitRuleMode,
+  SubModuleId,
+  SuperTabId,
   ThemeMode,
   Transaction,
   ViewScope,
+  WishQuarantineItem,
 } from '../types/finance';
 import {
   allocateByWeights,
+  formatBRL,
   safeAdd,
   safeSub,
   sanitizeNumber,
@@ -99,6 +132,17 @@ export interface FinanceDataContextValue {
 export interface UIStateContextValue {
   activeDestination: NavDestination;
   setActiveDestination: (destination: NavDestination) => void;
+  activeSuperTab: SuperTabId;
+  activeSubModule: SubModuleId;
+  navigateToModule: (superTab: SuperTabId, subModule?: SubModuleId) => void;
+  isCommandLauncherOpen: boolean;
+  setCommandLauncherOpen: (open: boolean) => void;
+  isClosingRitualOpen: boolean;
+  setClosingRitualOpen: (open: boolean) => void;
+  isWhatIfDrawerOpen: boolean;
+  setWhatIfDrawerOpen: (open: boolean) => void;
+  reconcilingAccountId: string | null;
+  setReconcilingAccountId: (accountId: string | null) => void;
   targetMonth: MonthKey;
   setTargetMonth: (monthKey: MonthKey) => void;
   stepMonth: (offset: number) => void;
@@ -232,6 +276,85 @@ export interface FinanceActionsContextValue {
     splitRuleMode: SplitRuleMode;
     seedChoice: 'demo' | 'clean_slate';
   }) => void;
+  // Protocolo CADÊNCIA (V2.2)
+  upsertRecurringRule: (
+    rule: Omit<RecurringRule, 'id' | 'householdId' | 'historicalAmountsCents'> & {
+      id?: string;
+      historicalAmountsCents?: Cents[];
+    },
+  ) => void;
+  deleteRecurringRule: (ruleId: string) => void;
+  materializeRecurringOccurrence: (
+    occurrence: ProjectedRecurringOccurrence,
+    overrideAmountCents?: Cents,
+  ) => { created: boolean; entityId?: string };
+  saveLearnedMerchantRules: (
+    rules: Array<
+      Omit<LearnedMerchantRule, 'updatedAt' | 'hitCount'> & {
+        updatedAt?: string;
+        hitCount?: number;
+      }
+    >,
+  ) => void;
+  removeLearnedMerchantRule: (normalizedPattern: string) => void;
+  // Protocolo LASTRO (V2.2)
+  updateWealthPotConfig: (
+    potId: string,
+    patch: {
+      liquidityTier?: LiquidityTier;
+      projectionConfig?: CompoundProjectionConfig;
+      targetCents?: Cents;
+      targetAmountCents?: Cents;
+      monthlyContributionGoalCents?: Cents;
+    },
+  ) => void;
+  // Protocolo ORÁCULO (V2.2)
+  upsertMedicalTaxProfile: (
+    profile: Omit<MedicalTaxProfile, 'id'> & { id?: string },
+  ) => void;
+  deleteMedicalTaxProfile: (profileId: string) => void;
+  // Protocolo ROLLOVER (V2.2)
+  updateBudgetElasticityConfig: (patch: Partial<BudgetElasticityConfig>) => void;
+  calibrateAccountRealBalance: (params: {
+    accountId: string;
+    realReportedBalanceCents: Cents;
+    reason: ReconciliationReason;
+    date?: ISODate;
+    note?: string;
+  }) => { adjusted: boolean; deltaCents: Cents };
+  // Protocolo DECISÃO (V2.2)
+  commitDecisionPurchase: (params: {
+    title: string;
+    amountCents: Cents;
+    installments: number;
+    fundingSource: AllowanceFundingSource;
+    cardId?: string;
+    accountId?: string;
+    categoryId?: string;
+    purchaseDate?: ISODate;
+    scope?: ViewScope;
+    paidByUid?: string;
+    simulation?: DecisionSimulationResult;
+  }) => { purchaseId?: string; transactionId?: string; commitmentId?: string };
+  addWishToQuarantine: (params: {
+    title: string;
+    amountCents: Cents;
+    fundingSource: AllowanceFundingSource;
+    desiredInstallments: number;
+    catalogItemId?: string;
+    reasonNote?: string;
+    createdAtISO?: string;
+  }) => WishQuarantineItem;
+  updateWishQuarantineStatus: (
+    wishId: string,
+    status: WishQuarantineItem['status'],
+  ) => void;
+  removeWishFromQuarantine: (wishId: string) => void;
+  // Protocolo FECHAMENTO (V2.2)
+  commitMonthlyClosingRitual: (
+    choices: MonthlyClosingCommitChoices,
+    overridePreview?: MonthlyClosingRitualPreview,
+  ) => { committed: boolean; isRecalibration: boolean; recordId: string };
 }
 
 const FinanceDataContext = createContext<FinanceDataContextValue | null>(null);
@@ -322,8 +445,18 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   // UI state
-  const [activeDestination, setActiveDestination] =
+  const [activeDestination, setActiveDestinationState] =
     useState<NavDestination>('cockpit');
+  const [activeSuperTab, setActiveSuperTab] =
+    useState<SuperTabId>('cockpit');
+  const [activeSubModule, setActiveSubModule] =
+    useState<SubModuleId>('overview');
+  const [isCommandLauncherOpen, setCommandLauncherOpen] = useState(false);
+  const [isClosingRitualOpen, setClosingRitualOpen] = useState(false);
+  const [isWhatIfDrawerOpen, setWhatIfDrawerOpen] = useState(false);
+  const [reconcilingAccountId, setReconcilingAccountId] = useState<string | null>(
+    null,
+  );
   const [targetMonth, setTargetMonth] = useState<MonthKey>(
     () => initialPrefs?.targetMonth ?? DEFAULT_MONTH_KEY,
   );
@@ -558,6 +691,51 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
   const stepMonth = useCallback((offset: number) => {
     setTargetMonth((prev) => addMonthsToMonthKey(prev, offset));
   }, []);
+
+  const setActiveDestination = useCallback((destination: NavDestination) => {
+    setActiveDestinationState(destination);
+    const mapped = mapLegacyDestinationToModule(
+      destination,
+      stateRef.current.household.profileMode,
+    );
+    setActiveSuperTab(mapped.superTab);
+    setActiveSubModule(mapped.subModule);
+    setCommandLauncherOpen(false);
+  }, []);
+
+  const navigateToModule = useCallback(
+    (superTab: SuperTabId, subModule?: SubModuleId) => {
+      const profileMode = stateRef.current.household.profileMode;
+      const resolvedSub =
+        subModule ?? resolveDefaultSubModule(superTab, profileMode);
+      const effectiveSub: SubModuleId =
+        superTab === 'operations' &&
+        resolvedSub === 'shifts' &&
+        profileMode !== 'medical_shift'
+          ? 'credit'
+          : resolvedSub;
+
+      setActiveSuperTab(superTab);
+      setActiveSubModule(effectiveSub);
+      setActiveDestinationState(
+        mapModuleToLegacyDestination(superTab, effectiveSub),
+      );
+      setCommandLauncherOpen(false);
+    },
+    [],
+  );
+
+  // Guardião reativo: se o perfil deixar de ser médico, tira sub-módulo 'shifts' de foco
+  useEffect(() => {
+    if (
+      activeSuperTab === 'operations' &&
+      activeSubModule === 'shifts' &&
+      state.household.profileMode !== 'medical_shift'
+    ) {
+      setActiveSubModule('credit');
+      setActiveDestinationState('credit');
+    }
+  }, [activeSubModule, activeSuperTab, state.household.profileMode]);
 
   const openOmni = useCallback((initialKind?: OmniEntryKind) => {
     setOmniInitialKind(initialKind);
@@ -1841,6 +2019,816 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     [commitStateMutation],
   );
 
+  // ============================================================================
+  // AÇÕES ATÔMICAS V2.2 — CADÊNCIA, LASTRO, ORÁCULO, ROLLOVER, DECISÃO & FECHAMENTO
+  // ============================================================================
+
+  const upsertRecurringRule = useCallback<
+    FinanceActionsContextValue['upsertRecurringRule']
+  >(
+    (ruleInput) => {
+      const safeAmount = Math.max(
+        0,
+        Math.round(sanitizeNumber(ruleInput.amountCents, 0)),
+      );
+      commitStateMutation(
+        ruleInput.id
+          ? `Recorrência atualizada: ${ruleInput.title}`
+          : `Recorrência criada: ${ruleInput.title}`,
+        (prev) => {
+          const existingList = prev.recurringRules ?? [];
+          const existing = ruleInput.id
+            ? existingList.find((r) => r.id === ruleInput.id)
+            : undefined;
+          const nextRule: RecurringRule = {
+            ...ruleInput,
+            id: existing?.id ?? createUniqueId('rec'),
+            householdId: prev.household.id,
+            amountCents: safeAmount,
+            dayOfMonth: Math.min(
+              31,
+              Math.max(1, Math.trunc(sanitizeNumber(ruleInput.dayOfMonth, 5))),
+            ),
+            historicalAmountsCents:
+              ruleInput.historicalAmountsCents ??
+              existing?.historicalAmountsCents ?? [safeAmount],
+          };
+          return {
+            ...prev,
+            recurringRules: existing
+              ? existingList.map((r) => (r.id === existing.id ? nextRule : r))
+              : [nextRule, ...existingList],
+          };
+        },
+      );
+    },
+    [commitStateMutation],
+  );
+
+  const deleteRecurringRule = useCallback<
+    FinanceActionsContextValue['deleteRecurringRule']
+  >(
+    (ruleId) => {
+      commitStateMutation('Regra de recorrência removida', (prev) => ({
+        ...prev,
+        recurringRules: (prev.recurringRules ?? []).filter(
+          (r) => r.id !== ruleId,
+        ),
+      }));
+    },
+    [commitStateMutation],
+  );
+
+  const materializeRecurringOccurrence = useCallback<
+    FinanceActionsContextValue['materializeRecurringOccurrence']
+  >(
+    (occurrence, overrideAmountCents) => {
+      const current = stateRef.current;
+      const tagNote = `[rec:${occurrence.occurrenceKey}]`;
+      const existingTx = current.transactions.find((t) =>
+        t.notes?.includes(tagNote),
+      );
+      const existingShift = current.medicalShifts.find((s) =>
+        s.notes?.includes(tagNote),
+      );
+
+      // Lei Inviolável #11: idempotência estrita por (ruleId, monthKey / occurrenceKey)
+      if (existingTx || existingShift) {
+        showToast('Ocorrência recorrente já materializada neste ciclo.', 'info', false);
+        return {
+          created: false,
+          entityId: existingTx?.id ?? existingShift?.id,
+        };
+      }
+
+      const rule = (current.recurringRules ?? []).find(
+        (r) => r.id === occurrence.ruleId,
+      );
+      if (!rule) {
+        showToast('Regra de recorrência não encontrada.', 'warning', false);
+        return { created: false };
+      }
+
+      const preview = buildMaterializedEntryFromOccurrence(
+        occurrence,
+        rule,
+        current,
+        overrideAmountCents,
+      );
+      const entityId = preview.transaction?.id ?? preview.medicalShift?.id;
+
+      commitStateMutation(
+        `Recorrência confirmada: ${occurrence.title}`,
+        (prev) => {
+          const alreadyTx = prev.transactions.some((t) =>
+            t.notes?.includes(tagNote),
+          );
+          const alreadyShift = prev.medicalShifts.some((s) =>
+            s.notes?.includes(tagNote),
+          );
+          if (alreadyTx || alreadyShift) {
+            return prev;
+          }
+
+          const materialized = buildMaterializedEntryFromOccurrence(
+            occurrence,
+            (prev.recurringRules ?? []).find((r) => r.id === rule.id) ?? rule,
+            prev,
+            overrideAmountCents,
+          );
+
+          const nextRules = (prev.recurringRules ?? []).map((r) =>
+            r.id === rule.id ? materialized.updatedRule : r,
+          );
+
+          if (materialized.medicalShift) {
+            return {
+              ...prev,
+              recurringRules: nextRules,
+              medicalShifts: [materialized.medicalShift, ...prev.medicalShifts],
+            };
+          }
+
+          if (materialized.transaction) {
+            return {
+              ...prev,
+              recurringRules: nextRules,
+              accounts: applySettledTransactionToAccounts(
+                prev.accounts,
+                materialized.transaction,
+                1,
+              ),
+              transactions: [materialized.transaction, ...prev.transactions],
+            };
+          }
+
+          return {
+            ...prev,
+            recurringRules: nextRules,
+          };
+        },
+      );
+
+      return { created: true, entityId };
+    },
+    [commitStateMutation, showToast],
+  );
+
+  const saveLearnedMerchantRules = useCallback<
+    FinanceActionsContextValue['saveLearnedMerchantRules']
+  >(
+    (rulesInput) => {
+      if (rulesInput.length === 0) return;
+      const nowISO = new Date().toISOString();
+      commitStateMutation(
+        `${rulesInput.length} ${rulesInput.length === 1 ? 'regra de estabelecimento salva' : 'regras de estabelecimento salvas'}`,
+        (prev) => {
+          const existing = prev.household.settings.learnedMerchantCategories ?? [];
+          const map = new Map<string, LearnedMerchantRule>(
+            existing.map((r) => [r.normalizedPattern, r]),
+          );
+          for (const item of rulesInput) {
+            const key = item.normalizedPattern.trim().toLowerCase();
+            if (!key) continue;
+            const prevRule = map.get(key);
+            map.set(key, {
+              ...item,
+              normalizedPattern: key,
+              hitCount: item.hitCount ?? (prevRule ? prevRule.hitCount + 1 : 1),
+              updatedAt: item.updatedAt ?? nowISO,
+            });
+          }
+          return {
+            ...prev,
+            household: {
+              ...prev.household,
+              settings: {
+                ...prev.household.settings,
+                learnedMerchantCategories: Array.from(map.values()),
+              },
+              updatedAt: nowISO,
+            },
+          };
+        },
+      );
+    },
+    [commitStateMutation],
+  );
+
+  const removeLearnedMerchantRule = useCallback<
+    FinanceActionsContextValue['removeLearnedMerchantRule']
+  >(
+    (normalizedPattern) => {
+      const targetKey = normalizedPattern.trim().toLowerCase();
+      commitStateMutation('Regra aprendida removida', (prev) => ({
+        ...prev,
+        household: {
+          ...prev.household,
+          settings: {
+            ...prev.household.settings,
+            learnedMerchantCategories: (
+              prev.household.settings.learnedMerchantCategories ?? []
+            ).filter((r) => r.normalizedPattern !== targetKey),
+          },
+          updatedAt: new Date().toISOString(),
+        },
+      }));
+    },
+    [commitStateMutation],
+  );
+
+  const updateWealthPotConfig = useCallback<
+    FinanceActionsContextValue['updateWealthPotConfig']
+  >(
+    (potId, patch) => {
+      const targetPot = stateRef.current.pots.find((p) => p.id === potId);
+      const isShieldIlliquidWarning =
+        targetPot?.pillar === 'shield_p1' &&
+        (patch.liquidityTier === 'D30_MEDIUM' ||
+          patch.liquidityTier === 'LOCKED_LONG');
+
+      const resolvedTargetCents =
+        patch.targetCents !== undefined
+          ? Math.max(0, Math.round(sanitizeNumber(patch.targetCents, 0)))
+          : patch.targetAmountCents !== undefined
+            ? Math.max(0, Math.round(sanitizeNumber(patch.targetAmountCents, 0)))
+            : undefined;
+
+      commitStateMutation(
+        isShieldIlliquidWarning
+          ? 'Aviso (Lei #14): Pote 1 Escudo exige liquidez D+0 ou D+1 para blindagem.'
+          : `Configuração do pote atualizada`,
+        (prev) => ({
+          ...prev,
+          pots: prev.pots.map((pot) => {
+            if (pot.id !== potId) return pot;
+            return {
+              ...pot,
+              liquidityTier: patch.liquidityTier ?? pot.liquidityTier,
+              projectionConfig: patch.projectionConfig
+                ? {
+                    ...patch.projectionConfig,
+                    potId: pot.id,
+                    liquidityTier:
+                      patch.liquidityTier ??
+                      patch.projectionConfig.liquidityTier,
+                  }
+                : pot.projectionConfig,
+              targetCents:
+                resolvedTargetCents !== undefined
+                  ? resolvedTargetCents
+                  : pot.targetCents,
+              monthlyContributionGoalCents:
+                patch.monthlyContributionGoalCents !== undefined
+                  ? Math.max(
+                      0,
+                      Math.round(
+                        sanitizeNumber(patch.monthlyContributionGoalCents, 0),
+                      ),
+                    )
+                  : pot.monthlyContributionGoalCents,
+            };
+          }),
+        }),
+        { toastTone: isShieldIlliquidWarning ? 'warning' : 'success' },
+      );
+    },
+    [commitStateMutation],
+  );
+
+  const upsertMedicalTaxProfile = useCallback<
+    FinanceActionsContextValue['upsertMedicalTaxProfile']
+  >(
+    (profileInput) => {
+      commitStateMutation(
+        profileInput.id
+          ? 'Perfil fiscal médico atualizado'
+          : 'Perfil fiscal médico criado',
+        (prev) => {
+          const existing = prev.medicalTaxProfiles ?? [];
+          const id = profileInput.id ?? createUniqueId('mtp');
+          const nextProfile: MedicalTaxProfile = {
+            ...profileInput,
+            id,
+            pjFactorRRatioPercent: Math.min(
+              100,
+              Math.max(
+                0,
+                Math.round(sanitizeNumber(profileInput.pjFactorRRatioPercent, 28)),
+              ),
+            ),
+            pfMonthlyDeductionsCents: Math.max(
+              0,
+              Math.round(
+                sanitizeNumber(profileInput.pfMonthlyDeductionsCents, 0),
+              ),
+            ),
+            rolling12MonthsPjRevenueCents: Math.max(
+              0,
+              Math.round(
+                sanitizeNumber(profileInput.rolling12MonthsPjRevenueCents, 0),
+              ),
+            ),
+          };
+          const exists = existing.some((p) => p.id === id);
+          return {
+            ...prev,
+            medicalTaxProfiles: exists
+              ? existing.map((p) => (p.id === id ? nextProfile : p))
+              : [...existing, nextProfile],
+          };
+        },
+      );
+    },
+    [commitStateMutation],
+  );
+
+  const deleteMedicalTaxProfile = useCallback<
+    FinanceActionsContextValue['deleteMedicalTaxProfile']
+  >(
+    (profileId) => {
+      commitStateMutation('Perfil fiscal médico removido', (prev) => ({
+        ...prev,
+        medicalTaxProfiles: (prev.medicalTaxProfiles ?? []).filter(
+          (p) => p.id !== profileId,
+        ),
+      }));
+    },
+    [commitStateMutation],
+  );
+
+  const updateBudgetElasticityConfig = useCallback<
+    FinanceActionsContextValue['updateBudgetElasticityConfig']
+  >(
+    (patch) => {
+      commitStateMutation(
+        'Configuração de Elasticidade 60/30/10 atualizada',
+        (prev) => {
+          const current = prev.household.settings.elasticityConfig ?? {
+            essentialCeilingPercent: 60,
+            variableBasePercent: 30,
+            investmentFloorPercent: 10,
+            structuralSlackMode: 'balanced_50_50',
+            maxRolloverCarryoverPercent: 100,
+            categoryPolicies: {},
+          };
+
+          // Lei #18: investimentos funcionam como piso mínimo (>= 10%)
+          const floor = Math.min(
+            50,
+            Math.max(
+              10,
+              Math.round(
+                sanitizeNumber(
+                  patch.investmentFloorPercent ?? current.investmentFloorPercent,
+                  10,
+                ),
+              ),
+            ),
+          );
+          const ceiling = Math.min(
+            85,
+            Math.max(
+              10,
+              Math.round(
+                sanitizeNumber(
+                  patch.essentialCeilingPercent ??
+                    current.essentialCeilingPercent,
+                  60,
+                ),
+              ),
+            ),
+          );
+          const variableBase =
+            patch.variableBasePercent !== undefined
+              ? Math.max(
+                  0,
+                  Math.round(sanitizeNumber(patch.variableBasePercent, 30)),
+                )
+              : Math.max(0, 100 - ceiling - floor);
+          const maxCarry = Math.min(
+            100,
+            Math.max(
+              0,
+              Math.round(
+                sanitizeNumber(
+                  patch.maxRolloverCarryoverPercent ??
+                    current.maxRolloverCarryoverPercent,
+                  100,
+                ),
+              ),
+            ),
+          );
+
+          const nextConfig: BudgetElasticityConfig = {
+            ...current,
+            ...patch,
+            essentialCeilingPercent: ceiling,
+            variableBasePercent: variableBase,
+            investmentFloorPercent: floor,
+            maxRolloverCarryoverPercent: maxCarry,
+            categoryPolicies: {
+              ...current.categoryPolicies,
+              ...(patch.categoryPolicies ?? {}),
+            },
+          };
+
+          return {
+            ...prev,
+            household: {
+              ...prev.household,
+              settings: {
+                ...prev.household.settings,
+                elasticityConfig: nextConfig,
+              },
+              updatedAt: new Date().toISOString(),
+            },
+          };
+        },
+      );
+    },
+    [commitStateMutation],
+  );
+
+  const calibrateAccountRealBalance = useCallback<
+    FinanceActionsContextValue['calibrateAccountRealBalance']
+  >(
+    ({ accountId, realReportedBalanceCents, reason, date, note }) => {
+      const current = stateRef.current;
+      const account = current.accounts.find((a) => a.id === accountId);
+      if (!account) {
+        showToast('Conta bancária não encontrada.', 'warning', false);
+        return { adjusted: false, deltaCents: 0 };
+      }
+
+      const effectiveDate = date ?? DEFAULT_REFERENCE_DATE;
+      const preview = buildReconciliationAdjustment({
+        householdId: current.household.id,
+        account,
+        realReportedBalanceCents,
+        reason,
+        monthKey: effectiveDate.slice(0, 7),
+        date: effectiveDate,
+        note,
+      });
+
+      if (!preview) {
+        showToast('Saldo bancário já está 100% conciliado.', 'info', false);
+        setReconcilingAccountId(null);
+        return { adjusted: false, deltaCents: 0 };
+      }
+
+      const deltaSign = preview.adjustment.deltaCents > 0 ? '+' : '';
+      commitStateMutation(
+        `Saldo de ${account.name} calibrado (${deltaSign}${formatBRL(preview.adjustment.deltaCents)})`,
+        (prev) => {
+          const liveAcc = prev.accounts.find((a) => a.id === accountId);
+          if (!liveAcc) return prev;
+          const result = buildReconciliationAdjustment({
+            householdId: prev.household.id,
+            account: liveAcc,
+            realReportedBalanceCents,
+            reason,
+            monthKey: effectiveDate.slice(0, 7),
+            date: effectiveDate,
+            note,
+          });
+          if (!result) return prev;
+          return {
+            ...prev,
+            accounts: prev.accounts.map((a) =>
+              a.id === accountId ? result.updatedAccount : a,
+            ),
+            reconciliationAdjustments: [
+              result.adjustment,
+              ...(prev.reconciliationAdjustments ?? []),
+            ],
+          };
+        },
+      );
+
+      setReconcilingAccountId(null);
+      return { adjusted: true, deltaCents: preview.adjustment.deltaCents };
+    },
+    [commitStateMutation, showToast],
+  );
+
+  const commitDecisionPurchase = useCallback<
+    FinanceActionsContextValue['commitDecisionPurchase']
+  >(
+    ({
+      title,
+      amountCents,
+      installments,
+      fundingSource,
+      cardId,
+      accountId,
+      categoryId = 'cat_lazer',
+      purchaseDate = DEFAULT_REFERENCE_DATE,
+      scope,
+      paidByUid,
+    }) => {
+      const current = stateRef.current;
+      const safeAmount = Math.max(
+        0,
+        Math.round(sanitizeNumber(amountCents, 0)),
+      );
+      const safeInstallments = Math.max(
+        1,
+        Math.trunc(sanitizeNumber(installments, 1)),
+      );
+      if (safeAmount <= 0) {
+        return {};
+      }
+
+      const { partnerA } = resolveHouseholdPartners(current.household);
+      const resolvedPaidBy = paidByUid ?? partnerA?.uid ?? 'u_owner';
+      const resolvedScope: ViewScope =
+        scope ??
+        (fundingSource === 'partner_a_allowance'
+          ? 'partnerA'
+          : fundingSource === 'partner_b_allowance'
+            ? 'partnerB'
+            : current.household.profileMode === 'individual_solo'
+              ? 'partnerA'
+              : 'couple');
+
+      if (safeInstallments > 1) {
+        const resolvedCardId = cardId ?? current.creditCards[0]?.id ?? 'card_main';
+        const card = current.creditCards.find((c) => c.id === resolvedCardId);
+        const closingDay =
+          card?.closingDay ?? current.household.settings.cycleClosingDay;
+        const firstInstallmentMonth = resolveFirstInstallmentMonth(
+          purchaseDate,
+          closingDay,
+        );
+        const slices = splitInstallmentCents(safeAmount, safeInstallments);
+        const purchaseId = createUniqueId('inst_dec');
+
+        const newPurchase: InstallmentPurchase = {
+          id: purchaseId,
+          householdId: current.household.id,
+          description: title.trim() || 'Compra Decisão',
+          totalAmountCents: safeAmount,
+          installmentCount: safeInstallments,
+          installmentAmountCents: slices[0] ?? 0,
+          firstInstallmentMonth,
+          purchaseDate,
+          creditCardId: resolvedCardId,
+          categoryId,
+          paidByUid: resolvedPaidBy,
+          scope: resolvedScope,
+          anticipatedCount: 0,
+          anticipationDiscountCents: 0,
+          isActive: true,
+          createdAt: new Date().toISOString(),
+        };
+
+        // Lei Inviolável #19: carimba compromisso na mesada escolhida
+        const { commitment } = commitStampedAllowanceDecision({
+          householdId: current.household.id,
+          title: newPurchase.description,
+          amountCents: safeAmount,
+          installments: safeInstallments,
+          fundingSource,
+          purchaseDate,
+          closingDay,
+          linkedInstallmentPurchaseId: purchaseId,
+        });
+
+        commitStateMutation(
+          commitment
+            ? `Compra ${safeInstallments}x carimbada na mesada: ${newPurchase.description}`
+            : `Parcelamento ${safeInstallments}x registrado: ${newPurchase.description}`,
+          (prev) => ({
+            ...prev,
+            installments: [newPurchase, ...prev.installments],
+            allowanceCommitments: commitment
+              ? [commitment, ...(prev.allowanceCommitments ?? [])]
+              : prev.allowanceCommitments,
+          }),
+        );
+
+        return {
+          purchaseId,
+          commitmentId: commitment?.id,
+        };
+      }
+
+      // Compra em 1x (à vista ou crédito à vista)
+      const useCredit = Boolean(cardId);
+      const fallbackAccId =
+        accountId ??
+        current.accounts.find((a) => !a.isVaultAccount)?.id ??
+        current.accounts[0]?.id;
+      const txId = createUniqueId('tx_dec');
+      const newTx: Transaction = {
+        id: txId,
+        householdId: current.household.id,
+        type: 'expense',
+        description: title.trim() || 'Compra Decisão',
+        amountCents: safeAmount,
+        date: purchaseDate,
+        monthKey: purchaseDate.slice(0, 7),
+        categoryId,
+        paymentMethod: useCredit ? 'credit' : 'pix',
+        accountId: useCredit ? undefined : fallbackAccId,
+        creditCardId: useCredit ? cardId : undefined,
+        paidByUid: resolvedPaidBy,
+        scope: resolvedScope,
+        isSettled: !useCredit,
+        triageStatus: 'verified',
+        importedFrom: 'manual',
+        createdAt: new Date().toISOString(),
+      };
+
+      commitStateMutation(
+        `Compra à vista registrada: ${newTx.description}`,
+        (prev) => ({
+          ...prev,
+          accounts: applySettledTransactionToAccounts(prev.accounts, newTx, 1),
+          transactions: [newTx, ...prev.transactions],
+        }),
+      );
+
+      return { transactionId: txId };
+    },
+    [commitStateMutation],
+  );
+
+  const addWishToQuarantine = useCallback<
+    FinanceActionsContextValue['addWishToQuarantine']
+  >(
+    ({
+      title,
+      amountCents,
+      fundingSource,
+      desiredInstallments,
+      catalogItemId,
+      reasonNote,
+      createdAtISO,
+    }) => {
+      const current = stateRef.current;
+      const wish = createWishQuarantineItem({
+        householdId: current.household.id,
+        title,
+        amountCents,
+        fundingSource,
+        desiredInstallments,
+        catalogItemId,
+        reasonNote,
+        createdAtISO: createdAtISO ?? new Date().toISOString(),
+      });
+
+      commitStateMutation(
+        `Desejo colocado em Quarentena 48h: ${wish.title}`,
+        (prev) => ({
+          ...prev,
+          wishQuarantine: [wish, ...(prev.wishQuarantine ?? [])],
+        }),
+      );
+
+      return wish;
+    },
+    [commitStateMutation],
+  );
+
+  const updateWishQuarantineStatus = useCallback<
+    FinanceActionsContextValue['updateWishQuarantineStatus']
+  >(
+    (wishId, status) => {
+      commitStateMutation('Status do desejo atualizado', (prev) => ({
+        ...prev,
+        wishQuarantine: (prev.wishQuarantine ?? []).map((w) =>
+          w.id === wishId ? { ...w, status } : w,
+        ),
+      }));
+    },
+    [commitStateMutation],
+  );
+
+  const removeWishFromQuarantine = useCallback<
+    FinanceActionsContextValue['removeWishFromQuarantine']
+  >(
+    (wishId) => {
+      commitStateMutation('Item removido da Quarentena', (prev) => ({
+        ...prev,
+        wishQuarantine: (prev.wishQuarantine ?? []).filter(
+          (w) => w.id !== wishId,
+        ),
+      }));
+    },
+    [commitStateMutation],
+  );
+
+  const commitMonthlyClosingRitual = useCallback<
+    FinanceActionsContextValue['commitMonthlyClosingRitual']
+  >(
+    (choices, overridePreview) => {
+      const current = stateRef.current;
+      const preview =
+        overridePreview ??
+        buildMonthlyClosingRitualPreview({
+          state: current,
+          closedMonthKey: choices.closedMonthKey,
+          targetMonthKey: choices.targetMonthKey,
+          referenceDate: DEFAULT_REFERENCE_DATE,
+          overrideInvestmentRatePercent: choices.payYourselfFirstPercent,
+          overrideCarryoverRouting: choices.carryoverRouting,
+        });
+
+      const previewPlan = buildMonthlyClosingCommitPlan(
+        current,
+        preview,
+        choices,
+      );
+
+      commitStateMutation(
+        previewPlan.isRecalibration
+          ? `Ciclo ${choices.targetMonthKey} recalibrado com sucesso`
+          : `Ritual do Café selado: ${choices.closedMonthKey} → ${choices.targetMonthKey}`,
+        (prev) => {
+          const livePlan = buildMonthlyClosingCommitPlan(prev, preview, choices);
+          const existingClosings = prev.monthlyClosings ?? [];
+          const hasExisting = existingClosings.some(
+            (c) => c.targetMonthKey === choices.targetMonthKey,
+          );
+          const nextClosings = hasExisting
+            ? existingClosings.map((c) =>
+                c.targetMonthKey === choices.targetMonthKey
+                  ? livePlan.record
+                  : c,
+              )
+            : [livePlan.record, ...existingClosings];
+
+          if (livePlan.isRecalibration) {
+            // Lei #20: recalibração jamais duplica potMovements ou transactions
+            return {
+              ...prev,
+              monthlyClosings: nextClosings,
+            };
+          }
+
+          let nextPots = prev.pots;
+          let nextAccounts = prev.accounts;
+
+          for (const pm of livePlan.potMovementsToCreate) {
+            nextPots = nextPots.map((pot) =>
+              pot.id === pm.potId
+                ? {
+                    ...pot,
+                    balanceCents: safeAdd(pot.balanceCents, pm.amountCents),
+                    investedPrincipalCents: safeAdd(
+                      pot.investedPrincipalCents,
+                      pm.amountCents,
+                    ),
+                  }
+                : pot,
+            );
+            if (pm.linkedAccountId) {
+              nextAccounts = nextAccounts.map((acc) =>
+                acc.id === pm.linkedAccountId
+                  ? {
+                      ...acc,
+                      currentBalanceCents: safeSub(
+                        acc.currentBalanceCents,
+                        pm.amountCents,
+                      ),
+                    }
+                  : acc,
+              );
+            }
+          }
+
+          return {
+            ...prev,
+            accounts: nextAccounts,
+            pots: nextPots,
+            potMovements: [
+              ...livePlan.potMovementsToCreate,
+              ...prev.potMovements,
+            ],
+            transactions: [
+              ...livePlan.transactionsToCreate,
+              ...prev.transactions,
+            ],
+            monthlyClosings: nextClosings,
+          };
+        },
+      );
+
+      setTargetMonth(choices.targetMonthKey);
+      setClosingRitualOpen(false);
+
+      return {
+        committed: true,
+        isRecalibration: previewPlan.isRecalibration,
+        recordId: previewPlan.record.id,
+      };
+    },
+    [commitStateMutation],
+  );
+
   const dataValue = useMemo<FinanceDataContextValue>(
     () => ({
       state,
@@ -1857,6 +2845,17 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     () => ({
       activeDestination,
       setActiveDestination,
+      activeSuperTab,
+      activeSubModule,
+      navigateToModule,
+      isCommandLauncherOpen,
+      setCommandLauncherOpen,
+      isClosingRitualOpen,
+      setClosingRitualOpen,
+      isWhatIfDrawerOpen,
+      setWhatIfDrawerOpen,
+      reconcilingAccountId,
+      setReconcilingAccountId,
       targetMonth,
       setTargetMonth,
       stepMonth,
@@ -1893,6 +2892,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     }),
     [
       activeDestination,
+      setActiveDestination,
+      activeSuperTab,
+      activeSubModule,
+      navigateToModule,
+      isCommandLauncherOpen,
+      isClosingRitualOpen,
+      isWhatIfDrawerOpen,
+      reconcilingAccountId,
       targetMonth,
       stepMonth,
       viewScope,
@@ -1949,6 +2956,21 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       importSnapshot,
       importStatementCandidates,
       completeOnboardingSetup,
+      upsertRecurringRule,
+      deleteRecurringRule,
+      materializeRecurringOccurrence,
+      saveLearnedMerchantRules,
+      removeLearnedMerchantRule,
+      updateWealthPotConfig,
+      upsertMedicalTaxProfile,
+      deleteMedicalTaxProfile,
+      updateBudgetElasticityConfig,
+      calibrateAccountRealBalance,
+      commitDecisionPurchase,
+      addWishToQuarantine,
+      updateWishQuarantineStatus,
+      removeWishFromQuarantine,
+      commitMonthlyClosingRitual,
     }),
     [
       undoLastAction,
@@ -1982,6 +3004,21 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       importSnapshot,
       importStatementCandidates,
       completeOnboardingSetup,
+      upsertRecurringRule,
+      deleteRecurringRule,
+      materializeRecurringOccurrence,
+      saveLearnedMerchantRules,
+      removeLearnedMerchantRule,
+      updateWealthPotConfig,
+      upsertMedicalTaxProfile,
+      deleteMedicalTaxProfile,
+      updateBudgetElasticityConfig,
+      calibrateAccountRealBalance,
+      commitDecisionPurchase,
+      addWishToQuarantine,
+      updateWishQuarantineStatus,
+      removeWishFromQuarantine,
+      commitMonthlyClosingRitual,
     ],
   );
 
