@@ -120,7 +120,9 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── rolloverAndReconciliationEngine.ts # Elasticidade 60/30/10, Carregamento e Reconciliação em 1 Toque (Etapa V2-10)
     │   ├── decisionCatalogData.ts     # Catálogo pré-calibrado de 20 itens em 5 grupos do Protocolo DECISÃO (Etapa V2-11)
     │   ├── decisionEngine.ts          # Custeio Carimbado (Lei #19), Arena 3 Caminhos, Mesada & Quarentena 48h (Etapa V2-11)
-    │   ├── runtimeInvariantAudit.ts   # Auditor em tempo real das 10 Leis Invioláveis (Etapa 21)
+    │   ├── monthlyClosingEngine.ts    # Protocolo FECHAMENTO: Ritual do Café em 7 Atos & Selo Idempotente (Etapa V2-12)
+    │   ├── whatIfSandboxEngine.ts     # DELTA x ORÁCULO: Laboratório Sandbox 'E Se?' isolado em memória (Etapa V2-13)
+    │   ├── runtimeInvariantAudit.ts   # Auditor em tempo real das 20 Leis Invioláveis (Etapa V2-13)
     │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
     │   ├── phase4.selftest.ts         # Autotestes Etapa 04
     │   ├── phase5.selftest.ts         # Autotestes Etapa 05
@@ -139,7 +141,9 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── oracleEngines.selftest.ts        # Autotestes Etapa V2-09 (Oráculo Fiscal Híbrido & VPL 2.0)
     │   ├── rolloverEngine.selftest.ts       # Autotestes Etapa V2-10 (ROLLOVER, Leis #17 e #18)
     │   ├── decisionEngine.selftest.ts       # Autotestes Etapa V2-11 (DECISÃO, Catálogo 20 Itens & Lei #19)
-    │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
+    │   ├── monthlyClosingEngine.selftest.ts # Autotestes Etapa V2-12 (FECHAMENTO, Ritual 7 Atos & Lei #20)
+    │   ├── whatIfSandboxEngine.selftest.ts  # Autotestes Etapa V2-13 (Sandbox 'E Se?' & Lei #16)
+    │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests` — 21 suítes)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum
     │   ├── firebaseAdapter.ts         # CloudSyncAdapter com fila offline (`junto_os_offline_queue_v1`) e LWW
@@ -284,5 +288,6 @@ Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_
 - [x] **Etapas V2-06 & V2-07 — Radar de Ciclo de Cartão, Memória de Importação & Motor de Juros Compostos Reais** *(Concluídas)*
 - [x] **Etapas V2-08 & V2-09 — Consolidação V2.2 (`09_`, `10_`, Leis #17–#20, Tipos/Seeds/Migração ROLLOVER/DECISÃO/FECHAMENTO) & Oráculo Fiscal Híbrido PF/PJ + VPL 2.0 (`17/17` suítes)** *(Concluídas)*
 - [x] **Etapas V2-10 & V2-11 — Motores Puros dos Protocolos ROLLOVER (`rolloverAndReconciliationEngine.ts`) e DECISÃO (`decisionCatalogData.ts` + `decisionEngine.ts` com Catálogo Rápido de 20 Itens — `19/19` suítes)** *(Concluídas)*
-- [ ] **Etapas V2-12 & V2-13 — Protocolo FECHAMENTO (`closingRitualEngine.ts`) & Laboratório Sandbox "E Se?" (`whatIfSandboxEngine.ts`)** *(Próximos passos — fechamento da Onda V2-2B)*
-- [ ] **Etapas V2-14 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
+- [x] **Etapas V2-12 & V2-13 — Protocolo FECHAMENTO (`monthlyClosingEngine.ts`), Laboratório Sandbox "E Se?" (`whatIfSandboxEngine.ts`) & Auditoria Live das 20 Leis (`runtimeInvariantAudit.ts` — `21/21` suítes)** *(Concluídas — Onda V2-2B 100% encerrada)*
+- [ ] **Etapas V2-14 & V2-15 — Expansão da Fachada `domainSelectors.ts` V2.2 & Evolução do Estado Reativo `FinanceContext.tsx` (Onda V2-3)** *(Próximos passos)*
+- [ ] **Etapas V2-16 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*

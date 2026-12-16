@@ -6,6 +6,7 @@ import type {
 import { safeAdd, safeSub } from '../utils/currency';
 import { selectCockpitData } from './domainSelectors';
 import { resolveHouseholdPartners } from './unifiedLedger';
+import { auditShieldLiquidityGuard } from './wealthProjectionEngine';
 
 export interface RuntimeLawAuditItem {
   lawNumber: number;
@@ -13,6 +14,8 @@ export interface RuntimeLawAuditItem {
   passed: boolean;
   detail: string;
 }
+
+export type InvariantCheckResult = RuntimeLawAuditItem;
 
 export interface RuntimeInvariantAuditReport {
   allPassed: boolean;
@@ -30,11 +33,15 @@ const ZERO_SUM_TX_TYPES: ReadonlySet<TransactionType> = new Set([
 
 function isFiniteInt(value: number | undefined): boolean {
   if (value === undefined) return true;
-  return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value);
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    Number.isInteger(value)
+  );
 }
 
 /**
- * Auditor em tempo real das 10 Leis Invioláveis do Juntô (.ai-docs/02_MATH_INVARIANTS.md)
+ * Auditor em tempo real das 20 Leis Invioláveis do Juntô (.ai-docs/02_MATH_INVARIANTS.md)
  * sobre o estado ativo e seu snapshot derivado.
  */
 export function auditSnapshotInvariants(
@@ -43,10 +50,12 @@ export function auditSnapshotInvariants(
 ): RuntimeInvariantAuditReport {
   const { safeToSpend } = snapshot.cockpit;
   const { tripartiteSummary } = snapshot.credit;
+  const targetMonth = safeToSpend.monthKey;
 
   // Lei 1 & Precisão Inteira: Fonte única + todos os campos monetários são inteiros finitos em centavos
   const allAccountsInt = state.accounts.every(
-    (a) => isFiniteInt(a.initialBalanceCents) && isFiniteInt(a.currentBalanceCents),
+    (a) =>
+      isFiniteInt(a.initialBalanceCents) && isFiniteInt(a.currentBalanceCents),
   );
   const allTxInt = state.transactions.every((t) => isFiniteInt(t.amountCents));
   const allInstallmentsInt = state.installments.every(
@@ -133,7 +142,6 @@ export function auditSnapshotInvariants(
   const law5Passed = !hasDuplicatedInstallmentDocs && allInstallmentsValidShape;
 
   // Lei 6: Competência vs. Caixa Médico (plantões agendados/pendentes nunca entram no caixa pago)
-  const targetMonth = safeToSpend.monthKey;
   const activeMonthShifts = state.medicalShifts.filter(
     (s) => s.monthKey === targetMonth,
   );
@@ -214,6 +222,152 @@ export function auditSnapshotInvariants(
   }
   const law10Passed = calendarValid && multiScopeConsistent;
 
+  // Lei 11: Idempotência Estrita de Recorrência (`[rec:...]` sem duplicação)
+  const seenRecTags = new Set<string>();
+  let hasDuplicateRecTag = false;
+  const extractRecTag = (notes?: string) => {
+    if (!notes) return null;
+    const m = /\[rec:([^\]]+)\]/.exec(notes);
+    return m ? m[1] : null;
+  };
+  for (const tx of state.transactions) {
+    const tag = extractRecTag(tx.notes);
+    if (tag) {
+      if (seenRecTags.has(`tx:${tag}`)) hasDuplicateRecTag = true;
+      seenRecTags.add(`tx:${tag}`);
+    }
+  }
+  for (const shift of state.medicalShifts) {
+    const tag = extractRecTag(shift.notes);
+    if (tag) {
+      if (seenRecTags.has(`sh:${tag}`)) hasDuplicateRecTag = true;
+      seenRecTags.add(`sh:${tag}`);
+    }
+  }
+  const rulesValid = (state.recurringRules ?? []).every(
+    (r) =>
+      isFiniteInt(r.amountCents) &&
+      r.amountCents >= 0 &&
+      r.dayOfMonth >= 1 &&
+      r.dayOfMonth <= 31,
+  );
+  const law11Passed = !hasDuplicateRecTag && rulesValid;
+
+  // Lei 12: Precisão de Ciclo de Cartão (`closingDay`, `dueDay`, `limitCents`)
+  const law12Passed = state.creditCards.every(
+    (c) =>
+      Number.isInteger(c.closingDay) &&
+      c.closingDay >= 1 &&
+      c.closingDay <= 31 &&
+      Number.isInteger(c.dueDay) &&
+      c.dueDay >= 1 &&
+      c.dueDay <= 31 &&
+      isFiniteInt(c.limitCents) &&
+      c.limitCents >= 0,
+  );
+
+  // Lei 13: Conservação de Rendimento Real (`Cents` + `BasisPoints`)
+  const law13Passed =
+    isFiniteInt(state.household.settings.defaultAnnualInflationBps) &&
+    state.pots.every(
+      (p) =>
+        p.balanceCents >= 0 &&
+        p.investedPrincipalCents >= 0 &&
+        (!p.projectionConfig ||
+          (isFiniteInt(p.projectionConfig.annualNominalRateBps) &&
+            isFiniteInt(p.projectionConfig.annualInflationBps) &&
+            isFiniteInt(p.projectionConfig.incomeTaxRateBps) &&
+            isFiniteInt(p.projectionConfig.monthlyContributionCents))),
+    );
+
+  // Lei 14: Barreira de Liquidez do Escudo (`D0_IMMEDIATE` / `D1_SHORT`)
+  const shieldAudit = auditShieldLiquidityGuard(
+    state.pots,
+    state.household.settings.essentialMonthlyCostCents,
+  );
+  const law14Passed =
+    shieldAudit.immediateLiquidCents + shieldAudit.lockedOrDelayedCents ===
+      shieldAudit.totalPot1Cents &&
+    (shieldAudit.isCompliantWithLaw14
+      ? shieldAudit.immediateLiquidCents === shieldAudit.totalPot1Cents
+      : shieldAudit.immediateLiquidCents === 0);
+
+  // Lei 15: Consistência Tributária Híbrida PF/PJ
+  const shiftsTaxValid = state.medicalShifts.every(
+    (s) =>
+      isFiniteInt(s.grossAmountCents) &&
+      s.grossAmountCents >= 0 &&
+      isFiniteInt(s.taxReservedCents) &&
+      s.taxReservedCents >= 0 &&
+      isFiniteInt(s.deductionsOrGlosasCents) &&
+      s.deductionsOrGlosasCents >= 0 &&
+      safeAdd(s.taxReservedCents, s.deductionsOrGlosasCents) <=
+        s.grossAmountCents &&
+      (s.netReceivedCents === undefined ||
+        (s.netReceivedCents >= 0 && s.netReceivedCents <= s.grossAmountCents)),
+  );
+  const profilesValid = (state.medicalTaxProfiles ?? []).every(
+    (p) =>
+      isFiniteInt(p.pfMonthlyDeductionsCents) &&
+      isFiniteInt(p.rolling12MonthsPjRevenueCents) &&
+      isFiniteInt(p.customRateBps),
+  );
+  const law15Passed = shiftsTaxValid && profilesValid;
+
+  // Lei 16: Isolamento Estrito de Sandbox "E Se?" (zero mutação sintética no snapshot principal)
+  const hasSyntheticWhatIf =
+    state.transactions.some((t) => t.id.startsWith('__whatif_')) ||
+    state.installments.some((i) => i.id.startsWith('__whatif_')) ||
+    state.fixedBills.some((b) => b.id.startsWith('__whatif_')) ||
+    state.medicalShifts.some((s) => s.id.startsWith('__whatif_')) ||
+    state.potMovements.some((m) => m.id.startsWith('__whatif_')) ||
+    (state.recurringRules ?? []).some((r) => r.id.startsWith('__whatif_'));
+  const law16Passed = !hasSyntheticWhatIf;
+
+  // Lei 17: Conservação de Reconciliação Bancária Auditada
+  const adjustments = state.reconciliationAdjustments ?? [];
+  const law17Passed = adjustments.every(
+    (adj) =>
+      isFiniteInt(adj.previousComputedBalanceCents) &&
+      isFiniteInt(adj.realReportedBalanceCents) &&
+      isFiniteInt(adj.deltaCents) &&
+      safeAdd(adj.previousComputedBalanceCents, adj.deltaCents) ===
+        adj.realReportedBalanceCents &&
+      Boolean(adj.reason),
+  );
+
+  // Lei 18: Elasticidade Orçamentária 60/30/10 & Teto de Carregamento
+  const elasticityCfg = state.household.settings.elasticityConfig;
+  const law18Passed =
+    !elasticityCfg ||
+    (elasticityCfg.investmentFloorPercent >= 10 &&
+      elasticityCfg.maxRolloverCarryoverPercent >= 0 &&
+      elasticityCfg.essentialCeilingPercent > 0);
+
+  // Lei 19: Conservação de Custeio Carimbado na Mesada
+  const allowanceCommitments = state.allowanceCommitments ?? [];
+  const law19Passed = allowanceCommitments.every(
+    (c) =>
+      isFiniteInt(c.monthlyInstallmentCents) &&
+      c.monthlyInstallmentCents > 0 &&
+      c.totalInstallments >= 1 &&
+      c.remainingInstallments >= 0 &&
+      c.remainingInstallments <= c.totalInstallments &&
+      c.startMonthKey <= c.endMonthKey,
+  );
+
+  // Lei 20: Idempotência do Ritual de Fechamento (`targetMonthKey` único por registro)
+  const closings = state.monthlyClosings ?? [];
+  const uniqueClosingTargets = new Set(closings.map((c) => c.targetMonthKey));
+  const law20Passed =
+    uniqueClosingTargets.size === closings.length &&
+    closings.every(
+      (c) =>
+        isFiniteInt(c.carryoverCents) &&
+        isFiniteInt(c.investedAmountCents) &&
+        c.recalibrationCount >= 0,
+    );
+
   const laws: RuntimeLawAuditItem[] = [
     {
       lawNumber: 1,
@@ -279,6 +433,68 @@ export function auditSnapshotInvariants(
       passed: law10Passed,
       detail: `${snapshot.flowHub.calendarCashflow.days.length} dias projetados com integridade de escopo.`,
     },
+    {
+      lawNumber: 11,
+      title: 'Lei #11 — Idempotência Estrita de Recorrência',
+      passed: law11Passed,
+      detail: `${(state.recurringRules ?? []).length} regra(s) recorrente(s) sem duplicidade [rec:...].`,
+    },
+    {
+      lawNumber: 12,
+      title: 'Lei #12 — Precisão de Ciclo de Cartão',
+      passed: law12Passed,
+      detail: `${state.creditCards.length} cartão(ões) com fechamento, vencimento e limite válidos.`,
+    },
+    {
+      lawNumber: 13,
+      title: 'Lei #13 — Conservação de Rendimento Real (bps)',
+      passed: law13Passed,
+      detail: `IPCA padrão=${state.household.settings.defaultAnnualInflationBps ?? 450} bps; ${state.pots.length} potes em centavos e bps inteiros.`,
+    },
+    {
+      lawNumber: 14,
+      title: 'Lei #14 — Barreira de Liquidez do Escudo',
+      passed: law14Passed,
+      detail: `Tier Pote 1=${shieldAudit.liquidityTier} | Líquido imediato=${shieldAudit.immediateLiquidCents}c.`,
+    },
+    {
+      lawNumber: 15,
+      title: 'Lei #15 — Consistência Tributária Híbrida PF/PJ',
+      passed: law15Passed,
+      detail: `${state.medicalShifts.length} plantão(ões) e ${(state.medicalTaxProfiles ?? []).length} perfil(is) fiscal(is) sem retenção excedente.`,
+    },
+    {
+      lawNumber: 16,
+      title: 'Lei #16 — Isolamento Estrito do Sandbox "E Se?"',
+      passed: law16Passed,
+      detail: law16Passed
+        ? 'Zero registros sintéticos (__whatif_) vazados no snapshot principal.'
+        : 'Registro sintético de sandbox detectado no snapshot principal.',
+    },
+    {
+      lawNumber: 17,
+      title: 'Lei #17 — Reconciliação Bancária Auditada',
+      passed: law17Passed,
+      detail: `${adjustments.length} ajuste(s) auditado(s) com deltaCents exato.`,
+    },
+    {
+      lawNumber: 18,
+      title: 'Lei #18 — Elasticidade 60/30/10 & Teto Rollover',
+      passed: law18Passed,
+      detail: `Chão Invest=${elasticityCfg?.investmentFloorPercent ?? 10}% | Teto Carryover=${elasticityCfg?.maxRolloverCarryoverPercent ?? 100}%.`,
+    },
+    {
+      lawNumber: 19,
+      title: 'Lei #19 — Custeio Carimbado na Mesada',
+      passed: law19Passed,
+      detail: `${allowanceCommitments.length} compromisso(s) carimbado(s) com parcelas e vigência válidas.`,
+    },
+    {
+      lawNumber: 20,
+      title: 'Lei #20 — Idempotência do Ritual de Fechamento',
+      passed: law20Passed,
+      detail: `${closings.length} selo(s) de fechamento único(s) por mês-alvo.`,
+    },
   ];
 
   const passedCount = laws.filter((item) => item.passed).length;
@@ -290,3 +506,5 @@ export function auditSnapshotInvariants(
     laws,
   };
 }
+
+export const runRuntimeInvariantAudit = auditSnapshotInvariants;

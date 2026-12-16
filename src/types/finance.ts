@@ -1117,6 +1117,7 @@ export interface WhatIfScenarioDraft {
   prepayDiscountBps?: BasisPoints;
   newMonthlyFixedExpenseCents: Cents;
   customSplitWeightA?: number;
+  extraMonthlyShieldContributionCents?: Cents;
 }
 
 export interface WhatIfComparisonResult {
@@ -1142,6 +1143,8 @@ export interface WhatIfComparisonResult {
     coupleTransferDeltaCents: Cents;
   };
   sandboxSnapshot: FullAppDomainSnapshot;
+  verdictTone: 'positive' | 'caution' | 'danger';
+  verdictSummary: string;
 }
 
 // ============================================================================
