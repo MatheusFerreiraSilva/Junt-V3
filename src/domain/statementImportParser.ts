@@ -2,6 +2,7 @@ import type {
   Cents,
   DomainSnapshotInput,
   ISODate,
+  LearnedMerchantRule,
   PaymentMethod,
   ProfileMode,
   ViewScope,
@@ -26,6 +27,7 @@ export interface ImportedStatementCandidate {
   paymentMethod: PaymentMethod;
   scope: ViewScope;
   installmentInfo?: ImportedInstallmentInfo;
+  matchedLearnedRule?: LearnedMerchantRule;
   isDuplicate: boolean;
   duplicateOfId?: string;
   duplicateReason?: string;
@@ -61,6 +63,134 @@ function normalizeStr(value: string): string {
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Normaliza descrições brutas de extratos/faturas em um padrão estável de estabelecimento
+ * (remove prefixos de adquirentes, datas, parcelas e sequências numéricas longas).
+ */
+export function normalizeMerchantPattern(rawDescription: string): string {
+  let cleaned = rawDescription
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .trim();
+
+  // Remove datas completas ou parciais (DD/MM/YYYY, DD/MM, YYYY-MM-DD)
+  cleaned = cleaned
+    .replace(/\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b/g, ' ')
+    .replace(/\b\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\b/g, ' ');
+
+  // Remove indicadores de parcela (PARC 1/4, 02/10, X3)
+  cleaned = cleaned
+    .replace(/\b(?:PARC(?:ELA)?\.?\s*)?\d{1,2}\s*\/\s*\d{1,2}\b/g, ' ')
+    .replace(/\bX\d{1,2}\b/g, ' ');
+
+  // Remove prefixos comuns de adquirentes e meios de pagamento brasileiros
+  let prev = '';
+  while (cleaned !== prev) {
+    prev = cleaned;
+    cleaned = cleaned
+      .replace(
+        /^(?:IFD\s*\*|PAG\s*\*|PG\s*\*|MP\s*\*|MERCADOPAGO\s*\*|SUMUP\s*\*|STONE\s*\*|PIX\s+(?:ENV(?:IADO)?|REC(?:EBIDO)?|TRANSF)?\s*|TED\s+|DOC\s+|COMPRA\s+(?:NO\s+)?CARTAO\s+)/,
+        '',
+      )
+      .trim();
+  }
+
+  // Limpa pontuações residuais e sequências numéricas >= 3 dígitos (NSU, filial, código)
+  cleaned = cleaned
+    .replace(/[^A-Z0-9\s]/g, ' ')
+    .replace(/\b\d{3,}\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return cleaned;
+}
+
+/**
+ * Busca a regra aprendida mais relevante no histórico do household, priorizando maior `hitCount`.
+ */
+export function matchLearnedMerchantRule(
+  description: string,
+  rules?: LearnedMerchantRule[],
+): LearnedMerchantRule | undefined {
+  if (!rules || rules.length === 0) return undefined;
+
+  const normalizedDesc = normalizeMerchantPattern(description);
+  if (!normalizedDesc) return undefined;
+
+  const sortedRules = [...rules].sort((a, b) => {
+    if (b.hitCount !== a.hitCount) {
+      return b.hitCount - a.hitCount;
+    }
+    return b.normalizedPattern.length - a.normalizedPattern.length;
+  });
+
+  // 1. Correspondência exata tem prioridade máxima
+  for (const rule of sortedRules) {
+    const rulePattern = normalizeMerchantPattern(rule.normalizedPattern);
+    if (rulePattern && normalizedDesc === rulePattern) {
+      return rule;
+    }
+  }
+
+  // 2. Correspondência por inclusão relevante (>= 4 caracteres)
+  for (const rule of sortedRules) {
+    const rulePattern = normalizeMerchantPattern(rule.normalizedPattern);
+    if (
+      rulePattern.length >= 4 &&
+      (normalizedDesc.includes(rulePattern) ||
+        rulePattern.includes(normalizedDesc))
+    ) {
+      return rule;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Atualiza de forma pura e imutável o dicionário `learnedMerchantCategories`
+ * após validação/reclassificação pelo usuário na importação ou triagem.
+ */
+export function upsertLearnedMerchantRules(
+  existingRules: LearnedMerchantRule[],
+  entries: Array<{ description: string; categoryId: string; scope?: ViewScope }>,
+  updatedAt: ISODate,
+): LearnedMerchantRule[] {
+  const nextRules = existingRules.map((rule) => ({ ...rule }));
+
+  for (const entry of entries) {
+    const pattern = normalizeMerchantPattern(entry.description);
+    if (pattern.length < 3 || !entry.categoryId) continue;
+
+    const existingIdx = nextRules.findIndex(
+      (r) => normalizeMerchantPattern(r.normalizedPattern) === pattern,
+    );
+
+    if (existingIdx >= 0) {
+      const current = nextRules[existingIdx];
+      nextRules[existingIdx] = {
+        ...current,
+        normalizedPattern: pattern,
+        categoryId: entry.categoryId,
+        defaultScope: entry.scope ?? current.defaultScope,
+        hitCount: Math.max(1, current.hitCount + 1),
+        updatedAt,
+      };
+    } else {
+      nextRules.push({
+        normalizedPattern: pattern,
+        categoryId: entry.categoryId,
+        defaultScope: entry.scope,
+        hitCount: 1,
+        updatedAt,
+      });
+    }
+  }
+
+  return nextRules;
 }
 
 function tokenizeNormalized(value: string): string[] {
@@ -659,10 +789,19 @@ function classifyCandidate(
   }
 
   const isSolo = state.household.profileMode === 'individual_solo';
-  const scope: ViewScope = isSolo ? 'partnerA' : defaultScope;
+  const matchedLearnedRule = matchLearnedMerchantRule(
+    row.description,
+    state.household.settings.learnedMerchantCategories,
+  );
 
-  let suggestedCategoryId = omniDraft.suggestedCategoryId;
+  const scope: ViewScope = isSolo
+    ? 'partnerA'
+    : (matchedLearnedRule?.defaultScope ?? defaultScope);
+
+  let suggestedCategoryId =
+    matchedLearnedRule?.categoryId ?? omniDraft.suggestedCategoryId;
   if (
+    !matchedLearnedRule &&
     type === 'expense' &&
     /\bpao de acucar|zona sul|carrefour|assai|padaria|hortifruti|acougue|ifood|rappi|restaurante\b/.test(
       normDesc,
@@ -686,6 +825,7 @@ function classifyCandidate(
     paymentMethod,
     scope,
     installmentInfo,
+    matchedLearnedRule,
   };
 }
 

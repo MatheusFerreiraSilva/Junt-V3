@@ -1,7 +1,9 @@
 import { createSeedSnapshot } from '../data/seedHouseholdData';
 import {
   generateSampleStatementCSV,
+  normalizeMerchantPattern,
   parseBankStatementFile,
+  upsertLearnedMerchantRules,
 } from './statementImportParser';
 
 export function runStatementImportSelfTests(): {
@@ -149,6 +151,71 @@ OFXHEADER:100
     medSamplePreview.duplicateCount === 1 &&
       medSamplePreview.candidates[0]?.isDuplicate === true,
     'CSV de exemplo medical_shift detecta duplicidade automática em Jantar pós-plantão iFood',
+  );
+
+  // 4. V2 (Protocolo CADÊNCIA): Normalização, aplicação automática de learnedMerchantCategories e upsert imutável
+  const cleanedPattern = normalizeMerchantPattern('IFD*UBER DO BRASIL 12938');
+  assert(
+    cleanedPattern === 'UBER DO BRASIL',
+    `normalizeMerchantPattern converte "IFD*UBER DO BRASIL 12938" em "UBER DO BRASIL" (obtido: ${cleanedPattern})`,
+  );
+
+  const initialRules =
+    coupleState.household.settings.learnedMerchantCategories ?? [];
+  const learnedRules = upsertLearnedMerchantRules(
+    initialRules,
+    [
+      {
+        description: 'PAG*CLINICA VIDA PLENA 02/10',
+        categoryId: 'cat_saude',
+        scope: 'partnerA',
+      },
+      {
+        description: 'CLINICA VIDA PLENA 9941',
+        categoryId: 'cat_saude',
+        scope: 'partnerA',
+      },
+    ],
+    '2026-12-15',
+  );
+
+  const clinicaRule = learnedRules.find(
+    (r) => r.normalizedPattern === 'CLINICA VIDA PLENA',
+  );
+  assert(
+    Boolean(clinicaRule) &&
+      clinicaRule?.hitCount === 2 &&
+      clinicaRule?.updatedAt === '2026-12-15',
+    'upsertLearnedMerchantRules normaliza padrões equivalentes e incrementa hitCount sem mutação',
+  );
+
+  const learnedCsv = [
+    'Data;Descricao;Valor',
+    '15/12/2026;MP *CLINICA VIDA PLENA 4412;-320,00',
+  ].join('\n');
+
+  const learnedPreview = parseBankStatementFile({
+    fileName: 'learned.csv',
+    content: learnedCsv,
+    state: {
+      ...coupleState,
+      household: {
+        ...coupleState.household,
+        settings: {
+          ...coupleState.household.settings,
+          learnedMerchantCategories: learnedRules,
+        },
+      },
+    },
+    defaultScope: 'couple',
+  });
+
+  assert(
+    learnedPreview.candidates[0]?.suggestedCategoryId === 'cat_saude' &&
+      learnedPreview.candidates[0]?.scope === 'partnerA' &&
+      learnedPreview.candidates[0]?.matchedLearnedRule?.normalizedPattern ===
+        'CLINICA VIDA PLENA',
+    'parseBankStatementFile aplica categoria, escopo e matchedLearnedRule de learnedMerchantCategories',
   );
 
   return { passed: allOk, results };

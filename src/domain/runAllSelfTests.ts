@@ -1,5 +1,6 @@
 import { runSecurityResilienceSelfTests } from '../services/securityResilience.test';
 import { runCurrencySelfTests } from '../utils/currency.test';
+import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
@@ -12,6 +13,7 @@ import { runPhase9SelfTests } from './phase9.selftest';
 import { runRecurringEngineSelfTests } from './recurringEngine.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
+import { runWealthProjectionEngineSelfTests } from './wealthProjectionEngine.selftest';
 
 export interface SelfTestSuiteResult {
   name: string;
@@ -38,7 +40,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 14 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-05)
+ * Executa todas as 16 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-07)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -62,6 +64,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa 20 — Segurança, Checksum de Backup & Offline Queue', run: runSecurityResilienceSelfTests },
     { name: 'Etapa V2-04 — Microambientes & Navegação EIXO (4x15)', run: runMicroenvironmentConfigSelfTests },
     { name: 'Etapa V2-05 — Recorrências, Lei #11 & Anomalias (CADÊNCIA)', run: runRecurringEngineSelfTests },
+    { name: 'Etapa V2-06 — Radar de Ciclo de Cartão & Lei #12 (CADÊNCIA)', run: runCardCycleEngineSelfTests },
+    { name: 'Etapa V2-07 — Juros Compostos Reais & Liquidez (Leis #13 e #14)', run: runWealthProjectionEngineSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

@@ -113,6 +113,8 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── statementImportParser.ts   # Parser puro CSV/OFX/JSON, parcelas e deduplicação automática (Etapa 17)
     │   ├── microenvironmentConfig.ts  # Matriz declarativa ALFA x EIXO (4 Super-Abas x 15 Sub-Módulos + KPIs vivos) (Etapa V2-04)
     │   ├── recurringEngine.ts         # Motor de recorrências, Lei #11 (idempotência) & anomalias > 20% (Etapa V2-05)
+    │   ├── cardCycleEngine.ts         # Radar de ciclo de cartão, fôlego financeiro & Lei #12 (Etapa V2-06)
+    │   ├── wealthProjectionEngine.ts  # Juros compostos reais (Cents + bps), deflação IPCA & Lei #14 D+0/D+1 (Etapa V2-07)
     │   ├── runtimeInvariantAudit.ts   # Auditor em tempo real das 10 Leis Invioláveis (Etapa 21)
     │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
     │   ├── phase4.selftest.ts         # Autotestes Etapa 04
@@ -124,9 +126,11 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── flowLedgerHelpers.test.ts  # Autotestes Etapa 12 (Agrupamento Soma Zero & Filtros)
     │   ├── creditMedicalHelpers.selftest.ts # Autotestes Etapas 13 & 14 (Crédito & Carreira Médica)
     │   ├── wealthCoupleHelpers.selftest.ts  # Autotestes Etapas 15 & 16 (Patrimônio & Hub do Casal)
-    │   ├── statementImportParser.selftest.ts # Autotestes Etapa 17 (OFX, CSV, Duplicidades & Parcelas)
+    │   ├── statementImportParser.selftest.ts # Autotestes Etapa 17 & V2-06 (OFX, CSV, Duplicidades & Regras Aprendidas)
     │   ├── microenvironmentConfig.selftest.ts # Autotestes Etapa V2-04 (Microambientes EIXO 4x15)
     │   ├── recurringEngine.selftest.ts        # Autotestes Etapa V2-05 (Recorrências, Lei #11 & Anomalias)
+    │   ├── cardCycleEngine.selftest.ts        # Autotestes Etapa V2-06 (Radar de Ciclo de Cartão & Lei #12)
+    │   ├── wealthProjectionEngine.selftest.ts # Autotestes Etapa V2-07 (Juros Compostos Reais & Liquidez Escudo)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum
@@ -266,6 +270,7 @@ Acompanhe o plano completo de 6 Ondas e 24 Etapas em **`.ai-docs/06_ROADMAP_V2_M
 - [x] **Etapa V2-01 — Governança Documental, Matriz dos 10 Protocolos & Contratos Formais da V2** *(Concluída)*
 - [x] **Etapa V2-02 — Esqueleto Completo de Tipos V2 (`src/types/finance.ts`)** *(Concluída)*
 - [x] **Etapa V2-03 — Seeds Multi-Perfil V2 & Migração Segura V1 → V2 (`migrateSnapshotToV2`, `schemaVersion: 2`)** *(Concluída — Onda V2-1 100% encerrada)*
-- [x] **Etapas V2-04 & V2-05 — Matriz de Microambientes (`ALFA × EIXO`) & Motor Puro de Recorrências/Anomalias (`BETA × CADÊNCIA`)** *(Concluídas — 14/14 suítes de regressão aprovadas)*
-- [ ] **Etapas V2-06 & V2-07 — Radar de Ciclo de Cartão, Memória de Importação & Motor de Juros Compostos Reais** *(Próximos passos — Onda V2-2)*
-- [ ] **Etapas V2-08 a V2-24** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
+- [x] **Etapas V2-04 & V2-05 — Matriz de Microambientes (`ALFA × EIXO`) & Motor Puro de Recorrências/Anomalias (`BETA × CADÊNCIA`)** *(Concluídas)*
+- [x] **Etapas V2-06 & V2-07 — Radar de Ciclo de Cartão, Memória de Importação & Motor de Juros Compostos Reais** *(Concluídas — 16/16 suítes de regressão aprovadas)*
+- [ ] **Etapas V2-08 & V2-09 — Fiscal Médico Híbrido PF/PJ, VPL 2.0, Sandbox "E Se?" & Auditoria das 16 Leis Invioláveis** *(Próximos passos — fechamento da Onda V2-2)*
+- [ ] **Etapas V2-10 a V2-24** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
