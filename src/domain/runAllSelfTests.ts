@@ -2,6 +2,7 @@ import { runSecurityResilienceSelfTests } from '../services/securityResilience.t
 import { runCurrencySelfTests } from '../utils/currency.test';
 import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
+import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
 import { runOracleEnginesSelfTests } from './oracleEngines.selftest';
@@ -12,6 +13,7 @@ import { runPhase7SelfTests } from './phase7.selftest';
 import { runPhase8SelfTests } from './phase8.selftest';
 import { runPhase9SelfTests } from './phase9.selftest';
 import { runRecurringEngineSelfTests } from './recurringEngine.selftest';
+import { runRolloverEngineSelfTests } from './rolloverEngine.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
 import { runWealthProjectionEngineSelfTests } from './wealthProjectionEngine.selftest';
@@ -41,7 +43,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 17 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-09)
+ * Executa todas as 19 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-11)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -68,6 +70,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-06 — Radar de Ciclo de Cartão & Lei #12 (CADÊNCIA)', run: runCardCycleEngineSelfTests },
     { name: 'Etapa V2-07 — Juros Compostos Reais & Liquidez (Leis #13 e #14)', run: runWealthProjectionEngineSelfTests },
     { name: 'Etapa V2-09 — Oráculo Fiscal Híbrido PF/PJ (Lei #15) & VPL 2.0', run: runOracleEnginesSelfTests },
+    { name: 'Etapa V2-10 — ROLLOVER: Elasticidade 60/30/10, Carregamento & Reconciliação (Leis #17 e #18)', run: runRolloverEngineSelfTests },
+    { name: 'Etapa V2-11 — DECISÃO: Custeio Carimbado (Lei #19), Arena 3 Caminhos & Catálogo 20 Itens', run: runDecisionEngineSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

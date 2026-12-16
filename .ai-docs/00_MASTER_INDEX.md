@@ -117,6 +117,9 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── recurringEngine.ts         # Motor de recorrências, Lei #11 (idempotência) & anomalias > 20% (Etapa V2-05)
     │   ├── cardCycleEngine.ts         # Radar de ciclo de cartão, fôlego financeiro & Lei #12 (Etapa V2-06)
     │   ├── wealthProjectionEngine.ts  # Juros compostos reais (Cents + bps), deflação IPCA & Lei #14 D+0/D+1 (Etapa V2-07)
+    │   ├── rolloverAndReconciliationEngine.ts # Elasticidade 60/30/10, Carregamento e Reconciliação em 1 Toque (Etapa V2-10)
+    │   ├── decisionCatalogData.ts     # Catálogo pré-calibrado de 20 itens em 5 grupos do Protocolo DECISÃO (Etapa V2-11)
+    │   ├── decisionEngine.ts          # Custeio Carimbado (Lei #19), Arena 3 Caminhos, Mesada & Quarentena 48h (Etapa V2-11)
     │   ├── runtimeInvariantAudit.ts   # Auditor em tempo real das 10 Leis Invioláveis (Etapa 21)
     │   ├── domainSelectors.ts         # FACHADA ÚNICA consumida pela UI e Contexto
     │   ├── phase4.selftest.ts         # Autotestes Etapa 04
@@ -134,6 +137,8 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── cardCycleEngine.selftest.ts        # Autotestes Etapa V2-06 (Radar de Ciclo de Cartão & Lei #12)
     │   ├── wealthProjectionEngine.selftest.ts # Autotestes Etapa V2-07 (Juros Compostos Reais & Liquidez Escudo)
     │   ├── oracleEngines.selftest.ts        # Autotestes Etapa V2-09 (Oráculo Fiscal Híbrido & VPL 2.0)
+    │   ├── rolloverEngine.selftest.ts       # Autotestes Etapa V2-10 (ROLLOVER, Leis #17 e #18)
+    │   ├── decisionEngine.selftest.ts       # Autotestes Etapa V2-11 (DECISÃO, Catálogo 20 Itens & Lei #19)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests`)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum
@@ -278,5 +283,6 @@ Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_
 - [x] **Etapas V2-04 & V2-05 — Matriz de Microambientes (`ALFA × EIXO`) & Motor Puro de Recorrências/Anomalias (`BETA × CADÊNCIA`)** *(Concluídas)*
 - [x] **Etapas V2-06 & V2-07 — Radar de Ciclo de Cartão, Memória de Importação & Motor de Juros Compostos Reais** *(Concluídas)*
 - [x] **Etapas V2-08 & V2-09 — Consolidação V2.2 (`09_`, `10_`, Leis #17–#20, Tipos/Seeds/Migração ROLLOVER/DECISÃO/FECHAMENTO) & Oráculo Fiscal Híbrido PF/PJ + VPL 2.0 (`17/17` suítes)** *(Concluídas)*
-- [ ] **Etapas V2-10 & V2-11 — Motores Puros dos Protocolos ROLLOVER (`rolloverEngine.ts`) e DECISÃO (`decisionEngine.ts` com Catálogo Rápido de 20 Itens)** *(Próximos passos — Onda V2-2B)*
-- [ ] **Etapas V2-12 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
+- [x] **Etapas V2-10 & V2-11 — Motores Puros dos Protocolos ROLLOVER (`rolloverAndReconciliationEngine.ts`) e DECISÃO (`decisionCatalogData.ts` + `decisionEngine.ts` com Catálogo Rápido de 20 Itens — `19/19` suítes)** *(Concluídas)*
+- [ ] **Etapas V2-12 & V2-13 — Protocolo FECHAMENTO (`closingRitualEngine.ts`) & Laboratório Sandbox "E Se?" (`whatIfSandboxEngine.ts`)** *(Próximos passos — fechamento da Onda V2-2B)*
+- [ ] **Etapas V2-14 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
