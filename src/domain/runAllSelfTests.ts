@@ -1,6 +1,7 @@
 import { runSecurityResilienceSelfTests } from '../services/securityResilience.test';
 import { runCurrencySelfTests } from '../utils/currency.test';
 import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
+import { runCockpitFluxoScenariosSelfTests } from './cockpitFluxoScenarios.selftest';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
@@ -47,7 +48,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 23 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-16)
+ * Executa todas as 24 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-17)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -80,6 +81,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-13 — ORÁCULO: Laboratório Sandbox "E Se?" Isolado em Memória (Lei #16)', run: runWhatIfSandboxEngineSelfTests },
     { name: 'Etapas V2-14 & V2-15 — Onda V2-3: Fachada domainSelectors V2.2 & Ações Atômicas FinanceContext', run: runReactiveV2LayerSelfTests },
     { name: 'Etapa V2-16 — Onda V2-4: Navegação 2 Níveis (4 Super-Abas × 16 Blocos), Launcher ⌘K & Round-Trip V2.2', run: runMotionAndLauncherSelfTests },
+    { name: 'Etapa V2-17 — Onda V2-4: Fatiamento Cockpit + Fluxo, Desacoplamento Plantões & Cenários Reais', run: runCockpitFluxoScenariosSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

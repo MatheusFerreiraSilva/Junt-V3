@@ -25,6 +25,7 @@ export interface SafeToSpendHeroCardProps {
   partnerBName?: string;
   onNavigateToFlow: () => void;
   onQuickExpense: () => void;
+  onOpenDetail?: () => void;
 }
 
 const MONTH_NAMES = [
@@ -60,6 +61,7 @@ export const SafeToSpendHeroCard: React.FC<SafeToSpendHeroCardProps> = ({
   partnerBName = 'Parceiro B',
   onNavigateToFlow,
   onQuickExpense,
+  onOpenDetail,
 }) => {
   const [isMemoryExpanded, setIsMemoryExpanded] = useState(false);
 
@@ -93,8 +95,19 @@ export const SafeToSpendHeroCard: React.FC<SafeToSpendHeroCardProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <JuntoMascot mood={safeToSpend.mascotMood} size="sm" />
+          {onOpenDetail && (
+            <button
+              type="button"
+              onClick={onOpenDetail}
+              data-testid="hero-open-safe-to-spend-detail"
+              className="min-h-[42px] px-3.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <span>Entender cálculo</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onQuickExpense}

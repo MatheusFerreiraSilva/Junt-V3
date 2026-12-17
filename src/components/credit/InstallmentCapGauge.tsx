@@ -178,7 +178,7 @@ export const InstallmentCapGauge: React.FC<InstallmentCapGaugeProps> = ({
       </div>
 
       {/* Barra do Termômetro em relação ao Teto */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div
           className="h-3 w-full rounded-full overflow-hidden bg-[var(--bg-surface-elevated)]"
           role="progressbar"
@@ -198,6 +198,22 @@ export const InstallmentCapGauge: React.FC<InstallmentCapGaugeProps> = ({
             style={{ width: `${gaugeRatioPercent}%` }}
           />
         </div>
+
+        {(isOverCapNow ||
+          currentCommitmentPercent >= installmentCapPercent * 0.8) && (
+          <div
+            role="status"
+            className={`rounded-xl border px-3.5 py-2 text-xs font-semibold tabular-nums ${
+              isOverCapNow
+                ? 'border-[var(--pop-coral)]/45 bg-[#F15B4C]/12 text-[var(--text-coral)]'
+                : 'border-[#F59E0B]/45 bg-[#F9C846]/15 text-[var(--text-marigold)]'
+            }`}
+          >
+            {isOverCapNow
+              ? `Alerta de Teto: comprometimento (${formatPercent(currentCommitmentPercent, 1)}) ultrapassou o teto de ${installmentCapPercent}%.`
+              : `Zona de Atenção: parcelas atingiram ${formatPercent(currentCommitmentPercent, 1)} (acima de 80% do teto combinado).`}
+          </div>
+        )}
       </div>
 
       {/* Gráfico de Barras — Horizonte 12 Meses */}

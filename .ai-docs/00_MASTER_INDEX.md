@@ -146,7 +146,8 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── reactiveV2Layer.selftest.ts      # Autotestes Etapas V2-14 & V2-15 (Onda V2-3)
     │   ├── commandLauncherSearch.ts         # Catálogo puro & busca semântica do Command Launcher (Etapa V2-16)
     │   ├── motionAndLauncher.selftest.ts    # Autotestes Etapa V2-16 (Navegação 2 Níveis, Launcher Bento 2x2 & Round-Trip V2.2)
-    │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests` — 23 suítes)
+    │   ├── cockpitFluxoScenarios.selftest.ts # Autotestes Etapa V2-17 (Cenários reais Cockpit + Fluxo, Desacoplamento & Lei #11/#12/#15/#17/#18)
+    │   └── runAllSelfTests.ts               # Suíte unificada de regressão (`runAllJuntoSelfTests` — 24 suítes)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum & stripUndefinedDeep
     │   ├── firebaseAdapter.ts         # CloudSyncAdapter com fila offline (`junto_os_offline_queue_v1`), LWW & buildFirestoreHouseholdPayload
@@ -166,46 +167,54 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
         │   ├── JuntoLogo.tsx
         │   ├── PartnerMonogram.tsx
         │   ├── SubModuleContextBar.tsx  # Barra superior `← SuperAba` + pílulas irmãs roláveis (Etapa V2-16)
-        │   └── SuperTabHubScreen.tsx    # Tela intermediária colorida 2x2 com KPIs vivos e atalhos contextuais (Etapa V2-16)
-        ├── shared/                    # Biblioteca Pop-Bento compartilhada (Etapas 10, 19 & 20)
+        │   └── SuperTabHubScreen.tsx    # Tela intermediária colorida 2x2 com KPIs vivos e atalhos contextuais (Etapa V2-16 & V2-17)
+        ├── shared/                    # Biblioteca Pop-Bento compartilhada (Etapas 10, 19, 20 & V2-17)
         │   ├── AppErrorBoundary.tsx
         │   ├── BentoCard.tsx
         │   ├── JuntoMascot.tsx
         │   ├── KeyboardShortcutsModal.tsx
         │   ├── NotificationDrawer.tsx
+        │   ├── QuickBridgeModals.tsx    # Modais leves de ponte V2 (Fechamento, "E Se?" e Reconciliação guardada) (Etapa V2-17)
         │   ├── StatPill.tsx
-        │   ├── SystemDiagnosticsModal.tsx # Painel ao vivo 10 Leis + 12 Suítes + Telemetria (Etapa 21)
+        │   ├── SystemDiagnosticsModal.tsx # Painel ao vivo 20 Leis + 24 Suítes + Telemetria (Etapa 21 & V2)
         │   └── ToastFeedback.tsx
         ├── omni/                      # Lançamento universal inteligente (Etapa 10)
         │   └── OmniInputDrawer.tsx
-        ├── cockpit/                   # Tela Cockpit Principal — Regra dos 3 Blocos (Etapa 11)
+        ├── cockpit/                   # Super-Aba Cockpit — 4 Blocos Fatiados (Etapas 11 & V2-17)
         │   ├── CockpitScreen.tsx
+        │   ├── FixedCommitmentsView.tsx # Compromissos Fixos, Recorrências Pendentes & Faturas por Urgência (Etapa V2-17)
         │   ├── FoodPacingCard.tsx
+        │   ├── PacingDetailView.tsx     # Ritmo de Gastos, Isolamento Front-Loaded 01–10 & Razão Variável (Etapa V2-17)
         │   ├── ProtectedCommitmentsCard.tsx
+        │   ├── SafeToSpendDetailView.tsx # Memória de Cálculo Auditável, Honesty Box Médica & Ações 1-Toque (Etapa V2-17)
         │   └── SafeToSpendHeroCard.tsx
-        ├── credit/                    # Módulo de Crédito, Teto 12m, VPL & Carnês (Etapa 13)
+        ├── credit/                    # Módulo de Crédito, Ciclo Hoje, Teto 12m, VPL & Carnês (Etapas 13 & V2-17)
+        │   ├── BestCardTodayCard.tsx    # Radar de Ciclo & Melhor Cartão Hoje conectado a cardCycleEngine (Lei #12) (Etapa V2-17)
         │   ├── CreditHealthAndInstallments.tsx
         │   ├── CreditScreen.tsx
         │   ├── InstallmentCapGauge.tsx
         │   ├── InvoiceTripartiteCard.tsx
         │   └── PurchaseSimulatorModal.tsx
-        ├── medical/                   # Módulo Médico: Plantões, Impostos & Carreira (Etapa 14)
+        ├── medical/                   # Módulo Médico 100% Desacoplado de Patrimônio (Etapas 14 & V2-17)
         │   ├── CareerBreakEvenCard.tsx
         │   ├── HospitalScoreboardCard.tsx
         │   ├── MedicalCareerScreen.tsx
         │   ├── ShiftsReceivablesBoard.tsx
-        │   └── TaxRegimeAndVaultCard.tsx
+        │   └── TaxRegimeAndVaultCard.tsx # Oráculo Híbrido PF/PJ (Fator R, RBT12, Livro-Caixa) conectado a taxShiftEngine v2
         ├── couple/                    # Hub do Casal, Equalização, Combinados & Ajustes (Etapa 16)
         │   ├── CopilotWhatsAppCard.tsx
         │   ├── CoupleAgreementsBoard.tsx
         │   ├── CoupleHubScreen.tsx
         │   ├── HouseholdSettingsPanel.tsx
         │   └── PartnerEqualizationCard.tsx
-        ├── flow/                      # Hub de Fluxo, Razão, Orçamentos & Previsões (Etapa 12)
+        ├── flow/                      # Super-Aba Fluxo — Extrato, Contas Fixas, Elasticidade 60/30/10 & Saldo Real (Etapas 12 & V2-17)
+        │   ├── AccountReconciliationPanel.tsx # Reconciliação Bancária Auditada em 1 Toque & Precisão 90d (Lei #17)
         │   ├── CashflowCalendarForecast.tsx
         │   ├── CategoryBudgetsPanel.tsx
+        │   ├── ElasticityRolloverPanel.tsx # Elasticidade 60/30/10 (Teto vs. Chão >=10%), Front-Loaded & Carryover (Lei #18)
         │   ├── FlowHubScreen.tsx
         │   ├── QuickRebalanceModal.tsx
+        │   ├── RecurringRulesManagerPanel.tsx # CRUD Recorrências, Materialização Idempotente & Anomalias >20% (Lei #11)
         │   ├── ReinforcementProvenanceBar.tsx
         │   └── UnifiedLedgerList.tsx
         ├── import/                    # Importação Inteligente de Extratos CSV / OFX (Etapa 17)
@@ -298,5 +307,6 @@ Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_
 - [x] **Etapas V2-12 & V2-13 — Protocolo FECHAMENTO (`monthlyClosingEngine.ts`), Laboratório Sandbox "E Se?" (`whatIfSandboxEngine.ts`) & Auditoria Live das 20 Leis (`runtimeInvariantAudit.ts` — `21/21` suítes)** *(Concluídas — Onda V2-2B 100% encerrada)*
 - [x] **Etapas V2-14 & V2-15 — Expansão da Fachada `domainSelectors.ts` V2.2 & Evolução do Estado Reativo `FinanceContext.tsx` (`22/22` suítes — Onda V2-3 encerrada)** *(Concluídas)*
 - [x] **Etapa V2-16 (Nova Revisão Definitiva) — Arquitetura de Informação 2 Níveis (`Cockpit`, `Fluxo`, `Patrimônio`, `Casal`), Hub Colorido 2x2 (`SuperTabHubScreen`), Sidebar Desktop Descritiva (`272px`), Barra de Contexto (`SubModuleContextBar`), `Ajustes & Saúde` Utilitário & Remoção da Lupa Concorrente (`23/23` suítes)** *(Concluída)*
-- [ ] **Etapas V2-17 e V2-18 — Onda V2-4: Fatiamento Interno de `Cockpit`/`Fluxo` (`V2-17`) & Separação Limpa de `Patrimônio` 3 Potes + `Casal` vs. `SettingsScreen` (`V2-18`)** *(Próximos passos)*
+- [x] **Etapa V2-17 — Onda V2-4: Fatiamento Profundo dos 4 Blocos de `Cockpit` + 4 Blocos de `Fluxo` (Recorrências, Melhor Cartão Hoje, Elasticidade 60/30/10, Rollover, Reconciliação Bancária Auditada & Fiscal PF/PJ), Desacoplamento Total de `Plantões` fora de `Patrimônio`, Enxugamento de `App.tsx` (`QuickBridgeModals.tsx`) & Suíte #24 (`24/24` suítes, `194` asserções, `20/20` Leis)** *(Concluída)*
+- [ ] **Etapa V2-18 — Onda V2-4: Separação Limpa de `Patrimônio` 3 Potes (`WealthProtocolXScreen`) & `Casal` (`CoupleHubScreen`) vs. `SettingsScreen`** *(Próximo passo)*
 - [ ] **Etapas V2-19 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*

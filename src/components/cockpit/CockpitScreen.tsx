@@ -1,11 +1,16 @@
 import React, { useMemo } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
+  CalendarClock,
+  Coffee,
   CreditCard,
+  Gauge,
   GraduationCap,
   ListOrdered,
   Plus,
   Sparkles,
+  Stethoscope,
 } from 'lucide-react';
 import {
   useFinanceActions,
@@ -13,36 +18,53 @@ import {
   useFinanceUI,
 } from '../../context/FinanceContext';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
+import type { SubModuleId, SuperTabId } from '../../types/finance';
+import { formatBRL, formatPercent } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
 import type { FlowSubTab } from '../flow/FlowHubScreen';
-import { FoodPacingCard } from './FoodPacingCard';
-import { ProtectedCommitmentsCard } from './ProtectedCommitmentsCard';
+import { FixedCommitmentsView } from './FixedCommitmentsView';
+import { PacingDetailView } from './PacingDetailView';
+import { SafeToSpendDetailView } from './SafeToSpendDetailView';
 import { SafeToSpendHeroCard } from './SafeToSpendHeroCard';
 
 export interface CockpitScreenProps {
+  subModule?: SubModuleId;
+  onNavigateSubModule?: (superTab: SuperTabId, subModule: SubModuleId) => void;
   onNavigateFlow: (tab?: FlowSubTab) => void;
   onNavigateCredit: () => void;
 }
 
 export const CockpitScreen: React.FC<CockpitScreenProps> = ({
+  subModule = 'overview',
+  onNavigateSubModule,
   onNavigateFlow,
   onNavigateCredit,
 }) => {
   const { state, snapshot } = useFinanceData();
-  const { targetMonth, openOmni } = useFinanceUI();
   const {
-    toggleFixedBillStatus,
-    updateTransaction,
-    switchScenario,
-  } = useFinanceActions();
+    targetMonth,
+    openOmni,
+    openSubModule,
+    setClosingRitualOpen,
+  } = useFinanceUI();
+  const { toggleFixedBillStatus, switchScenario } = useFinanceActions();
+
+  const navigateSub = onNavigateSubModule ?? openSubModule;
 
   const { partnerA, partnerB } = useMemo(
     () => resolveHouseholdPartners(state.household),
     [state.household],
   );
 
-  const { cockpit, visibilityFlags } = snapshot;
+  const {
+    cockpit,
+    visibilityFlags,
+    medical,
+    recurrences,
+    cardCycles,
+    closingEligibility,
+  } = snapshot;
   const isSolo = state.household.profileMode === 'individual_solo';
 
   const greetingHeadline = useMemo(() => {
@@ -73,8 +95,96 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
     targetMonth,
   ]);
 
+  const urgentTopCommitments = useMemo(() => {
+    const rows: Array<{
+      id: string;
+      kindLabel: string;
+      title: string;
+      day: number;
+      amountCents: number;
+      statusLabel: string;
+      billId?: string;
+    }> = [];
+
+    for (const item of cockpit.fixedBillsSummary.items) {
+      if (item.status === 'paid') continue;
+      rows.push({
+        id: `bill_${item.bill.id}`,
+        kindLabel: 'Fixa',
+        title: item.bill.title,
+        day: item.bill.dueDay,
+        amountCents: item.effectiveAmountCents,
+        statusLabel: item.status === 'reserved' ? 'Reservada' : 'Pendente',
+        billId: item.bill.id,
+      });
+    }
+
+    for (const occ of recurrences.pendingOccurrences) {
+      const m = /^\d{4}-\d{2}-(\d{2})$/.exec(occ.expectedDate);
+      const day = m ? Number.parseInt(m[1], 10) : 15;
+      rows.push({
+        id: `occ_${occ.occurrenceKey}`,
+        kindLabel: occ.anomaly ? `Recorr. +${Math.round(occ.anomaly.deviationPercent)}%` : 'Recorrente',
+        title: occ.title,
+        day,
+        amountCents: occ.amountCents,
+        statusLabel: 'Prevista',
+      });
+    }
+
+    for (const card of cardCycles.cards) {
+      if (card.committedLimitCents <= 0) continue;
+      rows.push({
+        id: `card_${card.cardId}`,
+        kindLabel: 'Fatura',
+        title: card.cardName,
+        day: card.dueDay,
+        amountCents: card.committedLimitCents,
+        statusLabel: `Dia ${card.dueDay}`,
+      });
+    }
+
+    rows.sort((a, b) => a.day - b.day);
+    return rows.slice(0, 4);
+  }, [
+    cardCycles.cards,
+    cockpit.fixedBillsSummary.items,
+    recurrences.pendingOccurrences,
+  ]);
+
+  if (subModule === 'safe_to_spend') {
+    return <SafeToSpendDetailView />;
+  }
+
+  if (subModule === 'pacing') {
+    return <PacingDetailView />;
+  }
+
+  if (subModule === 'fixed_commitments') {
+    return <FixedCommitmentsView onNavigateFlow={onNavigateFlow} />;
+  }
+
+  const hasPendingShiftsSignal =
+    visibilityFlags.showMedicalModule &&
+    medical.shiftsSummary.pendingReceivableCount > 0;
+  const hasAnomalySignal = recurrences.anomalies.length > 0;
+  const hasClosingSignal = closingEligibility.isWindowOpen;
+  const showSmartStrip =
+    hasMonthActivity &&
+    (hasPendingShiftsSignal || hasAnomalySignal || hasClosingSignal);
+
+  const { foodPacing } = cockpit;
+  const elapsedPct = Math.min(
+    100,
+    Math.max(0, Math.round(foodPacing.elapsedTimeRatio * 100)),
+  );
+  const usedPct = Math.min(
+    100,
+    Math.max(0, Math.round(foodPacing.budgetUsedRatio * 100)),
+  );
+
   return (
-    <div className="space-y-5">
+    <div data-testid="cockpit-overview" className="space-y-5">
       {/* Saudação Editorial & Banner Contextual Faculdade */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
@@ -144,33 +254,224 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
             partnerBName={partnerB?.name}
             onNavigateToFlow={() => onNavigateFlow('ledger')}
             onQuickExpense={() => openOmni('expense')}
+            onOpenDetail={() => navigateSub('cockpit', 'safe_to_spend')}
           />
 
-          {/* Blocos 2 e 3: Ritmo de Gastos (5 col) + Compromissos Protegidos (7 col) */}
+          {/* Faixa Contextual Inteligente (apenas com sinais reais) */}
+          {showSmartStrip && (
+            <div
+              data-testid="cockpit-smart-strip"
+              className="flex flex-wrap items-center gap-2.5"
+            >
+              {hasPendingShiftsSignal && (
+                <button
+                  type="button"
+                  onClick={() => navigateSub('operations', 'shifts')}
+                  className="min-h-[38px] px-3.5 rounded-full bg-[#8B5CF6]/12 border border-[#8B5CF6]/35 text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 hover:border-[#8B5CF6] cursor-pointer"
+                >
+                  <Stethoscope className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span className="tabular-nums">
+                    {medical.shiftsSummary.pendingReceivableCount} plantão(ões)
+                    aguardando repasse ({formatBRL(medical.shiftsSummary.pendingNetCents)})
+                  </span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
+
+              {hasAnomalySignal && (
+                <button
+                  type="button"
+                  onClick={() => navigateSub('cockpit', 'fixed_commitments')}
+                  className="min-h-[38px] px-3.5 rounded-full bg-[#F15B4C]/12 border border-[#F15B4C]/35 text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 hover:border-[#F15B4C] cursor-pointer"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--text-coral)]" />
+                  <span className="tabular-nums">
+                    {recurrences.anomalies.length} conta(s) recorrente(s) acima
+                    de +20% da média
+                  </span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
+
+              {hasClosingSignal && (
+                <button
+                  type="button"
+                  onClick={() => setClosingRitualOpen(true)}
+                  className="min-h-[38px] px-3.5 rounded-full bg-[#F9C846]/18 border border-[#F59E0B]/45 text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 hover:border-[#F59E0B] cursor-pointer"
+                >
+                  <Coffee className="w-3.5 h-3.5 text-[var(--text-marigold)]" />
+                  <span>Janela do Ritual do Café aberta</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Resumo em 2 Colunas: Ritmo Diário + Contas Próximas */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             <div className="lg:col-span-5">
-              <FoodPacingCard
-                foodPacing={cockpit.foodPacing}
-                onAdjustBudgets={() => onNavigateFlow('budgets')}
-              />
+              <BentoCard
+                title="Ritmo Diário"
+                subtitle="Velocidade de consumo variável"
+                rightAction={
+                  <button
+                    type="button"
+                    onClick={() => navigateSub('cockpit', 'pacing')}
+                    data-testid="overview-open-pacing"
+                    className="min-h-[34px] px-3 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>Abrir ritmo</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                }
+                className="h-full flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-3.5">
+                  <div className="bento-subcard p-3 flex items-start gap-3">
+                    <Gauge className="w-4 h-4 text-[var(--text-marigold)] shrink-0 mt-0.5" />
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                        {foodPacing.headline}
+                      </p>
+                      <p className="text-xs text-[var(--text-secondary)] leading-snug">
+                        {foodPacing.humanMessage}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs tabular-nums">
+                      <span className="text-[var(--text-secondary)]">
+                        Ciclo decorrido ({foodPacing.elapsedDays}/
+                        {foodPacing.totalDaysInMonth}d)
+                      </span>
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        {formatPercent(foodPacing.elapsedTimeRatio * 100, 0)}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[var(--bg-surface-elevated)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--pop-cobalt)]"
+                        style={{ width: `${elapsedPct}%` }}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs tabular-nums pt-1">
+                      <span className="text-[var(--text-secondary)]">
+                        Consumido ({formatBRL(foodPacing.totalSpentCents)})
+                      </span>
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        {foodPacing.noBudgetConfigured
+                          ? 'Sem teto'
+                          : formatPercent(foodPacing.budgetUsedRatio * 100, 0)}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[var(--bg-surface-elevated)] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          foodPacing.status === 'critical'
+                            ? 'bg-[var(--pop-coral)]'
+                            : foodPacing.status === 'attention'
+                              ? 'bg-[var(--pop-marigold)]'
+                              : 'bg-[var(--pop-emerald)]'
+                        }`}
+                        style={{ width: `${usedPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bento-subcard px-3.5 py-2.5 flex items-center justify-between text-xs tabular-nums">
+                  <span className="text-[var(--text-secondary)]">
+                    Média atual vs. cota sugerida
+                  </span>
+                  <span className="font-bold text-[var(--text-primary)]">
+                    {formatBRL(foodPacing.dailyAverageSpentCents)} /{' '}
+                    {formatBRL(foodPacing.suggestedDailyQuotaCents)}
+                  </span>
+                </div>
+              </BentoCard>
             </div>
 
             <div className="lg:col-span-7">
-              <ProtectedCommitmentsCard
-                targetMonth={targetMonth}
-                fixedBillsSummary={cockpit.fixedBillsSummary}
-                showMedicalModule={visibilityFlags.showMedicalModule}
-                taxReserveVaultCents={cockpit.safeToSpend.taxReserveVaultCents}
-                programmedExpenses={cockpit.programmedExpenses}
-                onToggleFixedBillStatus={toggleFixedBillStatus}
-                onSettleProgrammedExpense={(txId) =>
-                  updateTransaction(txId, {
-                    isProgrammed: false,
-                    isSettled: true,
-                  })
+              <BentoCard
+                title="Contas Próximas"
+                subtitle="Top compromissos mais urgentes do ciclo"
+                rightAction={
+                  <button
+                    type="button"
+                    onClick={() => navigateSub('cockpit', 'fixed_commitments')}
+                    data-testid="overview-open-commitments"
+                    className="min-h-[34px] px-3 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>Ver todas</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 }
-                onQuickAddExpense={() => openOmni('expense')}
-              />
+                className="h-full flex flex-col justify-between gap-4"
+              >
+                {urgentTopCommitments.length === 0 ? (
+                  <div className="bento-subcard p-5 text-center space-y-2">
+                    <CalendarClock className="w-5 h-5 text-[var(--text-emerald)] mx-auto" />
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                      Nenhuma conta ou fatura pendente nesta competência.
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Todas as contas fixas estão liquidadas ou protegidas.
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="space-y-2">
+                    {urgentTopCommitments.map((item) => (
+                      <li
+                        key={item.id}
+                        className="bento-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">
+                              {item.title}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px] font-bold text-[var(--text-secondary)] shrink-0">
+                              {item.kindLabel}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[var(--text-secondary)] tabular-nums">
+                            Dia {item.day} · {formatBRL(item.amountCents)}
+                          </p>
+                        </div>
+
+                        {item.billId ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              toggleFixedBillStatus(item.billId!, targetMonth)
+                            }
+                            className="min-h-[34px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] hover:border-[var(--pop-lime)] cursor-pointer shrink-0"
+                          >
+                            {item.statusLabel}
+                          </button>
+                        ) : (
+                          <span className="text-xs font-semibold text-[var(--text-secondary)] tabular-nums shrink-0">
+                            {item.statusLabel}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs tabular-nums">
+                  <span className="text-[var(--text-secondary)]">
+                    Fixas liquidadas: {cockpit.fixedBillsSummary.paidCount}/
+                    {cockpit.fixedBillsSummary.totalCount}
+                  </span>
+                  <span className="font-bold text-[var(--text-primary)]">
+                    Restante pendente:{' '}
+                    {formatBRL(cockpit.fixedBillsSummary.pendingAmountCents)}
+                  </span>
+                </div>
+              </BentoCard>
             </div>
           </div>
         </>
@@ -198,7 +499,7 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
             className="min-h-[38px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-semibold inline-flex items-center gap-1.5 hover:border-[var(--border-strong)] transition-colors cursor-pointer"
           >
             <CreditCard className="w-3.5 h-3.5 text-[var(--pop-pink)]" />
-            <span>Simulador de Compra</span>
+            <span>Cartões &amp; Parcelas</span>
             <ArrowRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
           </button>
         </div>

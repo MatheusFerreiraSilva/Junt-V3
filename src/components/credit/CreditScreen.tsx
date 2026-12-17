@@ -7,6 +7,7 @@ import {
 } from '../../context/FinanceContext';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
+import { BestCardTodayCard } from './BestCardTodayCard';
 import { CreditHealthAndInstallments } from './CreditHealthAndInstallments';
 import { InstallmentCapGauge } from './InstallmentCapGauge';
 import { InvoiceTripartiteCard } from './InvoiceTripartiteCard';
@@ -28,7 +29,7 @@ export const CreditScreen: React.FC = () => {
 
   const [isSimulatorOpen, setSimulatorOpen] = useState(false);
 
-  const { credit } = snapshot;
+  const { credit, cardCycles } = snapshot;
   const hasCards = state.creditCards.length > 0;
   const hasAnyCreditActivity =
     hasCards &&
@@ -124,6 +125,12 @@ export const CreditScreen: React.FC = () => {
               </button>
             </div>
           )}
+
+          {/* Radar de Melhor Cartão Hoje (Protocolo CADÊNCIA — Lei #12) */}
+          <BestCardTodayCard
+            cardCycles={cardCycles}
+            onSelectCard={setSelectedCreditCardId}
+          />
 
           {/* Grid Principal: Raio-X Tripartite + Termômetro de Teto */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">

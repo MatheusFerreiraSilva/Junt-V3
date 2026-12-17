@@ -340,7 +340,10 @@ export const SuperTabHubScreen: React.FC = () => {
           <>
             <button
               type="button"
-              onClick={() => setImportOpen(true)}
+              onClick={() => {
+                openSubModule('operations', 'ledger');
+                setImportOpen(true);
+              }}
               data-testid="hub-quick-import-statement"
               className="min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
             >
@@ -350,7 +353,10 @@ export const SuperTabHubScreen: React.FC = () => {
             {primaryAccountId && (
               <button
                 type="button"
-                onClick={() => setReconcilingAccountId(primaryAccountId)}
+                onClick={() => {
+                  setReconcilingAccountId(primaryAccountId);
+                  openSubModule('operations', 'budgets_rollover');
+                }}
                 data-testid="hub-quick-reconcile"
                 className="min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
               >

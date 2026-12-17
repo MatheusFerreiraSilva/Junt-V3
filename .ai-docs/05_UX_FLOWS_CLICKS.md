@@ -160,5 +160,10 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - Entre o dia 25 e o dia 05 (ou por botão explícito `"Ritual do Café"`), o usuário percorre uma sequência serena de **7 cards (Atos 0 a 6)**: revisão rápida → *Wrapped* do mês → acerto/sobra do casal → slider *Pague-se Primeiro* → mapa semanal de essenciais S1–S4 → variáveis carimbadas + 3 insights → selo idempotente do novo mês (**Lei #20**).
 - Todos os **11 gráficos SVG puros** respondem ao clique/toque abrindo o filtro ou modal contextual correspondente (*drill-down* zero-fricção).
 
+### 6.7. Fluxos Fatiados de `Cockpit` + `Fluxo` & Atalhos Diretos do Hub (`V2-17`)
+- **Drill-Down em `Cockpit` (`overview` → `safe_to_spend` | `pacing` | `fixed_commitments`):** O botão `"Entender cálculo ->"` no card hero abre o detalhamento auditável da Liquidez Segura e da Honesty Box médica; `"Abrir ritmo"` isola o ritmo variável + despesas *front-loaded* (dias 01–10); `"Ver todas"` abre as contas agrupadas por urgência com botão 1-clique `"Lançar agora"` em recorrências pendentes (`materializeRecurringOccurrence`).
+- **Desacoplamento & Atalhos do Hub em `Fluxo` (`shifts`, `ledger`, `credit`, `budgets_rollover`):**
+  - `Plantões` (`MedicalCareerScreen`) opera de forma autônoma em `Fluxo` com 3 chips horizontais (`Agenda & Repasses`, `Hospitais & Hora`, `Impostos PF/PJ`), totalmente separado de `Patrimônio`.
+  - No Hub de `Fluxo`, `"Importar Extrato CSV/OFX"` leva direto para `operations -> ledger` abrindo o `StatementImportModal`, enquanto `"Calibrar Saldo Real"` pré-seleciona a conta principal em `reconcilingAccountId` e abre `operations -> budgets_rollover` já na aba **`Saldo Real`**.
 
 

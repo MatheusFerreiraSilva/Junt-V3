@@ -17,6 +17,7 @@ export interface BentoCardProps {
   rightAction?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  'data-testid'?: string;
 }
 
 const VARIANT_CLASSES: Record<BentoCardVariant, string> = {
@@ -55,12 +56,14 @@ export const BentoCard: React.FC<BentoCardProps> = ({
   rightAction,
   children,
   className = '',
+  'data-testid': testId,
 }) => {
   const hasHeader = Boolean(title || subtitle || rightAction);
   const hasGlow = heroGlow !== 'none';
 
   return (
     <section
+      data-testid={testId}
       className={`relative overflow-hidden rounded-3xl border p-5 sm:p-6 transition-colors bento-card-zenith ${VARIANT_CLASSES[variant]} ${className}`}
     >
       {hasGlow && (
