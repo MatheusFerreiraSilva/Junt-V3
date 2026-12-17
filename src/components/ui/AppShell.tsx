@@ -7,6 +7,7 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { getSuperTabMeta } from '../../domain/microenvironmentConfig';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import { CommandLauncherModal } from './CommandLauncherModal';
 import { FloatingPillDock } from './FloatingPillDock';
@@ -30,8 +31,12 @@ const SCENARIO_STUDIO_OPTIONS: Array<{
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const { state, snapshot, scenarioKey, syncStatus } = useFinanceData();
   const {
-    activeDestination,
-    setActiveDestination,
+    activeSuperTab,
+    activeSubModule,
+    activeViewMode,
+    openSuperTabHub,
+    openSettingsPanel,
+    setClosingRitualOpen,
     targetMonth,
     stepMonth,
     viewScope,
@@ -39,10 +44,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     setThemeMode,
     resolvedTheme,
     openOmni,
-    setCommandLauncherOpen,
     setNotificationsOpen,
     setAssistantOpen,
-    setShortcutsOpen,
   } = useFinanceUI();
   const { switchScenario, switchProfileMode, resetScenario } =
     useFinanceActions();
@@ -80,6 +83,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   ).length;
 
   const isCloudSynced = syncStatus === 'synced';
+  const activeSuperTabMeta = getSuperTabMeta(
+    activeSuperTab,
+    state.household.profileMode,
+  );
+  const activeSubModuleLabel =
+    snapshot.microenvironments[activeSuperTab]?.subModules.find(
+      (s) => s.id === activeSubModule,
+    )?.label ?? activeSuperTabMeta.label;
 
   return (
     <div
@@ -87,18 +98,17 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       className="junto-canvas min-h-screen font-ui text-[var(--text-primary)]"
     >
       <FloatingPillDock
-        activeDestination={activeDestination}
+        activeSuperTab={activeSuperTab}
+        activeViewMode={activeViewMode}
         profileMode={state.household.profileMode}
-        resolvedTheme={resolvedTheme}
-        shieldedMonths={snapshot.wealth.shieldStatus.shieldedMonths}
-        isShieldFloorBreached={snapshot.wealth.shieldStatus.isShieldFloorBreached}
-        onNavigate={setActiveDestination}
+        isClosingWindowOpen={snapshot.closingEligibility.isWindowOpen}
+        onSelectSuperTab={openSuperTabHub}
         onOpenOmniInput={() => openOmni()}
-        onToggleTheme={setThemeMode}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenClosingRitual={() => setClosingRitualOpen(true)}
+        onOpenSettings={openSettingsPanel}
       />
 
-      <div className="lg:pl-64 min-h-screen flex flex-col">
+      <div className="lg:pl-[272px] min-h-screen flex flex-col">
         <GlobalHeader
           householdName={state.household.name}
           profileMode={state.household.profileMode}
@@ -106,19 +116,26 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           partnerB={partnerBSpec}
           activeMonthKey={targetMonth}
           currentMonthKey={DEFAULT_MONTH_KEY}
+          activeSuperTab={activeSuperTab}
+          activeSuperTabLabel={activeSuperTabMeta.label}
+          activeSubModuleLabel={activeSubModuleLabel}
+          activeViewMode={activeViewMode}
+          resolvedTheme={resolvedTheme}
+          isClosingWindowOpen={snapshot.closingEligibility.isWindowOpen}
           onPrevMonth={() => stepMonth(-1)}
           onNextMonth={() => stepMonth(1)}
           viewScope={viewScope}
           onChangeViewScope={setViewScope}
           unreadNotificationsCount={unreadNotificationsCount}
-          onOpenCoupleHub={() => setActiveDestination('couple_hub')}
-          onOpenCommandLauncher={() => setCommandLauncherOpen(true)}
+          onOpenSuperTabHub={openSuperTabHub}
+          onOpenSettings={openSettingsPanel}
+          onOpenClosingRitual={() => setClosingRitualOpen(true)}
+          onToggleTheme={setThemeMode}
           onOpenNotifications={() => setNotificationsOpen(true)}
           onOpenAssistant={() => setAssistantOpen(true)}
-          onOpenShortcuts={() => setShortcutsOpen(true)}
         />
 
-        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-safe-dock lg:pb-10 space-y-5">
+        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-10 space-y-5">
           {/* Estúdio de Cenários Juntô (barra discreta conectada ao FinanceContext) */}
           <section
             aria-label="Estúdio de Cenários Juntô"

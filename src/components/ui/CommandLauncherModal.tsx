@@ -115,6 +115,8 @@ function renderIconByName(iconName: string, className: string) {
       return <SlidersHorizontal className={className} />;
     case 'Compass':
       return <Compass className={className} />;
+    case 'FlaskConical':
+      return <FlaskConical className={className} />;
     default:
       return <LayoutGrid className={className} />;
   }
@@ -149,6 +151,7 @@ export const CommandLauncherModal: React.FC = () => {
     isCommandLauncherOpen,
     setCommandLauncherOpen,
     navigateToModule,
+    openSettingsPanel,
     openOmni,
     setClosingRitualOpen,
     setWhatIfDrawerOpen,
@@ -249,13 +252,14 @@ export const CommandLauncherModal: React.FC = () => {
           setImportOpen(true);
           break;
         case 'diagnostics_20_laws':
-          navigateToModule('strategy', 'settings_vault');
+          openSettingsPanel();
           break;
       }
     },
     [
       navigateToModule,
       openOmni,
+      openSettingsPanel,
       primaryAccountId,
       setClosingRitualOpen,
       setCommandLauncherOpen,

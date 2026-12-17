@@ -30,9 +30,9 @@ export const SUB_MODULE_VISUAL_TOKENS: Record<
 > = {
   lime: {
     accent: 'lime',
-    borderClass: 'border-[#D2F865]/45',
-    bgSoftClass: 'bg-[#D2F865]/14',
-    textClass: 'text-[#D2F865]',
+    borderClass: 'border-[#A3C938]/55 dark:border-[#D2F865]/45',
+    bgSoftClass: 'bg-[#D2F865]/18 dark:bg-[#D2F865]/14',
+    textClass: 'text-[#4D6308] dark:text-[#D2F865]',
     badgeClass: 'bg-[#D2F865] text-[#141518]',
     glowHex: '#D2F865',
   },
@@ -40,56 +40,63 @@ export const SUB_MODULE_VISUAL_TOKENS: Record<
     accent: 'emerald',
     borderClass: 'border-[#10B981]/45',
     bgSoftClass: 'bg-[#10B981]/14',
-    textClass: 'text-[#10B981]',
-    badgeClass: 'bg-[#10B981]/18 text-[#10B981] border border-[#10B981]/35',
+    textClass: 'text-[#047857] dark:text-[#34D399]',
+    badgeClass:
+      'bg-[#10B981]/18 text-[#047857] dark:text-[#34D399] border border-[#10B981]/35',
     glowHex: '#10B981',
   },
   cobalt: {
     accent: 'cobalt',
     borderClass: 'border-[#4B6BFB]/45',
     bgSoftClass: 'bg-[#4B6BFB]/14',
-    textClass: 'text-[#4B6BFB]',
-    badgeClass: 'bg-[#4B6BFB]/18 text-[#6E88FF] border border-[#4B6BFB]/35',
+    textClass: 'text-[#2D4AE0] dark:text-[#7C95FF]',
+    badgeClass:
+      'bg-[#4B6BFB]/18 text-[#2D4AE0] dark:text-[#7C95FF] border border-[#4B6BFB]/35',
     glowHex: '#4B6BFB',
   },
   coral: {
     accent: 'coral',
     borderClass: 'border-[#F15B4C]/45',
     bgSoftClass: 'bg-[#F15B4C]/14',
-    textClass: 'text-[#F15B4C]',
-    badgeClass: 'bg-[#F15B4C]/18 text-[#F15B4C] border border-[#F15B4C]/35',
+    textClass: 'text-[#C93629] dark:text-[#F87171]',
+    badgeClass:
+      'bg-[#F15B4C]/18 text-[#C93629] dark:text-[#F87171] border border-[#F15B4C]/35',
     glowHex: '#F15B4C',
   },
   amber: {
     accent: 'amber',
-    borderClass: 'border-[#F9C846]/45',
-    bgSoftClass: 'bg-[#F9C846]/14',
-    textClass: 'text-[#F9C846]',
-    badgeClass: 'bg-[#F9C846] text-[#141518]',
+    borderClass: 'border-[#F9C846]/50',
+    bgSoftClass: 'bg-[#F9C846]/16',
+    textClass: 'text-[#B45309] dark:text-[#F9C846]',
+    badgeClass:
+      'bg-[#F9C846]/25 text-[#92400E] dark:text-[#F9C846] border border-[#F9C846]/45',
     glowHex: '#F9C846',
   },
   violet: {
     accent: 'violet',
     borderClass: 'border-[#8B5CF6]/45',
     bgSoftClass: 'bg-[#8B5CF6]/14',
-    textClass: 'text-[#8B5CF6]',
-    badgeClass: 'bg-[#8B5CF6]/18 text-[#A78BFA] border border-[#8B5CF6]/35',
+    textClass: 'text-[#6D28D9] dark:text-[#A78BFA]',
+    badgeClass:
+      'bg-[#8B5CF6]/18 text-[#6D28D9] dark:text-[#A78BFA] border border-[#8B5CF6]/35',
     glowHex: '#8B5CF6',
   },
   sky: {
     accent: 'sky',
     borderClass: 'border-[#0EA5E9]/45',
     bgSoftClass: 'bg-[#0EA5E9]/14',
-    textClass: 'text-[#0EA5E9]',
-    badgeClass: 'bg-[#0EA5E9]/18 text-[#38BDF8] border border-[#0EA5E9]/35',
+    textClass: 'text-[#0369A1] dark:text-[#38BDF8]',
+    badgeClass:
+      'bg-[#0EA5E9]/18 text-[#0369A1] dark:text-[#38BDF8] border border-[#0EA5E9]/35',
     glowHex: '#0EA5E9',
   },
   slate: {
     accent: 'slate',
     borderClass: 'border-slate-400/35',
     bgSoftClass: 'bg-slate-500/12',
-    textClass: 'text-slate-300',
-    badgeClass: 'bg-slate-500/20 text-slate-200 border border-slate-400/30',
+    textClass: 'text-slate-700 dark:text-slate-300',
+    badgeClass:
+      'bg-slate-500/18 text-slate-700 dark:text-slate-200 border border-slate-400/30',
     glowHex: '#64748B',
   },
 };
@@ -98,6 +105,18 @@ export function getSubModuleVisualToken(
   accent: ModuleAccentColor,
 ): SubModuleVisualToken {
   return SUB_MODULE_VISUAL_TOKENS[accent];
+}
+
+export interface SuperTabMeta {
+  id: SuperTabId;
+  label: string;
+  sidebarSubtitle: string;
+  hubEyebrow: string;
+  hubTitle: string;
+  hubSubtitle: string;
+  accentColor: ModuleAccentColor;
+  iconName: string;
+  shortcutKey: '1' | '2' | '3' | '4';
 }
 
 export interface MicroenvironmentSubModule {
@@ -111,23 +130,102 @@ export interface MicroenvironmentSubModule {
   badgeText: string;
   badgeTone: 'positive' | 'warning' | 'danger' | 'neutral';
   hidden: boolean;
+  requiresMedicalMode?: boolean;
 }
 
 export interface MicroenvironmentDefinition {
   id: SuperTabId;
   label: string;
   subtitle: string;
+  sidebarSubtitle: string;
+  hubEyebrow: string;
+  hubSubtitle: string;
+  accentColor: ModuleAccentColor;
+  shortcutKey: '1' | '2' | '3' | '4';
   iconName: string;
   defaultSubModule: SubModuleId;
   subModules: MicroenvironmentSubModule[];
 }
 
-const PROFILE_BADGE_LABELS: Record<ProfileMode, string> = {
-  medical_shift: 'Casal Médico',
-  couple_standard: 'Casal Padrão',
-  college_mode: 'Faculdade',
-  individual_solo: 'Solo',
-};
+export const SUPER_TAB_ORDER: readonly SuperTabId[] = [
+  'cockpit',
+  'operations',
+  'wealth',
+  'strategy',
+];
+
+/**
+ * Metadados descritivos de cada uma das 4 Super-Abas (Cockpit, Fluxo, Patrimônio, Casal),
+ * adaptados em linguagem clara ao `ProfileMode` ativo.
+ */
+export function getSuperTabMeta(
+  superTab: SuperTabId,
+  profileMode: ProfileMode,
+): SuperTabMeta {
+  const isMedical = profileMode === 'medical_shift';
+  const isSolo = profileMode === 'individual_solo';
+
+  switch (superTab) {
+    case 'cockpit':
+      return {
+        id: 'cockpit',
+        label: 'Cockpit',
+        sidebarSubtitle: 'Livre hoje, ritmo e contas',
+        hubEyebrow: 'Comando do Dia',
+        hubTitle: 'Cockpit',
+        hubSubtitle:
+          'Quanto está livre hoje, em que ritmo vai o mês e quais contas vencem logo.',
+        accentColor: 'emerald',
+        iconName: 'LayoutGrid',
+        shortcutKey: '1',
+      };
+    case 'operations':
+      return {
+        id: 'operations',
+        label: 'Fluxo',
+        sidebarSubtitle: isMedical
+          ? 'Plantões, extrato, cartões e teto'
+          : 'Extrato, cartões e teto',
+        hubEyebrow: 'Dinheiro em Movimento',
+        hubTitle: 'Fluxo',
+        hubSubtitle: isMedical
+          ? 'Entradas, plantões médicos, extrato do mês, cartões de crédito e orçamento.'
+          : 'Entradas e saídas do mês, cartões de crédito, parcelas e orçamento por categoria.',
+        accentColor: 'cobalt',
+        iconName: 'ArrowLeftRight',
+        shortcutKey: '2',
+      };
+    case 'wealth':
+      return {
+        id: 'wealth',
+        label: 'Patrimônio',
+        sidebarSubtitle: 'Escudo, 3 potes, juros e sobras',
+        hubEyebrow: 'Reserva & Futuro',
+        hubTitle: 'Patrimônio',
+        hubSubtitle:
+          'Proteção imediata D+0, seus 3 potes de longo prazo, juros reais e destino das sobras.',
+        accentColor: 'amber',
+        iconName: 'Vault',
+        shortcutKey: '3',
+      };
+    case 'strategy':
+      return {
+        id: 'strategy',
+        label: 'Casal',
+        sidebarSubtitle: isSolo
+          ? 'Acordos, compras e "E Se?"'
+          : 'Rateio, acordos, compras e "E Se?"',
+        hubEyebrow: isSolo ? 'Plano & Decisões' : 'Casa, Acordos & Decisões',
+        hubTitle: isSolo ? 'Meu Espaço' : 'Casal',
+        hubSubtitle: isSolo
+          ? 'Combinados pessoais, decisão de compras grandes e simulações "E Se?" sem risco.'
+          : 'Quem deve a quem, combinados do casal, decisão de compra e simulações "E Se?".',
+        accentColor: 'violet',
+        iconName: 'Users',
+        shortcutKey: '4',
+      };
+  }
+}
 
 /**
  * Resolve o sub-módulo inicial padrão de uma Super-Aba conforme o perfil operacional ativo.
@@ -140,11 +238,11 @@ export function resolveDefaultSubModule(
     case 'cockpit':
       return 'overview';
     case 'operations':
-      return profileMode === 'medical_shift' ? 'shifts' : 'credit';
+      return profileMode === 'medical_shift' ? 'shifts' : 'ledger';
     case 'wealth':
-      return 'all_pots';
+      return 'shield';
     case 'strategy':
-      return 'calendar_invoices';
+      return 'couple_sync';
   }
 }
 
@@ -165,7 +263,7 @@ export function mapLegacyDestinationToModule(
     case 'wealth_medical':
       return profileMode === 'medical_shift'
         ? { superTab: 'operations', subModule: 'shifts' }
-        : { superTab: 'wealth', subModule: 'all_pots' };
+        : { superTab: 'wealth', subModule: 'pots' };
     case 'couple_hub':
       return { superTab: 'strategy', subModule: 'couple_sync' };
   }
@@ -173,7 +271,7 @@ export function mapLegacyDestinationToModule(
 
 /**
  * Mapeia a hierarquia V2 (`SuperTabId` + `SubModuleId`) de volta à rota legada V1 (`LegacyNavDestination`),
- * preservando 100% da compatibilidade com atalhos e telas existentes até a conclusão da Onda V2-4.
+ * preservando compatibilidade com componentes internos até a conclusão de V2-17 e V2-18.
  */
 export function mapModuleToLegacyDestination(
   superTab: SuperTabId,
@@ -184,21 +282,18 @@ export function mapModuleToLegacyDestination(
       return 'cockpit';
     case 'operations':
       if (subModule === 'shifts') return 'wealth_medical';
-      if (subModule === 'ledger' || subModule === 'budgets') return 'flow';
-      return 'credit';
+      if (subModule === 'credit') return 'credit';
+      return 'flow';
     case 'wealth':
       return 'wealth_medical';
     case 'strategy':
-      if (subModule === 'calendar_invoices' || subModule === 'forecast_macro') {
-        return 'flow';
-      }
       return 'couple_hub';
   }
 }
 
 /**
- * Constrói o mapa declarativo completo das 4 Super-Abas Institucionais e seus 15 Sub-módulos
- * com KPIs vivos extraídos exclusivamente de `FullAppDomainSnapshot` e `DomainSnapshotInput`.
+ * Constrói o mapa declarativo completo das 4 Super-Abas (Cockpit, Fluxo, Patrimônio, Casal)
+ * e seus 16 blocos de produto com KPIs vivos vindos exclusivamente de `FullAppDomainSnapshot`.
  */
 export function buildMicroenvironmentsMap(
   snapshot: FullAppDomainSnapshot,
@@ -243,21 +338,38 @@ export function buildMicroenvironmentsMap(
     .toFixed(1)
     .replace('.', ',')} meses`;
 
-  const forecastPoints = snapshot.flowHub.macroForecast.points;
-  const endHorizonCashCents =
-    forecastPoints.length > 0
-      ? forecastPoints[forecastPoints.length - 1].projectedCashEndCents
-      : 0;
+  const projected12mRealCents =
+    snapshot.wealthProjections?.totalProjected12mRealCents ??
+    shieldStatus.totalWealthCents;
 
+  const windfallBaseCents =
+    snapshot.rolloverSummary?.elasticity.structuralSlackCents > 0
+      ? snapshot.rolloverSummary.elasticity.structuralSlackCents
+      : Math.max(0, safeToSpend.safeToSpendCents);
+
+  const quarantineWaitingCount = (state.wishQuarantine ?? []).filter(
+    (w) => w.status === 'cooling_off' || w.status === 'ready_to_decide',
+  ).length;
+
+  const activeAgreementsCount = state.agreements.length;
   const isSolo = profileMode === 'individual_solo';
-  const cardsCount = state.creditCards.length;
+
+  const cockpitMeta = getSuperTabMeta('cockpit', profileMode);
+  const operationsMeta = getSuperTabMeta('operations', profileMode);
+  const wealthMeta = getSuperTabMeta('wealth', profileMode);
+  const strategyMeta = getSuperTabMeta('strategy', profileMode);
 
   return {
     cockpit: {
       id: 'cockpit',
-      label: 'Cockpit',
-      subtitle: 'Comando Diário',
-      iconName: 'LayoutGrid',
+      label: cockpitMeta.label,
+      subtitle: cockpitMeta.sidebarSubtitle,
+      sidebarSubtitle: cockpitMeta.sidebarSubtitle,
+      hubEyebrow: cockpitMeta.hubEyebrow,
+      hubSubtitle: cockpitMeta.hubSubtitle,
+      accentColor: cockpitMeta.accentColor,
+      shortcutKey: cockpitMeta.shortcutKey,
+      iconName: cockpitMeta.iconName,
       defaultSubModule: resolveDefaultSubModule('cockpit', profileMode),
       subModules: [
         {
@@ -265,22 +377,37 @@ export function buildMicroenvironmentsMap(
           superTab: 'cockpit',
           label: 'Visão Geral',
           shortLabel: 'Visão Geral',
-          description: 'Liquidez verificável e pulso imediato do mês.',
-          accentColor: 'lime',
+          description: 'Resumo completo do mês e pulso imediato em um olhar.',
+          accentColor: 'emerald',
           iconName: 'LayoutGrid',
           badgeText: formatBRL(rawNetCents),
           badgeTone: rawNetCents < 0 ? 'danger' : 'positive',
           hidden: false,
         },
         {
-          id: 'daily_pace',
+          id: 'safe_to_spend',
           superTab: 'cockpit',
-          label: 'Livre Hoje & Ritmo',
+          label: 'Livre Hoje',
+          shortLabel: 'Livre Hoje',
+          description: 'Cota diária segura já descontando cofre de fixas e impostos.',
+          accentColor: 'lime',
+          iconName: 'ShieldCheck',
+          badgeText: `${formatBRL(safeToSpend.dailySafeQuotaCents)}/dia`,
+          badgeTone:
+            safeToSpend.safeToSpendCents < 0 ? 'danger' : 'positive',
+          hidden: false,
+        },
+        {
+          id: 'pacing',
+          superTab: 'cockpit',
+          label: 'Ritmo Diário',
           shortLabel: 'Ritmo Diário',
-          description: 'Cota diária segura e velocidade dos gastos variáveis.',
+          description: 'Velocidade dos gastos variáveis frente aos dias do ciclo.',
           accentColor: 'amber',
           iconName: 'Gauge',
-          badgeText: `${formatBRL(safeToSpend.dailySafeQuotaCents)}/dia`,
+          badgeText: foodPacing.noBudgetConfigured
+            ? formatBRL(foodPacing.spentCents)
+            : `${Math.round(foodPacing.percentSpent)}% do teto`,
           badgeTone:
             foodPacing.status === 'critical'
               ? 'danger'
@@ -292,11 +419,11 @@ export function buildMicroenvironmentsMap(
         {
           id: 'fixed_commitments',
           superTab: 'cockpit',
-          label: 'Despesas Fixas',
-          shortLabel: 'Fixas & Cofre',
-          description: 'Boletos carimbados no cofre e contas do ciclo.',
+          label: 'Contas Próximas',
+          shortLabel: 'Contas',
+          description: 'Boletos carimbados no cofre e contas fixas do ciclo.',
           accentColor: 'cobalt',
-          iconName: 'ShieldCheck',
+          iconName: 'CalendarDays',
           badgeText:
             pendingBillsCount > 0
               ? `${pendingBillsCount} ${pendingBillsCount === 1 ? 'pendente' : 'pendentes'}`
@@ -308,31 +435,52 @@ export function buildMicroenvironmentsMap(
     },
     operations: {
       id: 'operations',
-      label: 'Operações',
-      subtitle: 'Fluxo, Plantões & Crédito',
-      iconName: 'ArrowLeftRight',
+      label: operationsMeta.label,
+      subtitle: operationsMeta.sidebarSubtitle,
+      sidebarSubtitle: operationsMeta.sidebarSubtitle,
+      hubEyebrow: operationsMeta.hubEyebrow,
+      hubSubtitle: operationsMeta.hubSubtitle,
+      accentColor: operationsMeta.accentColor,
+      shortcutKey: operationsMeta.shortcutKey,
+      iconName: operationsMeta.iconName,
       defaultSubModule: resolveDefaultSubModule('operations', profileMode),
       subModules: [
         {
           id: 'shifts',
           superTab: 'operations',
-          label: 'Plantões & Repasses',
+          label: 'Plantões & Renda',
           shortLabel: 'Plantões',
-          description: 'Competência vs. caixa, cofre fiscal e placar hospitalar.',
+          description: 'Agenda médica, repasses por hospital e cofre fiscal.',
           accentColor: 'emerald',
           iconName: 'Stethoscope',
           badgeText: formatBRL(shiftsHeadlineCents),
           badgeTone:
             shiftsSummary.totalShiftsCount > 0 ? 'positive' : 'neutral',
           hidden: !snapshot.visibilityFlags.showMedicalModule,
+          requiresMedicalMode: true,
+        },
+        {
+          id: 'ledger',
+          superTab: 'operations',
+          label: 'Extrato & Fixas',
+          shortLabel: 'Extrato',
+          description: 'Livro-razão unificado, triagem e contas recorrentes.',
+          accentColor: 'cobalt',
+          iconName: 'ArrowLeftRight',
+          badgeText: `${ledgerCount} ${ledgerCount === 1 ? 'item' : 'itens'}`,
+          badgeTone:
+            snapshot.flowHub.possibleDuplicateCount > 0
+              ? 'warning'
+              : 'neutral',
+          hidden: false,
         },
         {
           id: 'credit',
           superTab: 'operations',
-          label: 'Crédito & Parcelas',
-          shortLabel: 'Crédito',
-          description: 'Raio-X tripartite da fatura, teto 12m e carnês.',
-          accentColor: 'cobalt',
+          label: 'Cartões & Parcelas',
+          shortLabel: 'Cartões',
+          description: 'Fatura tripartite, melhor cartão hoje e teto 12m.',
+          accentColor: 'amber',
           iconName: 'CreditCard',
           badgeText: `${formatBRL(tripartiteSummary.totalInvoiceCents)} · ${currentIcPct}%`,
           badgeTone:
@@ -344,26 +492,11 @@ export function buildMicroenvironmentsMap(
           hidden: false,
         },
         {
-          id: 'ledger',
+          id: 'budgets_rollover',
           superTab: 'operations',
-          label: 'Despesas Fixas & Extrato',
-          shortLabel: 'Extrato',
-          description: 'Livro-razão unificado, triagem e recorrências.',
-          accentColor: 'coral',
-          iconName: 'ArrowLeftRight',
-          badgeText: `${ledgerCount} ${ledgerCount === 1 ? 'lançamento' : 'lançamentos'}`,
-          badgeTone:
-            snapshot.flowHub.possibleDuplicateCount > 0
-              ? 'warning'
-              : 'neutral',
-          hidden: false,
-        },
-        {
-          id: 'budgets',
-          superTab: 'operations',
-          label: 'Orçamentos & Tetos',
-          shortLabel: 'Orçamentos',
-          description: 'Limites por categoria com proveniência rastreável.',
+          label: 'Orçamento & Teto',
+          shortLabel: 'Orçamento',
+          description: 'Elasticidade 60/30/10, remanejamento e tetos do mês.',
           accentColor: 'violet',
           iconName: 'PieChart',
           badgeText: `${budgetUsedPct}% usado`,
@@ -378,28 +511,20 @@ export function buildMicroenvironmentsMap(
     },
     wealth: {
       id: 'wealth',
-      label: 'Patrimônio',
-      subtitle: 'Protocolo X em 3 Blocos',
-      iconName: 'Vault',
+      label: wealthMeta.label,
+      subtitle: wealthMeta.sidebarSubtitle,
+      sidebarSubtitle: wealthMeta.sidebarSubtitle,
+      hubEyebrow: wealthMeta.hubEyebrow,
+      hubSubtitle: wealthMeta.hubSubtitle,
+      accentColor: wealthMeta.accentColor,
+      shortcutKey: wealthMeta.shortcutKey,
+      iconName: wealthMeta.iconName,
       defaultSubModule: resolveDefaultSubModule('wealth', profileMode),
       subModules: [
         {
-          id: 'all_pots',
+          id: 'shield',
           superTab: 'wealth',
-          label: 'Visão Geral & Roteador',
-          shortLabel: '3 Blocos',
-          description: 'Patrimônio consolidado e distribuição automática.',
-          accentColor: 'lime',
-          iconName: 'Vault',
-          badgeText: formatBRL(shieldStatus.totalWealthCents),
-          badgeTone:
-            shieldStatus.totalWealthCents > 0 ? 'positive' : 'neutral',
-          hidden: false,
-        },
-        {
-          id: 'shield_p1',
-          superTab: 'wealth',
-          label: 'Bloco 1 · Escudo',
+          label: 'Escudo D+0',
           shortLabel: 'Escudo',
           description: 'Reserva imediata D+0/D+1 de blindagem familiar.',
           accentColor: 'emerald',
@@ -409,75 +534,65 @@ export function buildMicroenvironmentsMap(
           hidden: false,
         },
         {
-          id: 'dreams_p2',
+          id: 'pots',
           superTab: 'wealth',
-          label: 'Bloco 2 · Sonhos',
-          shortLabel: 'Sonhos',
-          description: 'Metas de curto e médio prazo com data alvo.',
-          accentColor: 'sky',
-          iconName: 'Sparkles',
-          badgeText: formatBRL(shieldStatus.dreamsBalanceCents),
+          label: '3 Potes & Metas',
+          shortLabel: '3 Potes',
+          description: 'Escudo, Sonhos com data alvo e Liberdade Financeira.',
+          accentColor: 'amber',
+          iconName: 'Vault',
+          badgeText: formatBRL(shieldStatus.totalWealthCents),
           badgeTone:
-            shieldStatus.dreamsBalanceCents > 0 ? 'positive' : 'neutral',
+            shieldStatus.totalWealthCents > 0 ? 'positive' : 'neutral',
           hidden: false,
         },
         {
-          id: 'freedom_p3',
+          id: 'projections',
           superTab: 'wealth',
-          label: 'Bloco 3 · Longo Prazo',
-          shortLabel: 'Longo Prazo',
-          description: 'Liberdade financeira e juros compostos reais.',
-          accentColor: 'amber',
+          label: 'Juros & Projeção',
+          shortLabel: 'Projeção',
+          description: 'Crescimento nominal vs. poder de compra descontado IPCA.',
+          accentColor: 'sky',
           iconName: 'TrendingUp',
-          badgeText: formatBRL(shieldStatus.freedomBalanceCents),
-          badgeTone:
-            shieldStatus.freedomBalanceCents > 0 ? 'positive' : 'neutral',
+          badgeText: `${formatBRL(projected12mRealCents)} · 12m`,
+          badgeTone: 'positive',
+          hidden: false,
+        },
+        {
+          id: 'windfall',
+          superTab: 'wealth',
+          label: 'Destino de Sobras',
+          shortLabel: 'Sobras',
+          description: 'Roteador automático de sobras do mês, bônus e 13º.',
+          accentColor: 'lime',
+          iconName: 'Sparkles',
+          badgeText: formatBRL(windfallBaseCents),
+          badgeTone: windfallBaseCents > 0 ? 'positive' : 'neutral',
           hidden: false,
         },
       ],
     },
     strategy: {
       id: 'strategy',
-      label: 'Estratégia',
-      subtitle: 'Calendário, Faturas & Casal',
-      iconName: 'Compass',
+      label: strategyMeta.label,
+      subtitle: strategyMeta.sidebarSubtitle,
+      sidebarSubtitle: strategyMeta.sidebarSubtitle,
+      hubEyebrow: strategyMeta.hubEyebrow,
+      hubSubtitle: strategyMeta.hubSubtitle,
+      accentColor: strategyMeta.accentColor,
+      shortcutKey: strategyMeta.shortcutKey,
+      iconName: strategyMeta.iconName,
       defaultSubModule: resolveDefaultSubModule('strategy', profileMode),
       subModules: [
         {
-          id: 'calendar_invoices',
-          superTab: 'strategy',
-          label: 'Calendário & Faturas',
-          shortLabel: 'Calendário',
-          description: 'Fluxo diário com vales de caixa e radar de cartões.',
-          accentColor: 'cobalt',
-          iconName: 'CalendarDays',
-          badgeText: `${cardsCount} ${cardsCount === 1 ? 'cartão' : 'cartões'}`,
-          badgeTone: snapshot.flowHub.calendarCashflow.hasCashValley
-            ? 'danger'
-            : 'neutral',
-          hidden: false,
-        },
-        {
-          id: 'forecast_macro',
-          superTab: 'strategy',
-          label: 'Horizonte 3–24m',
-          shortLabel: 'Horizonte',
-          description: 'Projeção de longo alcance e simulações estratégicas.',
-          accentColor: 'violet',
-          iconName: 'LineChart',
-          badgeText: formatBRL(endHorizonCashCents),
-          badgeTone: endHorizonCashCents < 0 ? 'danger' : 'positive',
-          hidden: false,
-        },
-        {
           id: 'couple_sync',
           superTab: 'strategy',
-          label: isSolo ? 'Meu Perfil' : 'Casal & Acerto',
-          shortLabel: isSolo ? 'Perfil' : 'Casal',
+          label: isSolo ? 'Meu Espaço' : 'Acerto & Rateio',
+          shortLabel: isSolo ? 'Espaço' : 'Acerto',
           description: isSolo
-            ? 'Metas individuais, combinados próprios e resumo.'
-            : 'Equalização bilateral, combinados e resumo WhatsApp.',
-          accentColor: 'emerald',
+            ? 'Metas individuais e resumo completo do ciclo.'
+            : 'Quem deve a quem no mês e resumo pronto para WhatsApp.',
+          accentColor: 'violet',
           iconName: 'Users',
           badgeText: isSolo
             ? 'Solo'
@@ -492,15 +607,45 @@ export function buildMicroenvironmentsMap(
           hidden: false,
         },
         {
-          id: 'settings_vault',
+          id: 'agreements',
           superTab: 'strategy',
-          label: 'Ajustes & Cofre',
-          shortLabel: 'Ajustes',
-          description: 'Regime fiscal, contas, cartões, importação e backup.',
-          accentColor: 'slate',
+          label: 'Mesada & Acordos',
+          shortLabel: 'Acordos',
+          description: 'Combinados da casa, mesadas carimbadas e histórico.',
+          accentColor: 'cobalt',
           iconName: 'SlidersHorizontal',
-          badgeText: PROFILE_BADGE_LABELS[profileMode],
+          badgeText: `${activeAgreementsCount} ${activeAgreementsCount === 1 ? 'acordo' : 'acordos'}`,
           badgeTone: 'neutral',
+          hidden: false,
+        },
+        {
+          id: 'decision',
+          superTab: 'strategy',
+          label: 'Decidir Compra',
+          shortLabel: 'Decidir',
+          description: 'Arena 3 caminhos, catálogo rápido e Quarentena 48h.',
+          accentColor: 'amber',
+          iconName: 'Compass',
+          badgeText:
+            quarantineWaitingCount > 0
+              ? `${quarantineWaitingCount} em espera`
+              : 'Arena 3 vias',
+          badgeTone: quarantineWaitingCount > 0 ? 'warning' : 'neutral',
+          hidden: false,
+        },
+        {
+          id: 'whatif',
+          superTab: 'strategy',
+          label: 'Simulador "E Se?"',
+          shortLabel: 'E Se?',
+          description:
+            profileMode === 'medical_shift'
+              ? 'Teste plantões, compras ou cortes sem salvar nos saldos.'
+              : 'Teste renda extra, compras ou cortes sem salvar nos saldos.',
+          accentColor: 'emerald',
+          iconName: 'FlaskConical',
+          badgeText: 'Sandbox seguro',
+          badgeTone: 'positive',
           hidden: false,
         },
       ],

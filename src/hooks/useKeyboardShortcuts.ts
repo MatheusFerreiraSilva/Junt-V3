@@ -17,10 +17,18 @@ function isEditableElement(target: EventTarget | null): boolean {
  */
 export function useKeyboardShortcuts(): void {
   const {
-    setActiveDestination,
+    activeViewMode,
+    openSuperTabHub,
+    closeSettingsPanel,
     stepMonth,
     isCommandLauncherOpen,
     setCommandLauncherOpen,
+    isClosingRitualOpen,
+    setClosingRitualOpen,
+    isWhatIfDrawerOpen,
+    setWhatIfDrawerOpen,
+    reconcilingAccountId,
+    setReconcilingAccountId,
     isOmniOpen,
     openOmni,
     closeOmni,
@@ -67,6 +75,21 @@ export function useKeyboardShortcuts(): void {
           setShortcutsOpen(false);
           return;
         }
+        if (isClosingRitualOpen) {
+          event.preventDefault();
+          setClosingRitualOpen(false);
+          return;
+        }
+        if (isWhatIfDrawerOpen) {
+          event.preventDefault();
+          setWhatIfDrawerOpen(false);
+          return;
+        }
+        if (reconcilingAccountId) {
+          event.preventDefault();
+          setReconcilingAccountId(null);
+          return;
+        }
         if (isOmniOpen) {
           event.preventDefault();
           closeOmni();
@@ -90,6 +113,11 @@ export function useKeyboardShortcuts(): void {
         if (isOnboardingOpen) {
           event.preventDefault();
           setOnboardingOpen(false);
+          return;
+        }
+        if (activeViewMode === 'settings') {
+          event.preventDefault();
+          closeSettingsPanel();
         }
         return;
       }
@@ -156,23 +184,19 @@ export function useKeyboardShortcuts(): void {
       switch (event.key) {
         case '1':
           event.preventDefault();
-          setActiveDestination('cockpit');
+          openSuperTabHub('cockpit');
           break;
         case '2':
           event.preventDefault();
-          setActiveDestination('flow');
+          openSuperTabHub('operations');
           break;
         case '3':
           event.preventDefault();
-          setActiveDestination('credit');
+          openSuperTabHub('wealth');
           break;
         case '4':
           event.preventDefault();
-          setActiveDestination('wealth_medical');
-          break;
-        case '5':
-          event.preventDefault();
-          setActiveDestination('couple_hub');
+          openSuperTabHub('strategy');
           break;
         default:
           break;
@@ -182,7 +206,10 @@ export function useKeyboardShortcuts(): void {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    activeViewMode,
     closeOmni,
+    closeSettingsPanel,
+    isClosingRitualOpen,
     isCommandLauncherOpen,
     isGeminiOpen,
     isImportOpen,
@@ -190,14 +217,19 @@ export function useKeyboardShortcuts(): void {
     isOmniOpen,
     isOnboardingOpen,
     isShortcutsOpen,
+    isWhatIfDrawerOpen,
     openOmni,
-    setActiveDestination,
+    openSuperTabHub,
+    reconcilingAccountId,
+    setClosingRitualOpen,
     setCommandLauncherOpen,
     setGeminiOpen,
     setImportOpen,
     setNotificationsOpen,
     setOnboardingOpen,
+    setReconcilingAccountId,
     setShortcutsOpen,
+    setWhatIfDrawerOpen,
     stepMonth,
     undoLastAction,
   ]);

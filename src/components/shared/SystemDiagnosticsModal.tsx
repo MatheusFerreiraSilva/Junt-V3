@@ -107,7 +107,7 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
                 Diagnóstico de Integridade &amp; Saúde do Sistema
               </h2>
               <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                Auditoria em tempo real das 10 Leis Invioláveis e regressão matemática
+                Auditoria em tempo real das {lawsReport.totalLaws} Leis Invioláveis e regressão matemática
               </p>
             </div>
           </div>
@@ -230,7 +230,7 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
               className="w-full min-h-[40px] flex items-center justify-between text-left text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <span>
-                Auditoria ao Vivo — 10 Leis Invioláveis ({lawsReport.passedCount}/{lawsReport.totalLaws})
+                Auditoria ao Vivo — {lawsReport.totalLaws} Leis Invioláveis ({lawsReport.passedCount}/{lawsReport.totalLaws})
               </span>
               {showLawsList ? (
                 <ChevronUp className="w-4 h-4" />

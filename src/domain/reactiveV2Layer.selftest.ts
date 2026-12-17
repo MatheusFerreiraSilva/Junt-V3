@@ -121,13 +121,18 @@ export function runReactiveV2LayerSelfTests(): {
     fromLegacyMed.subModule,
   );
   const backFromCredit = mapModuleToLegacyDestination('operations', 'credit');
-  const backFromWealth = mapModuleToLegacyDestination('wealth', 'all_pots');
+  const backFromWealth = mapModuleToLegacyDestination('wealth', 'pots');
+  const backFromBudgets = mapModuleToLegacyDestination(
+    'operations',
+    'budgets_rollover',
+  );
   assert(
     fromLegacyMed.superTab === 'operations' &&
       fromLegacyMed.subModule === 'shifts' &&
       backToLegacyMed === 'wealth_medical' &&
       backFromCredit === 'credit' &&
-      backFromWealth === 'wealth_medical',
+      backFromWealth === 'wealth_medical' &&
+      backFromBudgets === 'flow',
     'Mapeamento bidirecional V1 <-> SuperTab/SubModule preserva compatibilidade de rotas',
   );
 

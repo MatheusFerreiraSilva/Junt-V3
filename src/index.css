@@ -236,6 +236,94 @@ body {
   transform: scale(0.985);
 }
 
+/* Motion System — Transições de Super-Aba Hub 2x2 & Entrada de Sub-Módulo */
+@keyframes juntoHubTitleEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes juntoHubCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes juntoModuleEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.junto-hub-title-enter {
+  animation: juntoHubTitleEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.junto-hub-card-enter {
+  animation: juntoHubCardEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.junto-hub-stagger-0 {
+  animation-delay: 0ms;
+}
+
+.junto-hub-stagger-1 {
+  animation-delay: 45ms;
+}
+
+.junto-hub-stagger-2 {
+  animation-delay: 90ms;
+}
+
+.junto-hub-stagger-3 {
+  animation-delay: 135ms;
+}
+
+.junto-module-enter {
+  animation: juntoModuleEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.junto-bento-card {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+@media (hover: hover) {
+  .junto-bento-card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.junto-bento-card:active {
+  transform: scale(0.985);
+}
+
+.junto-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.junto-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

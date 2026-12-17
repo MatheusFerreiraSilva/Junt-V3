@@ -12,11 +12,10 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: ShortcutEntry[] }> = [
     title: 'Navegação Rápida',
     items: [
       { keys: ['Ctrl / ⌘', 'K'], description: 'Abrir Command Launcher Bento 2x2' },
-      { keys: ['1'], description: 'Ir para o Cockpit Executivo' },
-      { keys: ['2'], description: 'Ir para o Hub de Fluxo' },
-      { keys: ['3'], description: 'Ir para Crédito & Parcelas' },
-      { keys: ['4'], description: 'Ir para Plantões / Protocolo X' },
-      { keys: ['5'], description: 'Ir para Hub do Casal & Ajustes' },
+      { keys: ['1'], description: 'Abrir Super-Aba Cockpit' },
+      { keys: ['2'], description: 'Abrir Super-Aba Fluxo' },
+      { keys: ['3'], description: 'Abrir Super-Aba Patrimônio' },
+      { keys: ['4'], description: 'Abrir Super-Aba Casal' },
     ],
   },
   {

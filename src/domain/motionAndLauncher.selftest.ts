@@ -72,8 +72,8 @@ export function runMotionAndLauncherSelfTests(): {
   );
 
   assert(
-    standardVisible.length === 14,
-    'Perfil couple_standard expõe exatamente 14 sub-módulos no Command Launcher',
+    standardVisible.length === 15,
+    'Perfil couple_standard expõe exatamente 15 sub-módulos no Command Launcher',
     results,
   );
   assert(
@@ -96,8 +96,8 @@ export function runMotionAndLauncherSelfTests(): {
   );
 
   assert(
-    medicalVisible.length === 15,
-    'Perfil medical_shift expõe todos os 15 sub-módulos no Command Launcher',
+    medicalVisible.length === 16,
+    'Perfil medical_shift expõe todos os 16 sub-módulos no Command Launcher',
     results,
   );
   assert(
@@ -115,9 +115,8 @@ export function runMotionAndLauncherSelfTests(): {
     hasBankAccount: medicalState.accounts.length > 0,
   });
   assert(
-    cartoesSearch.modules.some((m) => m.subModule.id === 'credit') &&
-      cartoesSearch.modules.some((m) => m.subModule.id === 'calendar_invoices'),
-    'Busca "cartoes" (sem acento) encontra Crédito & Parcelas e Calendário & Faturas',
+    cartoesSearch.modules.some((m) => m.subModule.id === 'credit'),
+    'Busca "cartoes" (sem acento) encontra Cartões & Parcelas',
     results,
   );
 
@@ -129,8 +128,8 @@ export function runMotionAndLauncherSelfTests(): {
     hasBankAccount: true,
   });
   assert(
-    escudoSearch.modules.some((m) => m.subModule.id === 'shield_p1'),
-    'Busca "ESCUDO" encontra Bloco 1 · Escudo',
+    escudoSearch.modules.some((m) => m.subModule.id === 'shield'),
+    'Busca "ESCUDO" encontra Escudo D+0',
     results,
   );
 
@@ -180,8 +179,30 @@ export function runMotionAndLauncherSelfTests(): {
   });
   assert(
     decisaoSearch.actions.some((a) => a.id === 'what_if') &&
+      decisaoSearch.modules.some((m) => m.subModule.id === 'decision') &&
       decisaoSearch.modules.some((m) => m.subModule.id === 'credit'),
     'Busca "decisao" (sem acento) retorna ações e módulos ligados a decisão',
+    results,
+  );
+
+  const ajustesSearch = filterCommandLauncherItems({
+    microenvironments: medicalSnap.microenvironments,
+    profileMode: 'medical_shift',
+    query: 'ajustes',
+    isClosingWindowOpen: false,
+    hasBankAccount: true,
+  });
+  const saudeSearch = filterCommandLauncherItems({
+    microenvironments: medicalSnap.microenvironments,
+    profileMode: 'medical_shift',
+    query: 'saude',
+    isClosingWindowOpen: false,
+    hasBankAccount: true,
+  });
+  assert(
+    ajustesSearch.actions.some((a) => a.id === 'diagnostics_20_laws') &&
+      saudeSearch.actions.some((a) => a.id === 'diagnostics_20_laws'),
+    'Buscas "ajustes" e "saude" encontram Ajustes, Saúde & 20 Leis',
     results,
   );
 

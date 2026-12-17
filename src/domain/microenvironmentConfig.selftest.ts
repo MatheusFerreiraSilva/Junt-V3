@@ -4,6 +4,7 @@ import { selectFullAppSnapshot } from './domainSelectors';
 import {
   buildMicroenvironmentsMap,
   getSubModuleVisualToken,
+  getSuperTabMeta,
   mapLegacyDestinationToModule,
   resolveDefaultSubModule,
   type LegacyNavDestination,
@@ -11,7 +12,7 @@ import {
 
 function assert(condition: boolean, message: string): void {
   if (!condition) {
-    throw new Error(`Falha na asserção (Etapa V2-04): ${message}`);
+    throw new Error(`Falha na asserção (Etapa V2-04 / V2-16): ${message}`);
   }
 }
 
@@ -29,14 +30,22 @@ export function runMicroenvironmentConfigSelfTests(): {
   });
   const medMap = buildMicroenvironmentsMap(medSnapshot, medState);
 
-  // 1. 4 Super-Abas e 15 sub-módulos únicos sem duplicação de ID
+  // 1. 4 Super-Abas intuitivas e 16 blocos únicos sem duplicação de ID
+  assert(
+    medMap.cockpit.label === 'Cockpit' &&
+      medMap.operations.label === 'Fluxo' &&
+      medMap.wealth.label === 'Patrimônio' &&
+      medMap.strategy.label === 'Casal',
+    'As 4 Super-Abas devem exibir rótulos literais Cockpit, Fluxo, Patrimônio e Casal.',
+  );
+
   const superTabs: SuperTabId[] = ['cockpit', 'operations', 'wealth', 'strategy'];
   const allSubModuleIds = new Set<string>();
   let totalSubModules = 0;
 
   for (const tab of superTabs) {
     const def = medMap[tab];
-    assert(Boolean(def) && def.subModules.length > 0, `Super-Aba ${tab} deve possuir sub-módulos.`);
+    assert(Boolean(def) && def.subModules.length === 4, `Super-Aba ${tab} deve possuir 4 blocos.`);
     for (const sub of def.subModules) {
       assert(!allSubModuleIds.has(sub.id), `Sub-módulo duplicado detectado: ${sub.id}`);
       allSubModuleIds.add(sub.id);
@@ -46,18 +55,21 @@ export function runMicroenvironmentConfigSelfTests(): {
     }
   }
   assert(
-    totalSubModules === 15,
-    `Esperados exatamente 15 sub-módulos na V2, obtidos ${totalSubModules}.`,
+    totalSubModules === 16,
+    `Esperados exatamente 16 blocos na V2, obtidos ${totalSubModules}.`,
   );
-  results.push('Estrutura 4 Super-Abas × 15 Sub-módulos sem IDs duplicados validada');
+  results.push('Estrutura 4 Super-Abas (Cockpit, Fluxo, Patrimônio, Casal) × 16 Blocos sem IDs duplicados validada');
 
   // 2. Adaptação por ProfileMode (`medical_shift` vs `couple_standard`)
   const medShiftsSub = medMap.operations.subModules.find((s) => s.id === 'shifts');
   assert(
     Boolean(medShiftsSub) &&
+      medShiftsSub!.requiresMedicalMode === true &&
       medShiftsSub!.hidden === false &&
-      resolveDefaultSubModule('operations', 'medical_shift') === 'shifts',
-    'Perfil medical_shift deve exibir shifts e defini-lo como sub-módulo padrão de Operações.',
+      resolveDefaultSubModule('operations', 'medical_shift') === 'shifts' &&
+      getSuperTabMeta('operations', 'medical_shift').sidebarSubtitle ===
+        'Plantões, extrato, cartões e teto',
+    'Perfil medical_shift deve exibir shifts e defini-lo como padrão de Fluxo.',
   );
 
   const stdState = createSeedSnapshot('couple_standard', '2026-12-14');
@@ -68,30 +80,34 @@ export function runMicroenvironmentConfigSelfTests(): {
   });
   const stdMap = buildMicroenvironmentsMap(stdSnapshot, stdState);
   const stdShiftsSub = stdMap.operations.subModules.find((s) => s.id === 'shifts');
+  const stdVisibleOps = stdMap.operations.subModules.filter((s) => !s.hidden);
   assert(
     Boolean(stdShiftsSub) &&
       stdShiftsSub!.hidden === true &&
-      resolveDefaultSubModule('operations', 'couple_standard') === 'credit',
-    'Perfil couple_standard deve ocultar shifts e definir credit como padrão de Operações.',
+      stdVisibleOps.length === 3 &&
+      resolveDefaultSubModule('operations', 'couple_standard') === 'ledger' &&
+      getSuperTabMeta('operations', 'couple_standard').sidebarSubtitle ===
+        'Extrato, cartões e teto',
+    'Perfil couple_standard deve ocultar shifts (3 blocos ativos) e definir ledger como padrão de Fluxo.',
   );
-  results.push('Adaptação por ProfileMode (medical_shift vs couple_standard) validada');
+  results.push('Adaptação por ProfileMode (medical_shift 16 blocos vs couple_standard 15 ativos) validada');
 
-  // 3. Patrimônio em 3 Blocos dedicados + KPIs formatados em BRL / meses
+  // 3. Patrimônio desacoplado (Escudo D+0, 3 Potes, Juros & Sobras) + KPIs vivos
   const wealthIds = medMap.wealth.subModules.map((s) => s.id);
   assert(
-    wealthIds.includes('all_pots') &&
-      wealthIds.includes('shield_p1') &&
-      wealthIds.includes('dreams_p2') &&
-      wealthIds.includes('freedom_p3'),
-    'Super-Aba Patrimônio deve conter all_pots e os 3 blocos shield_p1, dreams_p2 e freedom_p3.',
+    wealthIds.includes('shield') &&
+      wealthIds.includes('pots') &&
+      wealthIds.includes('projections') &&
+      wealthIds.includes('windfall'),
+    'Super-Aba Patrimônio deve conter shield, pots, projections e windfall.',
   );
-  const allPotsBadge = medMap.wealth.subModules.find((s) => s.id === 'all_pots')?.badgeText ?? '';
-  const shieldBadge = medMap.wealth.subModules.find((s) => s.id === 'shield_p1')?.badgeText ?? '';
+  const potsBadge = medMap.wealth.subModules.find((s) => s.id === 'pots')?.badgeText ?? '';
+  const shieldBadge = medMap.wealth.subModules.find((s) => s.id === 'shield')?.badgeText ?? '';
   assert(
-    allPotsBadge.includes('R$') && shieldBadge.includes('meses') && shieldBadge.includes(','),
-    `KPIs do Patrimônio devem formatar BRL e meses com vírgula (obtido: ${allPotsBadge} | ${shieldBadge}).`,
+    potsBadge.includes('R$') && shieldBadge.includes('meses') && shieldBadge.includes(','),
+    `KPIs do Patrimônio devem formatar BRL e meses com vírgula (obtido: ${potsBadge} | ${shieldBadge}).`,
   );
-  results.push('Patrimônio em 3 Blocos dedicados e KPIs vivos formatados validados');
+  results.push('Patrimônio em 4 blocos (Escudo, 3 Potes, Juros & Sobras) com KPIs vivos validado');
 
   // 4. Conversão retrocompatível de rotas legadas da V1
   const legacyRoutes: LegacyNavDestination[] = [
@@ -113,12 +129,12 @@ export function runMicroenvironmentConfigSelfTests(): {
     mapLegacyDestinationToModule('wealth_medical', 'medical_shift').superTab === 'operations' &&
       mapLegacyDestinationToModule('wealth_medical', 'medical_shift').subModule === 'shifts' &&
       mapLegacyDestinationToModule('wealth_medical', 'couple_standard').superTab === 'wealth' &&
-      mapLegacyDestinationToModule('wealth_medical', 'couple_standard').subModule === 'all_pots',
-    'Conversão de wealth_medical deve desacoplar medical_shift para operations/shifts e couple_standard para wealth/all_pots.',
+      mapLegacyDestinationToModule('wealth_medical', 'couple_standard').subModule === 'pots',
+    'Conversão de wealth_medical deve desacoplar medical_shift para operations/shifts e couple_standard para wealth/pots.',
   );
   results.push('Mapeamento retrocompatível de todas as rotas V1 validado');
 
-  // 5. Modo solo adapta rótulo de estratégia
+  // 5. Modo solo adapta rótulo de Casal -> Meu Espaço
   const soloState = createSeedSnapshot('individual_solo', '2026-12-14');
   const soloSnapshot = selectFullAppSnapshot(soloState, {
     targetMonth: '2026-12',
@@ -128,8 +144,8 @@ export function runMicroenvironmentConfigSelfTests(): {
   const soloMap = buildMicroenvironmentsMap(soloSnapshot, soloState);
   const soloCoupleSub = soloMap.strategy.subModules.find((s) => s.id === 'couple_sync');
   assert(
-    soloCoupleSub?.label === 'Meu Perfil' && soloCoupleSub?.badgeText === 'Solo',
-    'Modo individual_solo deve adaptar rótulo e badge de couple_sync para Meu Perfil / Solo.',
+    soloCoupleSub?.label === 'Meu Espaço' && soloCoupleSub?.badgeText === 'Solo',
+    'Modo individual_solo deve adaptar rótulo e badge de couple_sync para Meu Espaço / Solo.',
   );
   results.push('Adaptação do sub-módulo strategy/couple_sync para individual_solo validada');
 

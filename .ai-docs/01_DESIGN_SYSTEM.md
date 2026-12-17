@@ -167,35 +167,26 @@ Toda tela (`screens/*`) e todo card de dados (`components/*`) deve implementar e
 
 ---
 
-## 10. Arquitetura Visual V2 — 4 Super-Abas & Command Launcher Bento Colorido (Protocolo ALFA × EIXO)
+## 10. Arquitetura Visual V2 — 4 Super-Abas Intuitivas & Navegação em 2 Níveis (Protocolo ALFA × EIXO)
 
-Para evoluir a `FloatingPillDock` da V1 (onde `Plantões` e `Patrimônio` dividiam a 4ª posição) para uma estrutura capaz de escalar com clareza espacial em todos os perfis, o **Protocolo ALFA × EIXO** estabelece:
+Para eliminar menus profundos e tornar cada área imediatamente compreensível para o usuário final, o **Protocolo ALFA × EIXO** adota uma arquitetura em **2 níveis + rota utilitária**, preservando simetria tátil multi-device:
 
-### 10.1. As 4 Super-Abas Institucionais + Botão Central `+`
-A barra móvel (`< 768px`) e a Dock Tablet (`768px..1023px`) preservam a simetria tátil **2 à esquerda + `+` central elevado + 2 à direita**:
-1. **Esquerda 1 — `Cockpit` (`SuperTabId: 'cockpit'`):** Resumo executivo (*Livre Hoje*, Ritmo de Gastos, Compromissos Protegidos, Alertas de Anomalia & Recorrências Pendentes).
-2. **Esquerda 2 — `Operações` (`SuperTabId: 'operations'`):** Sub-módulos operacionais desacoplados: Extrato Unificado & Triagem, Central de Recorrências & Calendário, Cartões/Fatura Tripartite + Radar de Ciclo, e Plantões & Carreira Médica *(quando `showMedicalModule`)*.
+### 10.1. As 4 Super-Abas (`Cockpit`, `Fluxo`, `Patrimônio`, `Casal`) + Botão Central `+`
+A barra móvel (`< 768px`) e a Dock Tablet (`768px..1023px`) preservam a simetria **2 à esquerda + `+` central elevado + 2 à direita**, com espaçamento calibrado (`flex-1 min-w-0 px-1` no mobile) para que `"Patrimônio"` nunca trunque:
+1. **Esquerda 1 — `Cockpit` (`SuperTabId: 'cockpit'`, Esmeralda):** *Livre hoje, ritmo e contas* (`overview`, `safe_to_spend`, `pacing`, `fixed_commitments`).
+2. **Esquerda 2 — `Fluxo` (`SuperTabId: 'operations'`, Cobalto):** *Extrato, cartões e teto* (ou *Plantões, extrato, cartões e teto* quando `profileMode === 'medical_shift'`). Inclui `shifts` (médico), `ledger`, `credit` e `budgets_rollover`.
 3. **Centro Elevado — `+` (`Omni-Input`):** Drawer universal com parser NLP instantâneo.
-4. **Direita 1 — `Patrimônio` (`SuperTabId: 'wealth'`):** Os 3 Blocos de Liquidez (*Bloco 1: Escudo `D+0`*, *Bloco 2: Sonhos*, *Bloco 3: Longo Prazo*), Calculadora de Juros Compostos Reais (`CDI` vs. `IPCA`) e Roteador de Recursos Extras (`Windfall`).
-5. **Direita 2 — `Estratégia` (`SuperTabId: 'strategy'`):** Laboratório Sandbox `"E Se?"`, Simulador VPL 2.0 conectado ao cartão, Inteligência Fiscal Médica Híbrida PF/PJ, Hub do Casal (Equalização, Combinados, Copiloto WhatsApp) e Ajustes do Espaço.
+4. **Direita 1 — `Patrimônio` (`SuperTabId: 'wealth'`, Âmbar):** *Escudo, 3 potes, juros e sobras* (`shield`, `pots`, `projections`, `windfall`).
+5. **Direita 2 — `Casal` (`SuperTabId: 'strategy'`, Violeta):** *Rateio, acordos, compras e "E Se?"* (ou *Acordos, compras e "E Se?"* em `individual_solo`). Inclui `couple_sync`, `agreements`, `decision` e `whatif`.
+6. **Zona Utilitária Global — `Ajustes & Saúde` (`SuperTabViewMode: 'settings'`):** Acessível pelo rodapé da Sidebar Desktop e pelo botão de engrenagem no Header Mobile/Tablet, mantendo preferências, contas, cartões, backup e diagnóstico das 20 Leis fora das 4 abas financeiras.
 
-### 10.2. Os 8 Tokens de Cor Semântica dos Sub-Módulos (Command Launcher 2x2 & Árvore Desktop)
-Cada sub-módulo interno recebe um token cromático determinístico para reconhecimento imediato no **Command Launcher Bento Colorido (2x2)** e nos indicadores da Sidebar Desktop:
+### 10.2. Nível 1 (`SuperTabHubScreen`) vs. Nível 2 (`SubModuleContextBar`)
+- **Nível 1 (Hub da Super-Aba):** Tela intermediária Bento `2x2` (`sm:grid-cols-2`) com 4 cards coloridos grandes exibindo título literal, descrição curta, **Pulso atual** vivo em `tabular-nums`, indicador `"Último visto"` e rodapé discreto de ações contextuais (`Novo Lançamento`, `Calibrar Saldo Real`, `Importar Extrato`, `Ritual do Café`, `Abrir Sandbox "E Se?"`). Quando `Fluxo` exibe 3 blocos (`profileMode !== 'medical_shift'`), `"Extrato & Fixas"` expande em `sm:col-span-2`.
+- **Nível 2 (Módulo Ativo):** No topo da tela entra `<SubModuleContextBar />` com botão de retorno `← {SuperTab}` e pílulas roláveis dos blocos irmãos daquela Super-Aba.
 
-| Token V2 | Cor Base / Superfície | Texto / Contraste AA | Sub-Módulos Associados |
-| :--- | :--- | :--- | :--- |
-| **`lime`** | `#D2F865` (`--pop-lime`) | `#141518` | Visão Executiva do `Cockpit` & Ação Primária |
-| **`emerald`** | `#10B981` (`--pop-emerald`) | `#FFFFFF` (escuro `#047857` em tint) | Receitas, Extrato Unificado & `SafeToSpend` |
-| **`cobalt`** | `#4B6BFB` (`--pop-cobalt`) | `#FFFFFF` | **Bloco 1: Escudo Patrimonial (`D+0`)** & Cofres |
-| **`coral`** | `#F15B4C` (`--pop-coral`) | `#FFFFFF` (`--text-coral` em texto) | Cartões, Fatura Tripartite & Alertas de Anomalia (`>20%`) |
-| **`amber`** | `#F9C846` (`--pop-marigold`) | `#141518` | Central de Recorrências, Cadência & Calendário de Vales |
-| **`violet`** | `#8B5CF6` (`--pop-violet`) | `#FFFFFF` | **Módulo Médico Desacoplado** (Plantões, Fator R & Break-Even) e Sonhos |
-| **`sky`** | `#0EA5E9` (`--pop-sky`) | `#FFFFFF` / `#0C4A6E` | Laboratório `"E Se?"`, Simulador VPL 2.0 & Projeções Compostas |
-| **`slate`** | `#64748B` (`--text-secondary`) | `#F8FAFC` / `#141518` | Hub do Casal, Combinados, Importação CSV/OFX & Ajustes |
-
-### 10.3. Regras da Sidebar Desktop (`>= 1024px`) em Árvore Hierárquica Colorida
-- Exibe as **4 Super-Abas** como nós expansíveis em árvore hierárquica, destacando a Super-Aba ativa e listando abaixo seus sub-módulos visíveis com ponto/pílula do respectivo token de cor (`lime`, `emerald`, `cobalt`, `coral`, `amber`, `violet`, `sky`, `slate`) e atalho numérico correspondente.
-- O mini-card vivo do **Escudo Patrimonial** e os gatilhos de tema (`Obsidian` / `Warm Paper`) + atalhos (`?`) permanecem ancorados no rodapé da Sidebar.
+### 10.3. Sidebar Desktop (`>= 1024px`, `w-[272px]`) & Header Limpo
+- **Sidebar (`FloatingPillDock.tsx`):** Exibe `<JuntoLogo size="md" />` + selo de perfil no topo, CTA `+ Novo Lançamento (N)`, as 4 Super-Abas com ícone em cápsula colorida + subtítulo literal em 2 linhas, e rodapé utilitário com **`Ritual do Café`** (selo verde pulsante se janela aberta), **`Ajustes & Saúde`** e dica silenciosa `Atalho rápido: ⌘K`.
+- **GlobalHeader (`GlobalHeader.tsx`):** Zero lupa/`Explorar` concorrente e zero logo duplicada no Desktop (mostra apenas breadcrumb contextual clicável à esquerda). Mantém `< Dez 2026 >`, escopo `Casal / A / B`, Tema, Sino, Engrenagem Mobile (`lg:hidden`) e `Copiloto IA`.
 
 ---
 
@@ -205,17 +196,17 @@ Para transformar o **Tactile Pop-Bento** em uma experiência física responsiva,
 
 ### Os 5 Pilares de Animação & Física Tátil
 1. **Física de Clique Tátil (*Press & Spring Release*):**
-   - Micro-compressão ativa em `BentoCard` interativo (`scale(0.97)`) e no botão central elevado `+` (`scale(0.93)`) durante `:active`, com retorno exponencial `cubic-bezier(0.22, 1, 0.36, 1)` em `160ms`.
+   - Micro-compressão ativa em `BentoCard` interativo (`.junto-bento-press` / `.junto-bento-card`) com retorno exponencial `cubic-bezier(0.22, 1, 0.36, 1)` em `160–180ms` e elevação hover restrita a `@media (hover: hover)`.
 2. **Fade-In & Fade-Out Real em Modais e Drawers (`useAnimatedPresence`):**
-   - Hook dedicado (`src/hooks/useAnimatedPresence.ts`) que controla `PresencePhase` (`unmounted` → `entering` via `requestAnimationFrame` → `entered` → `exiting` por `exitDurationMs` padrão `220ms`, ou `0ms` com `prefers-reduced-motion: reduce`), mantendo o componente montado durante a saída antes da desmontagem definitiva no DOM e limpando timers/RAFs.
-   - Classes utilitárias puras em `src/index.css`: `.junto-backdrop-enter` / `.junto-backdrop-exit`, `.junto-modal-spring-enter` / `.junto-modal-spring-exit`, `.junto-drawer-slide-enter` / `.junto-drawer-slide-exit` e `.junto-bento-press`.
-3. **Transição de Microambientes & Cascata Bento (*Stagger*):**
-   - Alternância entre Super-Abas (`Cockpit`, `Operações`, `Patrimônio`, `Estratégia`) e Sub-módulos com *cross-fade* direcional (`180ms`, `translateY(6px) -> 0`) e entrada em cascata (`35ms` de defasagem entre os 4 primeiros cards).
-4. **Indicador Líquido na Dock & Command Launcher 2x2:**
-   - Pílula ativa deslizante/pulsante na `FloatingPillDock` (mobile e tablet, Etapa V2-17) e abertura tátil do **Command Launcher Bento Colorido (2x2)** (`CommandLauncherModal.tsx`, Etapa V2-16) com 6 Ações Rápidas, busca semântica `⌘K` / `Ctrl+K` e grade colorida dos 4 microambientes.
+   - Hook dedicado (`src/hooks/useAnimatedPresence.ts`) que controla `PresencePhase` (`unmounted` → `entering` via `requestAnimationFrame` → `entered` → `exiting`), mantendo o componente montado durante a saída e limpando timers/RAFs.
+   - Classes utilitárias em `src/index.css`: `.junto-backdrop-enter` / `.junto-backdrop-exit`, `.junto-modal-spring-enter` / `.junto-modal-spring-exit`, `.junto-drawer-slide-enter` / `.junto-drawer-slide-exit` e `.junto-bento-press`.
+3. **Transição Editorial de Hub & Cascata Bento (*Stagger*):**
+   - Título editorial do Hub (`.junto-hub-title-enter`, `220ms`), cards Bento em cascata (`45ms` de defasagem via `.junto-hub-stagger-0..3`) e troca suave de sub-módulo (`.junto-module-enter`, `220ms`).
+4. **Command Launcher Silencioso (`⌘K`) & Dock Multi-Device:**
+   - Abertura tátil do **Command Launcher** (`CommandLauncherModal.tsx`) exclusivamente via `⌘K` / `Ctrl+K` (sem competir visualmente no header), com busca semântica sobre os 16 blocos e as 6 Ações Rápidas (incluindo `Ajustes, Saúde & 20 Leis`).
 5. **Interpolação de Valores Heróis & Acessibilidade (`prefers-reduced-motion`):**
-   - Rolagem numérica suave (`280ms`) nos números principais do Cockpit e Patrimônio e desenho progressivo de gráficos na **Camada 2**, respeitando integralmente `@media (prefers-reduced-motion: reduce)` (que zera deslocamentos espaciais e substitui por transição instantânea ou opacidade mínima).
+   - Rolagem numérica suave (`280ms`) nos números principais do Cockpit e Patrimônio e desenho progressivo de gráficos na **Camada 2**, respeitando integralmente `@media (prefers-reduced-motion: reduce)`.
 
 ### Distribuição em Camadas no Roadmap V2
-- **Camada 1 (Implementada a partir da Etapa `V2-16` e expandida em `V2-17` — Onda V2-4):** Física de clique tátil (`.junto-bento-press`), `useAnimatedPresence` + classes spring/backdrop/drawer em `src/index.css`, abertura animada do Command Launcher Bento 2x2 e pílula líquida da Dock (`V2-17`).
+- **Camada 1 (Implementada na Etapa `V2-16` — Onda V2-4):** Física de clique tátil, `useAnimatedPresence` + classes spring/backdrop/drawer, cascata editorial `0/45/90/135ms` no `SuperTabHubScreen` e entrada `.junto-module-enter`.
 - **Camada 2 (Refinamento na Etapa `V2-27` — Onda V2-6):** Interpolação numérica suave (`280ms`) dos valores heróis, animação de desenho dos 11 gráficos SVG e *skeletons* Bento com zero *layout shift*.

@@ -91,6 +91,7 @@ import type {
   SplitRuleMode,
   SubModuleId,
   SuperTabId,
+  SuperTabViewMode,
   ThemeMode,
   Transaction,
   ViewScope,
@@ -135,6 +136,12 @@ export interface UIStateContextValue {
   setActiveDestination: (destination: NavDestination) => void;
   activeSuperTab: SuperTabId;
   activeSubModule: SubModuleId;
+  activeViewMode: SuperTabViewMode;
+  lastSubModuleBySuperTab: Record<SuperTabId, SubModuleId>;
+  openSuperTabHub: (superTab: SuperTabId) => void;
+  openSubModule: (superTab: SuperTabId, subModule: SubModuleId) => void;
+  openSettingsPanel: () => void;
+  closeSettingsPanel: () => void;
   navigateToModule: (superTab: SuperTabId, subModule?: SubModuleId) => void;
   isCommandLauncherOpen: boolean;
   setCommandLauncherOpen: (open: boolean) => void;
@@ -445,13 +452,36 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     () => defaultCloudSyncAdapter.status,
   );
 
-  // UI state
+  // UI state (navegação em 2 níveis: Hub da Super-Aba vs. Módulo Ativo vs. Ajustes Utilitários)
   const [activeDestination, setActiveDestinationState] =
     useState<NavDestination>('cockpit');
   const [activeSuperTab, setActiveSuperTab] =
     useState<SuperTabId>('cockpit');
   const [activeSubModule, setActiveSubModule] =
     useState<SubModuleId>('overview');
+  const [activeViewMode, setActiveViewMode] =
+    useState<SuperTabViewMode>('module');
+  const [lastSubModuleBySuperTab, setLastSubModuleBySuperTab] = useState<
+    Record<SuperTabId, SubModuleId>
+  >(() => ({
+    cockpit: 'overview',
+    operations: resolveDefaultSubModule(
+      'operations',
+      (initialPersisted?.snapshot ?? createSeedSnapshot('couple_standard', DEFAULT_REFERENCE_DATE))
+        .household.profileMode,
+    ),
+    wealth: 'shield',
+    strategy: 'couple_sync',
+  }));
+  const previousNavRef = useRef<{
+    superTab: SuperTabId;
+    subModule: SubModuleId;
+    viewMode: Exclude<SuperTabViewMode, 'settings'>;
+  }>({
+    superTab: 'cockpit',
+    subModule: 'overview',
+    viewMode: 'module',
+  });
   const [isCommandLauncherOpen, setCommandLauncherOpen] = useState(false);
   const [isClosingRitualOpen, setClosingRitualOpen] = useState(false);
   const [isWhatIfDrawerOpen, setWhatIfDrawerOpen] = useState(false);
@@ -693,50 +723,125 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     setTargetMonth((prev) => addMonthsToMonthKey(prev, offset));
   }, []);
 
-  const setActiveDestination = useCallback((destination: NavDestination) => {
-    setActiveDestinationState(destination);
-    const mapped = mapLegacyDestinationToModule(
-      destination,
-      stateRef.current.household.profileMode,
-    );
-    setActiveSuperTab(mapped.superTab);
-    setActiveSubModule(mapped.subModule);
+  const lastSubModuleRef = useRef(lastSubModuleBySuperTab);
+  lastSubModuleRef.current = lastSubModuleBySuperTab;
+  const activeSuperTabRef = useRef(activeSuperTab);
+  activeSuperTabRef.current = activeSuperTab;
+  const activeSubModuleRef = useRef(activeSubModule);
+  activeSubModuleRef.current = activeSubModule;
+  const activeViewModeRef = useRef(activeViewMode);
+  activeViewModeRef.current = activeViewMode;
+
+  const openSuperTabHub = useCallback((superTab: SuperTabId) => {
+    const remembered = lastSubModuleRef.current[superTab];
+    setActiveSuperTab(superTab);
+    setActiveViewMode('hub');
+    setActiveDestinationState(mapModuleToLegacyDestination(superTab, remembered));
     setCommandLauncherOpen(false);
   }, []);
 
-  const navigateToModule = useCallback(
-    (superTab: SuperTabId, subModule?: SubModuleId) => {
+  const openSubModule = useCallback(
+    (superTab: SuperTabId, subModule: SubModuleId) => {
       const profileMode = stateRef.current.household.profileMode;
-      const resolvedSub =
-        subModule ?? resolveDefaultSubModule(superTab, profileMode);
-      const effectiveSub: SubModuleId =
+      if (
         superTab === 'operations' &&
-        resolvedSub === 'shifts' &&
+        subModule === 'shifts' &&
         profileMode !== 'medical_shift'
-          ? 'credit'
-          : resolvedSub;
+      ) {
+        setActiveSuperTab('operations');
+        setActiveSubModule('ledger');
+        setActiveViewMode('hub');
+        setActiveDestinationState('flow');
+        setCommandLauncherOpen(false);
+        return;
+      }
 
       setActiveSuperTab(superTab);
-      setActiveSubModule(effectiveSub);
+      setActiveSubModule(subModule);
+      setActiveViewMode('module');
+      setLastSubModuleBySuperTab((prev) => ({
+        ...prev,
+        [superTab]: subModule,
+      }));
       setActiveDestinationState(
-        mapModuleToLegacyDestination(superTab, effectiveSub),
+        mapModuleToLegacyDestination(superTab, subModule),
       );
       setCommandLauncherOpen(false);
     },
     [],
   );
 
-  // Guardião reativo: se o perfil deixar de ser médico, tira sub-módulo 'shifts' de foco
+  const openSettingsPanel = useCallback(() => {
+    if (activeViewModeRef.current !== 'settings') {
+      previousNavRef.current = {
+        superTab: activeSuperTabRef.current,
+        subModule: activeSubModuleRef.current,
+        viewMode: activeViewModeRef.current,
+      };
+    }
+    setActiveViewMode('settings');
+    setCommandLauncherOpen(false);
+  }, []);
+
+  const closeSettingsPanel = useCallback(() => {
+    const prev = previousNavRef.current;
+    const isInvalidShifts =
+      prev.superTab === 'operations' &&
+      prev.subModule === 'shifts' &&
+      stateRef.current.household.profileMode !== 'medical_shift';
+
+    setActiveSuperTab(prev.superTab);
+    setActiveSubModule(isInvalidShifts ? 'ledger' : prev.subModule);
+    setActiveViewMode(isInvalidShifts ? 'hub' : prev.viewMode);
+    setActiveDestinationState(
+      mapModuleToLegacyDestination(
+        prev.superTab,
+        isInvalidShifts ? 'ledger' : prev.subModule,
+      ),
+    );
+  }, []);
+
+  const setActiveDestination = useCallback(
+    (destination: NavDestination) => {
+      const mapped = mapLegacyDestinationToModule(
+        destination,
+        stateRef.current.household.profileMode,
+      );
+      openSubModule(mapped.superTab, mapped.subModule);
+      setActiveDestinationState(destination);
+    },
+    [openSubModule],
+  );
+
+  const navigateToModule = useCallback(
+    (superTab: SuperTabId, subModule?: SubModuleId) => {
+      if (subModule) {
+        openSubModule(superTab, subModule);
+      } else {
+        openSuperTabHub(superTab);
+      }
+    },
+    [openSubModule, openSuperTabHub],
+  );
+
+  // Guardião reativo: se o perfil deixar de ser médico, tira 'shifts' de foco com redirecionamento suave ao Hub
   useEffect(() => {
     if (
       activeSuperTab === 'operations' &&
       activeSubModule === 'shifts' &&
       state.household.profileMode !== 'medical_shift'
     ) {
-      setActiveSubModule('credit');
-      setActiveDestinationState('credit');
+      setActiveSubModule('ledger');
+      setLastSubModuleBySuperTab((prev) => ({
+        ...prev,
+        operations: 'ledger',
+      }));
+      if (activeViewMode === 'module') {
+        setActiveViewMode('hub');
+      }
+      setActiveDestinationState('flow');
     }
-  }, [activeSubModule, activeSuperTab, state.household.profileMode]);
+  }, [activeSubModule, activeSuperTab, activeViewMode, state.household.profileMode]);
 
   const openOmni = useCallback((initialKind?: OmniEntryKind) => {
     setOmniInitialKind(initialKind);
@@ -2844,6 +2949,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       setActiveDestination,
       activeSuperTab,
       activeSubModule,
+      activeViewMode,
+      lastSubModuleBySuperTab,
+      openSuperTabHub,
+      openSubModule,
+      openSettingsPanel,
+      closeSettingsPanel,
       navigateToModule,
       isCommandLauncherOpen,
       setCommandLauncherOpen,
@@ -2892,6 +3003,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       setActiveDestination,
       activeSuperTab,
       activeSubModule,
+      activeViewMode,
+      lastSubModuleBySuperTab,
+      openSuperTabHub,
+      openSubModule,
+      openSettingsPanel,
+      closeSettingsPanel,
       navigateToModule,
       isCommandLauncherOpen,
       isClosingRitualOpen,

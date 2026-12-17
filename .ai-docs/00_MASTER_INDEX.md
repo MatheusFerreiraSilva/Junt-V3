@@ -113,7 +113,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── creditMedicalHelpers.ts    # Helpers puros de Crédito & Carreira Médica (Etapas 13–14)
     │   ├── wealthCoupleHelpers.ts     # Helpers puros de Patrimônio Protocolo X & Casal (Etapas 15–16)
     │   ├── statementImportParser.ts   # Parser puro CSV/OFX/JSON, parcelas e deduplicação automática (Etapa 17)
-    │   ├── microenvironmentConfig.ts  # Matriz declarativa ALFA x EIXO (4 Super-Abas x 15 Sub-Módulos + KPIs vivos) (Etapa V2-04)
+    │   ├── microenvironmentConfig.ts  # Matriz declarativa ALFA x EIXO (4 Super-Abas x 16 Blocos + KPIs vivos) (Etapa V2-04 & V2-16)
     │   ├── recurringEngine.ts         # Motor de recorrências, Lei #11 (idempotência) & anomalias > 20% (Etapa V2-05)
     │   ├── cardCycleEngine.ts         # Radar de ciclo de cartão, fôlego financeiro & Lei #12 (Etapa V2-06)
     │   ├── wealthProjectionEngine.ts  # Juros compostos reais (Cents + bps), deflação IPCA & Lei #14 D+0/D+1 (Etapa V2-07)
@@ -134,7 +134,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── creditMedicalHelpers.selftest.ts # Autotestes Etapas 13 & 14 (Crédito & Carreira Médica)
     │   ├── wealthCoupleHelpers.selftest.ts  # Autotestes Etapas 15 & 16 (Patrimônio & Hub do Casal)
     │   ├── statementImportParser.selftest.ts # Autotestes Etapa 17 & V2-06 (OFX, CSV, Duplicidades & Regras Aprendidas)
-    │   ├── microenvironmentConfig.selftest.ts # Autotestes Etapa V2-04 (Microambientes EIXO 4x15)
+    │   ├── microenvironmentConfig.selftest.ts # Autotestes Etapa V2-04 & V2-16 (Microambientes EIXO 4x16)
     │   ├── recurringEngine.selftest.ts        # Autotestes Etapa V2-05 (Recorrências, Lei #11 & Anomalias)
     │   ├── cardCycleEngine.selftest.ts        # Autotestes Etapa V2-06 (Radar de Ciclo de Cartão & Lei #12)
     │   ├── wealthProjectionEngine.selftest.ts # Autotestes Etapa V2-07 (Juros Compostos Reais & Liquidez Escudo)
@@ -145,7 +145,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── whatIfSandboxEngine.selftest.ts  # Autotestes Etapa V2-13 (Sandbox 'E Se?' & Lei #16)
     │   ├── reactiveV2Layer.selftest.ts      # Autotestes Etapas V2-14 & V2-15 (Onda V2-3)
     │   ├── commandLauncherSearch.ts         # Catálogo puro & busca semântica do Command Launcher (Etapa V2-16)
-    │   ├── motionAndLauncher.selftest.ts    # Autotestes Etapa V2-16 (Launcher Bento 2x2 & Round-Trip V2.2)
+    │   ├── motionAndLauncher.selftest.ts    # Autotestes Etapa V2-16 (Navegação 2 Níveis, Launcher Bento 2x2 & Round-Trip V2.2)
     │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests` — 23 suítes)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum & stripUndefinedDeep
@@ -154,17 +154,19 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   └── geminiAdvisorService.ts    # Consultor contextual Gemini Flash + fallback determinístico offline (Etapa 18)
     ├── hooks/
     │   ├── useAnimatedPresence.ts     # Hook Camada 1 (entering/entered/exiting + prefers-reduced-motion) (Etapa V2-16)
-    │   └── useKeyboardShortcuts.ts    # Gerenciador global de atalhos (Cmd/Ctrl+K + Escape em cascata) (Etapa 19 & V2-16)
+    │   └── useKeyboardShortcuts.ts    # Gerenciador global de atalhos (1..4 Super-Abas, Cmd/Ctrl+K + Escape em cascata) (Etapa 19 & V2-16)
     ├── context/
-    │   └── FinanceContext.tsx         # Split contexts (`Data`, `UIState`, `Actions`) + Undo stack
+    │   └── FinanceContext.tsx         # Split contexts (`Data`, `UIState`, `Actions`) + Navegação 2 Níveis (`hub/module/settings`) + Undo stack
     └── components/
-        ├── ui/                        # Primitivos Liquid Bento & Shell Multi-Device (Etapas 03, 10, 18.5 & V2-16)
+        ├── ui/                        # Primitivos Liquid Bento & Navegação 2 Níveis (Etapas 03, 10, 18.5 & V2-16)
         │   ├── AppShell.tsx
-        │   ├── CommandLauncherModal.tsx # Command Launcher Bento Colorido 2x2 + 6 Ações Rápidas (Etapa V2-16)
-        │   ├── FloatingPillDock.tsx
-        │   ├── GlobalHeader.tsx
+        │   ├── CommandLauncherModal.tsx # Command Launcher silencioso via ⌘K + Busca Semântica + 6 Ações Rápidas (Etapa V2-16)
+        │   ├── FloatingPillDock.tsx     # Sidebar Desktop Descritiva (`w-[272px]`) + Dock Tablet/Mobile sem truncar "Patrimônio" (Etapa V2-16)
+        │   ├── GlobalHeader.tsx         # Breadcrumb contextual + Seletor Temporal + Engrenagem Mobile (sem lupa concorrente) (Etapa V2-16)
         │   ├── JuntoLogo.tsx
-        │   └── PartnerMonogram.tsx
+        │   ├── PartnerMonogram.tsx
+        │   ├── SubModuleContextBar.tsx  # Barra superior `← SuperAba` + pílulas irmãs roláveis (Etapa V2-16)
+        │   └── SuperTabHubScreen.tsx    # Tela intermediária colorida 2x2 com KPIs vivos e atalhos contextuais (Etapa V2-16)
         ├── shared/                    # Biblioteca Pop-Bento compartilhada (Etapas 10, 19 & 20)
         │   ├── AppErrorBoundary.tsx
         │   ├── BentoCard.tsx
@@ -295,6 +297,6 @@ Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_
 - [x] **Etapas V2-10 & V2-11 — Motores Puros dos Protocolos ROLLOVER (`rolloverAndReconciliationEngine.ts`) e DECISÃO (`decisionCatalogData.ts` + `decisionEngine.ts` com Catálogo Rápido de 20 Itens — `19/19` suítes)** *(Concluídas)*
 - [x] **Etapas V2-12 & V2-13 — Protocolo FECHAMENTO (`monthlyClosingEngine.ts`), Laboratório Sandbox "E Se?" (`whatIfSandboxEngine.ts`) & Auditoria Live das 20 Leis (`runtimeInvariantAudit.ts` — `21/21` suítes)** *(Concluídas — Onda V2-2B 100% encerrada)*
 - [x] **Etapas V2-14 & V2-15 — Expansão da Fachada `domainSelectors.ts` V2.2 & Evolução do Estado Reativo `FinanceContext.tsx` (`22/22` suítes — Onda V2-3 encerrada)** *(Concluídas)*
-- [x] **Etapa V2-16 — Correções Pós-Auditoria V2-15 (Round-Trip V2.2 & Zero `undefined` Firestore), Motion System Camada 1 (`useAnimatedPresence` + CSS) & Command Launcher Bento Colorido 2x2 (`⌘K` / `23/23` suítes)** *(Concluída)*
-- [ ] **Etapas V2-17 e V2-18 — Onda V2-4: Nova `FloatingPillDock` (4 Super-Abas), Sidebar Hierárquica & Separação de Rotas V2** *(Próximos passos)*
+- [x] **Etapa V2-16 (Nova Revisão Definitiva) — Arquitetura de Informação 2 Níveis (`Cockpit`, `Fluxo`, `Patrimônio`, `Casal`), Hub Colorido 2x2 (`SuperTabHubScreen`), Sidebar Desktop Descritiva (`272px`), Barra de Contexto (`SubModuleContextBar`), `Ajustes & Saúde` Utilitário & Remoção da Lupa Concorrente (`23/23` suítes)** *(Concluída)*
+- [ ] **Etapas V2-17 e V2-18 — Onda V2-4: Fatiamento Interno de `Cockpit`/`Fluxo` (`V2-17`) & Separação Limpa de `Patrimônio` 3 Potes + `Casal` vs. `SettingsScreen` (`V2-18`)** *(Próximos passos)*
 - [ ] **Etapas V2-19 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*

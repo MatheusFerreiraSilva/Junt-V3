@@ -960,31 +960,33 @@ export interface FullAppDomainSnapshot {
 // CONTRATOS V2 — PROTOCOLOS EIXO, CADÊNCIA, LASTRO & ORÁCULO (ETAPA V2-02)
 // ============================================================================
 
-/** ALFA × EIXO: Super-Abas Institucionais e Microambientes Coloridos */
+/** ALFA × EIXO: Super-Abas Institucionais (IDs internos estáveis) e Microambientes Coloridos */
 export type SuperTabId = 'cockpit' | 'operations' | 'wealth' | 'strategy';
+export type SuperTabViewMode = 'hub' | 'module' | 'settings';
 
 export type CockpitSubModuleId =
   | 'overview'
-  | 'daily_pace'
+  | 'safe_to_spend'
+  | 'pacing'
   | 'fixed_commitments';
 
 export type OperationsSubModuleId =
   | 'shifts'
-  | 'credit'
   | 'ledger'
-  | 'budgets';
+  | 'credit'
+  | 'budgets_rollover';
 
 export type WealthSubModuleId =
-  | 'all_pots'
-  | 'shield_p1'
-  | 'dreams_p2'
-  | 'freedom_p3';
+  | 'shield'
+  | 'pots'
+  | 'projections'
+  | 'windfall';
 
 export type StrategySubModuleId =
-  | 'calendar_invoices'
-  | 'forecast_macro'
   | 'couple_sync'
-  | 'settings_vault';
+  | 'agreements'
+  | 'decision'
+  | 'whatif';
 
 export type SubModuleId =
   | CockpitSubModuleId

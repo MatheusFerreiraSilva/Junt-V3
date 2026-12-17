@@ -131,13 +131,12 @@ Ao digitar no campo rápido do `OmniQuickActionModal`, o parser analisa tokens e
 
 A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operacional diário para no máximo **1 a 2 toques**:
 
-### 6.1. Navegação em 1 Clique nas 4 Super-Abas & Command Launcher Bento Colorido (2x2)
-1. **Troca Direta de Super-Aba (1 Clique) & Gatilho Universal `⌘K`:**
-   - No `GlobalHeader`, o botão acessível **`"Explorar ⌘K"`** (e o atalho global **`Cmd + K` / `Ctrl + K`**, funcional mesmo durante digitação) abre imediatamente o **Command Launcher Bento Colorido (2x2)** (`CommandLauncherModal.tsx`).
-   - Na `FloatingPillDock` (Etapa V2-17) e na Sidebar Desktop, tocar em **`Cockpit`**, **`Operações`**, **`Patrimônio`** ou **`Estratégia`** levará ao microambiente ativo daquela Super-Aba, e re-tocar na aba ativa também acionará o Launcher.
-2. **Command Launcher Bento 2x2 — Ações Rápidas, Busca Semântica & Salto em 1 Clique:**
-   - **Seção 1 (Topo):** Barra de busca com autofoco desktop, tolerante a acentos e caixa (ex.: `"cartoes"`, `"escudo"`, `"plantoes"`, `"fechamento"`, `"decisao"`), navegável via `↑` / `↓` / `Enter` / `Esc`, acompanhada de **6 Ações Rápidas**: *Novo Lançamento Omni (`N`)*, *Ritual do Café (`Janela Aberta` quando elegível)*, *Laboratório "E Se?" (`Sandbox`)*, *Calibrar Saldo Real (`ROLLOVER`)*, *Importar Extrato CSV/OFX* e *Diagnóstico & 20 Leis Invioláveis*.
-   - **Seção 2 (Grade Bento Colorido 2x2):** 4 cards coloridos (*Cockpit* em Esmeralda, *Operações* em Cobalto, *Patrimônio* em Âmbar, *Estratégia* em Violeta) exibindo apenas os sub-módulos válidos para o `ProfileMode` ativo (`shifts` oculto fora de `medical_shift`), com KPIs vivos em `tabular-nums` vindos de `snapshot.microenvironments` e indicador `"Ativo agora"`.
+### 6.1. Navegação Definitiva em 2 Níveis (`Cockpit`, `Fluxo`, `Patrimônio`, `Casal`) & `Ajustes & Saúde`
+1. **Fluxo Padrão em 2 Níveis (`module` ↔ `hub`) & Sem Busca Concorrente:**
+   - O aplicativo abre diretamente em **`Cockpit → Visão Geral`** (`activeViewMode = 'module'`) com o chip **`← Cockpit`** (`SubModuleContextBar`) no topo do conteúdo para voltar imediatamente à visão geral da área.
+   - Tocar em **`Cockpit`**, **`Fluxo`**, **`Patrimônio`** ou **`Casal`** na Sidebar Desktop (`w-[272px]`) ou na Dock Tablet/Mobile abre a **Tela Intermediária Colorida 2x2 (`SuperTabHubScreen`)** com 4 blocos grandes (3 blocos em `Fluxo` fora do modo médico, com `Extrato & Fixas` em `sm:col-span-2`), badge `"Último visto"`, KPI ao vivo e atalhos contextuais no rodapé.
+   - **`Ajustes & Saúde`** (`activeViewMode = 'settings'`) vive em rota utilitária dedicada via rodapé da Sidebar Desktop e botão de engrenagem no Header Mobile/Tablet, retornando ao ponto anterior pelo botão `← Voltar` ou `Esc`.
+   - O **`GlobalHeader`** exibe apenas breadcrumb contextual no Desktop (sem logo duplicada nem botão de lupa `"Explorar"` concorrente), mantendo o **Command Launcher (`CommandLauncherModal.tsx`)** acessível silenciosamente via **`⌘K` / `Ctrl+K`** (e atalhos `1..4` abrindo diretamente os 4 Hubs).
 
 ### 6.2. Confirmação de Recorrências & Triagem de Anomalias em 1 Clique (`BETA × CADÊNCIA`)
 - No Cockpit V2 e na **Central de Recorrências (`Operações`)**, regras pendentes do `targetMonth` exibem botão inline **`"Confirmar"`** (1 clique), materializando a `Transaction` ou `MedicalShift` com atualização instantânea do `SafeToSpend` e possibilidade imediata de **`Desfazer`** (`undoLastAction()`).

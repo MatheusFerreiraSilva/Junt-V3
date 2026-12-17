@@ -69,7 +69,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapas 15 & 16 — Wealth & Couple Helpers', run: runWealthCoupleSelfTests },
     { name: 'Etapa 17 — StatementImportParser (CSV/OFX/Duplicidades)', run: runStatementImportSelfTests },
     { name: 'Etapa 20 — Segurança, Checksum de Backup & Offline Queue', run: runSecurityResilienceSelfTests },
-    { name: 'Etapa V2-04 — Microambientes & Navegação EIXO (4x15)', run: runMicroenvironmentConfigSelfTests },
+    { name: 'Etapa V2-04 — Microambientes & Navegação EIXO (4x16)', run: runMicroenvironmentConfigSelfTests },
     { name: 'Etapa V2-05 — Recorrências, Lei #11 & Anomalias (CADÊNCIA)', run: runRecurringEngineSelfTests },
     { name: 'Etapa V2-06 — Radar de Ciclo de Cartão & Lei #12 (CADÊNCIA)', run: runCardCycleEngineSelfTests },
     { name: 'Etapa V2-07 — Juros Compostos Reais & Liquidez (Leis #13 e #14)', run: runWealthProjectionEngineSelfTests },
@@ -79,7 +79,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-12 — FECHAMENTO: Ritual do Café em 7 Atos & Selo Idempotente (Lei #20)', run: runMonthlyClosingEngineSelfTests },
     { name: 'Etapa V2-13 — ORÁCULO: Laboratório Sandbox "E Se?" Isolado em Memória (Lei #16)', run: runWhatIfSandboxEngineSelfTests },
     { name: 'Etapas V2-14 & V2-15 — Onda V2-3: Fachada domainSelectors V2.2 & Ações Atômicas FinanceContext', run: runReactiveV2LayerSelfTests },
-    { name: 'Etapa V2-16 — Onda V2-4: Motion Camada 1, Command Launcher Bento 2x2 & Round-Trip V2.2', run: runMotionAndLauncherSelfTests },
+    { name: 'Etapa V2-16 — Onda V2-4: Navegação 2 Níveis (4 Super-Abas × 16 Blocos), Launcher ⌘K & Round-Trip V2.2', run: runMotionAndLauncherSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {
