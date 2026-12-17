@@ -1019,4 +1019,10 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
   - **DECISÃO:** `commitDecisionPurchase` (gera `InstallmentPurchase` + `AllowanceCommitment` via `commitStampedAllowanceDecision`, Lei #19), `addWishToQuarantine`, `updateWishQuarantineStatus`, `removeWishFromQuarantine`.
   - **FECHAMENTO:** `commitMonthlyClosingRitual` (via `buildMonthlyClosingCommitPlan`, Lei #20: atualiza `MonthlyClosingRecord`, aplica movimentos sem dinheiro fantasma quando `!isRecalibration`, recalibra sem duplicar e avança `targetMonth`).
 
+### 5.4. Persistência Blindada V2.2, Motion Camada 1 & Command Launcher (`V2-16` ✅)
+- **Blindagem `storagePersistence.ts` & `firebaseAdapter.ts`:**
+  - `stripUndefinedDeep<T>` remove recursivamente qualquer chave `undefined` dentro de `migrateSnapshotToV2`, `savePersistedSnapshot` e `buildFirestoreHouseholdPayload`, garantindo que `setDoc` no Firestore jamais falhe por campos opcionais (`hospitalRegimeOverrides`, `accountId`, `lastGeneratedMonthKey`, etc.) e que todas as **9 coleções/configurações V2.2** (`recurringRules`, `medicalTaxProfiles`, `reconciliationAdjustments`, `allowanceCommitments`, `wishQuarantine`, `monthlyClosings`, `elasticityConfig`, `learnedMerchantCategories`, `pots[].liquidityTier` / `projectionConfig`) sobrevivam a recargas `F5`, backups JSON e sincronização remota (`migrateSnapshotToV2` aplicado também na leitura remota).
+- **Motion System Camada 1 & Command Launcher Bento 2x2:**
+  - `src/hooks/useAnimatedPresence.ts` + classes `.junto-backdrop-enter/exit`, `.junto-modal-spring-enter/exit`, `.junto-drawer-slide-enter/exit`, `.junto-bento-press` em `src/index.css`.
+  - `src/domain/commandLauncherSearch.ts` + `src/components/ui/CommandLauncherModal.tsx` conectados ao `GlobalHeader.tsx` (`Explorar ⌘K`), `AppShell.tsx` e `useKeyboardShortcuts.ts` (`Cmd/Ctrl+K` global + `Escape` prioritário), com sincronização temporária de sub-abas em `App.tsx` enquanto as rotas V2 são migradas nas Etapas `V2-17` e `V2-18`.
 

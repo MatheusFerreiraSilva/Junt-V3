@@ -1,5 +1,9 @@
 import type { DomainSnapshotInput } from '../types/finance';
-import { isValidDomainSnapshot } from './storagePersistence';
+import {
+  isValidDomainSnapshot,
+  migrateSnapshotToV2,
+  stripUndefinedDeep,
+} from './storagePersistence';
 
 export const JUNTO_OFFLINE_QUEUE_KEY = 'junto_os_offline_queue_v1';
 
@@ -150,12 +154,13 @@ function enqueueOfflineSnapshot(
   householdId: string,
   snapshot: DomainSnapshotInput,
 ): void {
+  const normalized = stripUndefinedDeep(migrateSnapshotToV2(snapshot));
   const current = readOfflineQueue().filter(
     (entry) => entry.householdId !== householdId,
   );
   current.push({
     householdId,
-    snapshot,
+    snapshot: normalized,
     queuedAt: new Date().toISOString(),
   });
   writeOfflineQueue(current);
@@ -223,6 +228,27 @@ async function loadFirebaseModulesIfAvailable(): Promise<DynamicFirebaseModules 
 }
 
 /**
+ * Constrói o documento sanitizado para envio ao Firestore (`setDoc`), migrando para V2.2
+ * e removendo recursivamente qualquer propriedade `undefined`.
+ */
+export function buildFirestoreHouseholdPayload(
+  snapshot: DomainSnapshotInput,
+  updatedAtOverride?: string,
+): Record<string, unknown> {
+  const normalized = migrateSnapshotToV2(snapshot);
+  const stampedAt =
+    updatedAtOverride ||
+    normalized.household.updatedAt ||
+    new Date().toISOString();
+
+  return stripUndefinedDeep({
+    ...normalized.household,
+    snapshotPayload: normalized,
+    updatedAt: stampedAt,
+  });
+}
+
+/**
  * Cria o adaptador Firebase seguro com fila offline persistente (`junto_os_offline_queue_v1`),
  * resolução de conflito Last-Write-Wins por `updatedAt` e fallback automático `local_only`.
  */
@@ -268,13 +294,14 @@ export function createCloudSyncAdapter(): CloudSyncAdapter {
       const stampedAt = snapshot.household.updatedAt || new Date().toISOString();
       localUpdatedAtByHousehold.set(householdId, stampedAt);
 
+      const cleanPayload = buildFirestoreHouseholdPayload(
+        snapshot,
+        stampedAt,
+      );
+
       await modules.firestoreModule.setDoc(
         hhRef,
-        {
-          ...snapshot.household,
-          snapshotPayload: snapshot,
-          updatedAt: stampedAt,
-        },
+        cleanPayload,
         { merge: true },
       );
 
@@ -387,7 +414,7 @@ export function createCloudSyncAdapter(): CloudSyncAdapter {
                 }
 
                 adapter.status = 'synced';
-                onRemoteUpdate(data.snapshotPayload);
+                onRemoteUpdate(migrateSnapshotToV2(data.snapshotPayload));
               }
             },
             () => {
@@ -443,7 +470,7 @@ export function createCloudSyncAdapter(): CloudSyncAdapter {
           | undefined;
         if (first && isValidDomainSnapshot(first.snapshotPayload)) {
           adapter.status = 'synced';
-          return first.snapshotPayload;
+          return migrateSnapshotToV2(first.snapshotPayload);
         }
         return null;
       } catch {

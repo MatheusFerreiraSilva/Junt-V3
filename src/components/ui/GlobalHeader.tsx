@@ -1,5 +1,12 @@
 import React from 'react';
-import { Bell, ChevronLeft, ChevronRight, Keyboard, Sparkles } from 'lucide-react';
+import {
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  Keyboard,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import type { MonthKey, ProfileMode, ViewScope } from '../../types/finance';
 import { PartnerMonogram, type PartnerAvatarSpec } from './PartnerMonogram';
 
@@ -16,6 +23,7 @@ export interface GlobalHeaderProps {
   onChangeViewScope: (scope: ViewScope) => void;
   unreadNotificationsCount?: number;
   onOpenCoupleHub: () => void;
+  onOpenCommandLauncher?: () => void;
   onOpenNotifications: () => void;
   onOpenAssistant: () => void;
   onOpenShortcuts?: () => void;
@@ -59,6 +67,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   onChangeViewScope,
   unreadNotificationsCount = 0,
   onOpenCoupleHub,
+  onOpenCommandLauncher,
   onOpenNotifications,
   onOpenAssistant,
   onOpenShortcuts,
@@ -85,7 +94,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 backdrop-blur-md">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 min-h-[64px] flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-5xl mx-auto px-2.5 sm:px-6 min-h-[64px] flex items-center justify-between gap-1 sm:gap-4">
         {/* Esquerda: Avatar Duplo ou Solo -> Hub do Casal & Ajustes */}
         <button
           type="button"
@@ -95,7 +104,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
               ? `Abrir Meu Espaço e Ajustes (${partnerA.name})`
               : `Abrir Hub do Casal e Ajustes (${householdName})`
           }
-          className="group inline-flex items-center gap-2.5 min-h-[44px] pr-2 rounded-2xl hover:bg-[var(--bg-surface-elevated)] transition-colors text-left shrink-0 cursor-pointer"
+          className="group inline-flex items-center gap-2 sm:gap-2.5 min-h-[44px] pr-0 sm:pr-2 rounded-2xl hover:bg-[var(--bg-surface-elevated)] transition-colors text-left shrink-0 cursor-pointer"
         >
           <PartnerMonogram
             {...partnerA}
@@ -119,7 +128,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            <span className="px-2 sm:px-3 text-xs sm:text-sm font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap select-none">
+            <span className="px-1.5 sm:px-3 text-xs sm:text-sm font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap select-none">
               {monthLabel}
             </span>
 
@@ -141,7 +150,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
         </div>
 
         {/* Direita: Seletor de Escopo + Atalhos (Desktop) + Sino + Assistente IA */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {!isSolo && (
             <div
               role="group"
@@ -167,6 +176,22 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                 );
               })}
             </div>
+          )}
+
+          {onOpenCommandLauncher && (
+            <button
+              type="button"
+              onClick={onOpenCommandLauncher}
+              data-testid="open-command-launcher-btn"
+              aria-label="Explorar módulos e ações rápidas (⌘K)"
+              className="min-h-[44px] min-w-[44px] sm:min-w-0 sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Explorar</span>
+              <kbd className="hidden md:inline px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[10px] font-mono font-bold">
+                ⌘K
+              </kbd>
+            </button>
           )}
 
           {onOpenShortcuts && (
@@ -208,7 +233,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
             type="button"
             onClick={onOpenAssistant}
             aria-label="Abrir Assistente Juntô"
-            className="min-h-[44px] px-3 sm:px-3.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--pop-pink)] text-[#141518] font-semibold text-xs whitespace-nowrap shrink-0 hover:brightness-105 active:scale-95 transition-all cursor-pointer"
+            className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--pop-pink)] text-[#141518] font-semibold text-xs whitespace-nowrap shrink-0 hover:brightness-105 active:scale-95 transition-all cursor-pointer"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">Copiloto IA</span>

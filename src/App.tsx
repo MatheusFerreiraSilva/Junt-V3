@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { ShieldCheck, Stethoscope } from 'lucide-react';
 import { CockpitScreen } from './components/cockpit/CockpitScreen';
 import { CoupleHubScreen } from './components/couple/CoupleHubScreen';
@@ -58,6 +58,8 @@ const JuntoWorkspace: React.FC = () => {
   const {
     activeDestination,
     setActiveDestination,
+    activeSuperTab,
+    activeSubModule,
     isOmniOpen,
     isImportOpen,
     isOnboardingOpen,
@@ -68,6 +70,23 @@ const JuntoWorkspace: React.FC = () => {
   const [flowSubTab, setFlowSubTab] = useState<FlowSubTab>('ledger');
   const [wealthMedicalSubTab, setWealthMedicalSubTab] =
     useState<WealthMedicalSubTab>('medical');
+
+  useEffect(() => {
+    if (activeSuperTab === 'operations') {
+      if (activeSubModule === 'budgets') setFlowSubTab('budgets');
+      else if (activeSubModule === 'ledger') setFlowSubTab('ledger');
+      else if (activeSubModule === 'shifts') setWealthMedicalSubTab('medical');
+    } else if (activeSuperTab === 'strategy') {
+      if (
+        activeSubModule === 'calendar_invoices' ||
+        activeSubModule === 'forecast_macro'
+      ) {
+        setFlowSubTab('calendar');
+      }
+    } else if (activeSuperTab === 'wealth') {
+      setWealthMedicalSubTab('wealth');
+    }
+  }, [activeSuperTab, activeSubModule]);
 
   const handleNavigateFlow = (tab: FlowSubTab = 'ledger') => {
     setFlowSubTab(tab);

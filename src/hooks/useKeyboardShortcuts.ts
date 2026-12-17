@@ -19,6 +19,8 @@ export function useKeyboardShortcuts(): void {
   const {
     setActiveDestination,
     stepMonth,
+    isCommandLauncherOpen,
+    setCommandLauncherOpen,
     isOmniOpen,
     openOmni,
     closeOmni,
@@ -41,8 +43,25 @@ export function useKeyboardShortcuts(): void {
     const handleKeyDown = (event: KeyboardEvent) => {
       const editing = isEditableElement(event.target);
 
+      // 0. Command Launcher Bento 2x2: Cmd/Ctrl + K (global, inclusive dentro de inputs)
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'k'
+      ) {
+        event.preventDefault();
+        setCommandLauncherOpen(!isCommandLauncherOpen);
+        return;
+      }
+
       // 1. Escape: fechamento em cascata da camada superior ativa
       if (event.key === 'Escape') {
+        if (isCommandLauncherOpen) {
+          event.preventDefault();
+          setCommandLauncherOpen(false);
+          return;
+        }
         if (isShortcutsOpen) {
           event.preventDefault();
           setShortcutsOpen(false);
@@ -164,6 +183,7 @@ export function useKeyboardShortcuts(): void {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     closeOmni,
+    isCommandLauncherOpen,
     isGeminiOpen,
     isImportOpen,
     isNotificationsOpen,
@@ -172,6 +192,7 @@ export function useKeyboardShortcuts(): void {
     isShortcutsOpen,
     openOmni,
     setActiveDestination,
+    setCommandLauncherOpen,
     setGeminiOpen,
     setImportOpen,
     setNotificationsOpen,

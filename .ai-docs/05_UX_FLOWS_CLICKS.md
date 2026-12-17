@@ -132,12 +132,12 @@ Ao digitar no campo rápido do `OmniQuickActionModal`, o parser analisa tokens e
 A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operacional diário para no máximo **1 a 2 toques**:
 
 ### 6.1. Navegação em 1 Clique nas 4 Super-Abas & Command Launcher Bento Colorido (2x2)
-1. **Troca Direta de Super-Aba (1 Clique):**
-   - Na `FloatingPillDock` (Mobile/Tablet), tocar em **`Cockpit`**, **`Operações`**, **`Patrimônio`** ou **`Estratégia`** leva imediatamente ao microambiente ativo daquela Super-Aba (com o botão central `+` sempre acessível entre os dois blocos).
-   - No Desktop (`>= 1024px`), a árvore hierárquica da Sidebar permite clicar direto tanto na Super-Aba quanto em qualquer sub-módulo colorido visível para o `ProfileMode`.
-2. **Abertura do Command Launcher Bento (2x2) (Re-toque na Aba Ativa):**
-   - Tocar novamente na **Super-Aba já ativa** (ou acionar o atalho de Launcher) abre o **Command Launcher Bento Colorido (2x2)** — um popover/sheet tátil com até 4 cards coloridos correspondentes aos sub-módulos da Super-Aba (ex.: em `Operações`: *Extrato & Triagem*, *Recorrências & Calendário*, *Cartões & Ciclo*, *Plantões Médicos*).
-   - Cada card do Launcher exibe um **KPI vivo** em `tabular-nums` vindo diretamente de `FullAppDomainSnapshot` (ex.: `"2 pendências"`, `"Melhor hoje: Itaú Black (38d)"`) e permite saltar para o sub-módulo em **1 toque**.
+1. **Troca Direta de Super-Aba (1 Clique) & Gatilho Universal `⌘K`:**
+   - No `GlobalHeader`, o botão acessível **`"Explorar ⌘K"`** (e o atalho global **`Cmd + K` / `Ctrl + K`**, funcional mesmo durante digitação) abre imediatamente o **Command Launcher Bento Colorido (2x2)** (`CommandLauncherModal.tsx`).
+   - Na `FloatingPillDock` (Etapa V2-17) e na Sidebar Desktop, tocar em **`Cockpit`**, **`Operações`**, **`Patrimônio`** ou **`Estratégia`** levará ao microambiente ativo daquela Super-Aba, e re-tocar na aba ativa também acionará o Launcher.
+2. **Command Launcher Bento 2x2 — Ações Rápidas, Busca Semântica & Salto em 1 Clique:**
+   - **Seção 1 (Topo):** Barra de busca com autofoco desktop, tolerante a acentos e caixa (ex.: `"cartoes"`, `"escudo"`, `"plantoes"`, `"fechamento"`, `"decisao"`), navegável via `↑` / `↓` / `Enter` / `Esc`, acompanhada de **6 Ações Rápidas**: *Novo Lançamento Omni (`N`)*, *Ritual do Café (`Janela Aberta` quando elegível)*, *Laboratório "E Se?" (`Sandbox`)*, *Calibrar Saldo Real (`ROLLOVER`)*, *Importar Extrato CSV/OFX* e *Diagnóstico & 20 Leis Invioláveis*.
+   - **Seção 2 (Grade Bento Colorido 2x2):** 4 cards coloridos (*Cockpit* em Esmeralda, *Operações* em Cobalto, *Patrimônio* em Âmbar, *Estratégia* em Violeta) exibindo apenas os sub-módulos válidos para o `ProfileMode` ativo (`shifts` oculto fora de `medical_shift`), com KPIs vivos em `tabular-nums` vindos de `snapshot.microenvironments` e indicador `"Ativo agora"`.
 
 ### 6.2. Confirmação de Recorrências & Triagem de Anomalias em 1 Clique (`BETA × CADÊNCIA`)
 - No Cockpit V2 e na **Central de Recorrências (`Operações`)**, regras pendentes do `targetMonth` exibem botão inline **`"Confirmar"`** (1 clique), materializando a `Transaction` ou `MedicalShift` com atualização instantânea do `SafeToSpend` e possibilidade imediata de **`Desfazer`** (`undoLastAction()`).

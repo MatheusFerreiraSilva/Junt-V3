@@ -78,6 +78,26 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Remove recursivamente todas as chaves com valor `undefined` em objetos e arrays,
+ * prevenindo rejeições do Firestore (`setDoc`) e garantindo serialização determinística.
+ */
+export function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (isRecord(value)) {
+    const cleaned: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value)) {
+      if (child !== undefined) {
+        cleaned[key] = stripUndefinedDeep(child);
+      }
+    }
+    return cleaned as T;
+  }
+  return value;
+}
+
+/**
  * Validação estrutural estrita de `DomainSnapshotInput` antes de hidratar ou importar.
  */
 export function isValidDomainSnapshot(
@@ -265,7 +285,7 @@ export function migrateSnapshotToV2(
     };
   });
 
-  return {
+  return stripUndefinedDeep({
     ...input,
     household: {
       ...input.household,
@@ -284,12 +304,17 @@ export function migrateSnapshotToV2(
         }))
       : [],
     medicalTaxProfiles: Array.isArray(input.medicalTaxProfiles)
-      ? input.medicalTaxProfiles.map((profile) => ({
-          ...profile,
-          hospitalRegimeOverrides: profile.hospitalRegimeOverrides
-            ? { ...profile.hospitalRegimeOverrides }
-            : undefined,
-        }))
+      ? input.medicalTaxProfiles.map((profile) => {
+          const baseProfile = { ...profile };
+          if (profile.hospitalRegimeOverrides) {
+            baseProfile.hospitalRegimeOverrides = {
+              ...profile.hospitalRegimeOverrides,
+            };
+          } else {
+            delete baseProfile.hospitalRegimeOverrides;
+          }
+          return baseProfile;
+        })
       : [],
     reconciliationAdjustments: Array.isArray(input.reconciliationAdjustments)
       ? input.reconciliationAdjustments.map((adj) => ({ ...adj }))
@@ -303,7 +328,7 @@ export function migrateSnapshotToV2(
     monthlyClosings: Array.isArray(input.monthlyClosings)
       ? input.monthlyClosings.map((item) => ({ ...item }))
       : [],
-  };
+  });
 }
 
 export function loadPersistedSnapshot(): {
@@ -345,11 +370,12 @@ export function savePersistedSnapshot(
   if (!storage) return;
 
   try {
+    const normalized = migrateSnapshotToV2(snapshot);
     const envelope: PersistedSnapshotEnvelope = {
       version: STORAGE_VERSION,
       updatedAt: new Date().toISOString(),
       scenarioKey,
-      snapshot,
+      snapshot: normalized,
     };
     storage.setItem(JUNTO_STORAGE_KEY, JSON.stringify(envelope));
   } catch {

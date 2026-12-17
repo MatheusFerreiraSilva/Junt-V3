@@ -11,6 +11,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: ShortcutEntry[] }> = [
   {
     title: 'Navegação Rápida',
     items: [
+      { keys: ['Ctrl / ⌘', 'K'], description: 'Abrir Command Launcher Bento 2x2' },
       { keys: ['1'], description: 'Ir para o Cockpit Executivo' },
       { keys: ['2'], description: 'Ir para o Hub de Fluxo' },
       { keys: ['3'], description: 'Ir para Crédito & Parcelas' },

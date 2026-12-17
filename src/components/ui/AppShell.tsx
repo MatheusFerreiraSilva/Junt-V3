@@ -8,6 +8,7 @@ import {
   useFinanceUI,
 } from '../../context/FinanceContext';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
+import { CommandLauncherModal } from './CommandLauncherModal';
 import { FloatingPillDock } from './FloatingPillDock';
 import { GlobalHeader } from './GlobalHeader';
 import type { PartnerAvatarSpec } from './PartnerMonogram';
@@ -38,6 +39,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     setThemeMode,
     resolvedTheme,
     openOmni,
+    setCommandLauncherOpen,
     setNotificationsOpen,
     setAssistantOpen,
     setShortcutsOpen,
@@ -110,6 +112,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           onChangeViewScope={setViewScope}
           unreadNotificationsCount={unreadNotificationsCount}
           onOpenCoupleHub={() => setActiveDestination('couple_hub')}
+          onOpenCommandLauncher={() => setCommandLauncherOpen(true)}
           onOpenNotifications={() => setNotificationsOpen(true)}
           onOpenAssistant={() => setAssistantOpen(true)}
           onOpenShortcuts={() => setShortcutsOpen(true)}
@@ -228,6 +231,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           {children}
         </main>
       </div>
+
+      <CommandLauncherModal />
     </div>
   );
 };

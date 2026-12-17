@@ -53,6 +53,7 @@ import {
   type CloudSyncStatus,
 } from '../services/firebaseAdapter';
 import {
+  DEFAULT_ELASTICITY_CONFIG,
   loadPersistedSnapshot,
   loadUIPreferences,
   migrateSnapshotToV2,
@@ -2365,11 +2366,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
         'Configuração de Elasticidade 60/30/10 atualizada',
         (prev) => {
           const current = prev.household.settings.elasticityConfig ?? {
-            essentialCeilingPercent: 60,
-            variableBasePercent: 30,
-            investmentFloorPercent: 10,
-            structuralSlackMode: 'balanced_50_50',
-            maxRolloverCarryoverPercent: 100,
+            ...DEFAULT_ELASTICITY_CONFIG,
             categoryPolicies: {},
           };
 

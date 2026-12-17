@@ -144,19 +144,23 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── monthlyClosingEngine.selftest.ts # Autotestes Etapa V2-12 (FECHAMENTO, Ritual 7 Atos & Lei #20)
     │   ├── whatIfSandboxEngine.selftest.ts  # Autotestes Etapa V2-13 (Sandbox 'E Se?' & Lei #16)
     │   ├── reactiveV2Layer.selftest.ts      # Autotestes Etapas V2-14 & V2-15 (Onda V2-3)
-    │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests` — 22 suítes)
+    │   ├── commandLauncherSearch.ts         # Catálogo puro & busca semântica do Command Launcher (Etapa V2-16)
+    │   ├── motionAndLauncher.selftest.ts    # Autotestes Etapa V2-16 (Launcher Bento 2x2 & Round-Trip V2.2)
+    │   └── runAllSelfTests.ts         # Suíte unificada de regressão (`runAllJuntoSelfTests` — 23 suítes)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
-    │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum
-    │   ├── firebaseAdapter.ts         # CloudSyncAdapter com fila offline (`junto_os_offline_queue_v1`) e LWW
+    │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum & stripUndefinedDeep
+    │   ├── firebaseAdapter.ts         # CloudSyncAdapter com fila offline (`junto_os_offline_queue_v1`), LWW & buildFirestoreHouseholdPayload
     │   ├── securityResilience.test.ts # Autotestes de checksum, backup e fila offline (Etapa 20)
     │   └── geminiAdvisorService.ts    # Consultor contextual Gemini Flash + fallback determinístico offline (Etapa 18)
     ├── hooks/
-    │   └── useKeyboardShortcuts.ts    # Gerenciador global de atalhos de teclado e Escape em cascata (Etapa 19)
+    │   ├── useAnimatedPresence.ts     # Hook Camada 1 (entering/entered/exiting + prefers-reduced-motion) (Etapa V2-16)
+    │   └── useKeyboardShortcuts.ts    # Gerenciador global de atalhos (Cmd/Ctrl+K + Escape em cascata) (Etapa 19 & V2-16)
     ├── context/
     │   └── FinanceContext.tsx         # Split contexts (`Data`, `UIState`, `Actions`) + Undo stack
     └── components/
-        ├── ui/                        # Primitivos Liquid Bento & Shell Multi-Device (Etapas 03, 10 & 18.5)
+        ├── ui/                        # Primitivos Liquid Bento & Shell Multi-Device (Etapas 03, 10, 18.5 & V2-16)
         │   ├── AppShell.tsx
+        │   ├── CommandLauncherModal.tsx # Command Launcher Bento Colorido 2x2 + 6 Ações Rápidas (Etapa V2-16)
         │   ├── FloatingPillDock.tsx
         │   ├── GlobalHeader.tsx
         │   ├── JuntoLogo.tsx
@@ -291,5 +295,6 @@ Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_
 - [x] **Etapas V2-10 & V2-11 — Motores Puros dos Protocolos ROLLOVER (`rolloverAndReconciliationEngine.ts`) e DECISÃO (`decisionCatalogData.ts` + `decisionEngine.ts` com Catálogo Rápido de 20 Itens — `19/19` suítes)** *(Concluídas)*
 - [x] **Etapas V2-12 & V2-13 — Protocolo FECHAMENTO (`monthlyClosingEngine.ts`), Laboratório Sandbox "E Se?" (`whatIfSandboxEngine.ts`) & Auditoria Live das 20 Leis (`runtimeInvariantAudit.ts` — `21/21` suítes)** *(Concluídas — Onda V2-2B 100% encerrada)*
 - [x] **Etapas V2-14 & V2-15 — Expansão da Fachada `domainSelectors.ts` V2.2 & Evolução do Estado Reativo `FinanceContext.tsx` (`22/22` suítes — Onda V2-3 encerrada)** *(Concluídas)*
-- [ ] **Etapas V2-16 a V2-18 — Onda V2-4: Nova `FloatingPillDock`, `CommandLauncher` 2x2 & Roteamento V2** *(Próximos passos)*
+- [x] **Etapa V2-16 — Correções Pós-Auditoria V2-15 (Round-Trip V2.2 & Zero `undefined` Firestore), Motion System Camada 1 (`useAnimatedPresence` + CSS) & Command Launcher Bento Colorido 2x2 (`⌘K` / `23/23` suítes)** *(Concluída)*
+- [ ] **Etapas V2-17 e V2-18 — Onda V2-4: Nova `FloatingPillDock` (4 Super-Abas), Sidebar Hierárquica & Separação de Rotas V2** *(Próximos passos)*
 - [ ] **Etapas V2-19 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*

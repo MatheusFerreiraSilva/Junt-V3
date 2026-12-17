@@ -207,14 +207,15 @@ Para transformar o **Tactile Pop-Bento** em uma experiência física responsiva,
 1. **Física de Clique Tátil (*Press & Spring Release*):**
    - Micro-compressão ativa em `BentoCard` interativo (`scale(0.97)`) e no botão central elevado `+` (`scale(0.93)`) durante `:active`, com retorno exponencial `cubic-bezier(0.22, 1, 0.36, 1)` em `160ms`.
 2. **Fade-In & Fade-Out Real em Modais e Drawers (`useAnimatedPresence`):**
-   - Hook dedicado que mantém o componente montado por `180ms` após `isOpen = false` para animar suavemente a saída do *backdrop* e do painel (`scale(0.96)` + `opacity: 0`) antes da desmontagem definitiva no DOM.
+   - Hook dedicado (`src/hooks/useAnimatedPresence.ts`) que controla `PresencePhase` (`unmounted` → `entering` via `requestAnimationFrame` → `entered` → `exiting` por `exitDurationMs` padrão `220ms`, ou `0ms` com `prefers-reduced-motion: reduce`), mantendo o componente montado durante a saída antes da desmontagem definitiva no DOM e limpando timers/RAFs.
+   - Classes utilitárias puras em `src/index.css`: `.junto-backdrop-enter` / `.junto-backdrop-exit`, `.junto-modal-spring-enter` / `.junto-modal-spring-exit`, `.junto-drawer-slide-enter` / `.junto-drawer-slide-exit` e `.junto-bento-press`.
 3. **Transição de Microambientes & Cascata Bento (*Stagger*):**
    - Alternância entre Super-Abas (`Cockpit`, `Operações`, `Patrimônio`, `Estratégia`) e Sub-módulos com *cross-fade* direcional (`180ms`, `translateY(6px) -> 0`) e entrada em cascata (`35ms` de defasagem entre os 4 primeiros cards).
 4. **Indicador Líquido na Dock & Command Launcher 2x2:**
-   - Pílula ativa deslizante/pulsante na `FloatingPillDock` (mobile e tablet) e expansão radial tátil do **Command Launcher Bento Colorido (2x2)** (`scale(0.94) -> 1`) ao tocar novamente na Super-Aba ativa.
+   - Pílula ativa deslizante/pulsante na `FloatingPillDock` (mobile e tablet, Etapa V2-17) e abertura tátil do **Command Launcher Bento Colorido (2x2)** (`CommandLauncherModal.tsx`, Etapa V2-16) com 6 Ações Rápidas, busca semântica `⌘K` / `Ctrl+K` e grade colorida dos 4 microambientes.
 5. **Interpolação de Valores Heróis & Acessibilidade (`prefers-reduced-motion`):**
    - Rolagem numérica suave (`280ms`) nos números principais do Cockpit e Patrimônio e desenho progressivo de gráficos na **Camada 2**, respeitando integralmente `@media (prefers-reduced-motion: reduce)` (que zera deslocamentos espaciais e substitui por transição instantânea ou opacidade mínima).
 
 ### Distribuição em Camadas no Roadmap V2
-- **Camada 1 (Antecipada nas Etapas `V2-12` e `V2-13` — Onda V2-4):** Física de clique tátil, `useAnimatedPresence` em drawers/modais, pílula líquida da Dock, abertura animada do Command Launcher 2x2 e cascata Bento inicial.
-- **Camada 2 (Refinamento na Etapa `V2-22` — Onda V2-6):** Interpolação numérica suave (`280ms`) dos valores heróis, animação de desenho dos gráficos compostos/fatura e *skeletons* Bento com zero *layout shift*.
+- **Camada 1 (Implementada a partir da Etapa `V2-16` e expandida em `V2-17` — Onda V2-4):** Física de clique tátil (`.junto-bento-press`), `useAnimatedPresence` + classes spring/backdrop/drawer em `src/index.css`, abertura animada do Command Launcher Bento 2x2 e pílula líquida da Dock (`V2-17`).
+- **Camada 2 (Refinamento na Etapa `V2-27` — Onda V2-6):** Interpolação numérica suave (`280ms`) dos valores heróis, animação de desenho dos 11 gráficos SVG e *skeletons* Bento com zero *layout shift*.

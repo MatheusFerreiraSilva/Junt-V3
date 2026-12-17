@@ -6,6 +6,7 @@ import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
 import { runMonthlyClosingEngineSelfTests } from './monthlyClosingEngine.selftest';
+import { runMotionAndLauncherSelfTests } from './motionAndLauncher.selftest';
 import { runOracleEnginesSelfTests } from './oracleEngines.selftest';
 import { runPhase4SelfTests } from './phase4.selftest';
 import { runPhase5SelfTests } from './phase5.selftest';
@@ -46,7 +47,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 22 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-15)
+ * Executa todas as 23 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-16)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -78,6 +79,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-12 — FECHAMENTO: Ritual do Café em 7 Atos & Selo Idempotente (Lei #20)', run: runMonthlyClosingEngineSelfTests },
     { name: 'Etapa V2-13 — ORÁCULO: Laboratório Sandbox "E Se?" Isolado em Memória (Lei #16)', run: runWhatIfSandboxEngineSelfTests },
     { name: 'Etapas V2-14 & V2-15 — Onda V2-3: Fachada domainSelectors V2.2 & Ações Atômicas FinanceContext', run: runReactiveV2LayerSelfTests },
+    { name: 'Etapa V2-16 — Onda V2-4: Motion Camada 1, Command Launcher Bento 2x2 & Round-Trip V2.2', run: runMotionAndLauncherSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {
