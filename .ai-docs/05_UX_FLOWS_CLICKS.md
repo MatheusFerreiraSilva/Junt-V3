@@ -181,3 +181,11 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 
 
 
+
+
+---
+
+## Adendo V2-19 & V2-20 — Sinônimos Ocultos no `⌘K` & Bancada `Dopamina`
+- O Command Launcher (`⌘K`) aceita sinônimos técnicos ocultos (`"rollover"`, `"reconciliação"`, `"equalização"`, `"vpl"`, `"fator r"`, `"rbt12"`, `"protocolo x"`, `"float"`, `"burn gauge"`, `"quarentena"`, `"what-if"`, `"materializar"`, `"invariant"`, `"clean slate"`, `"d+0"`), exibindo sempre rótulos humanos.
+- Em `couple_standard`, buscas por `"plantão"`, `"fator r"` ou `"carnê-leão"` retornam zero resultados.
+- `SystemDiagnosticsModal.tsx` inclui a aba isolada **`Dopamina`** (`Diretor (Dev)`) para simulação em memória sem alterar o snapshot real.

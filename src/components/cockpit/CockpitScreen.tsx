@@ -231,7 +231,7 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
               className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:brightness-95 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>+ Lançar primeira receita ou saldo</span>
+              <span>Primeira receita</span>
             </button>
             <button
               type="button"
@@ -239,7 +239,7 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
               className="min-h-[44px] px-5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:border-[var(--border-strong)] transition-colors cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-[var(--pop-pink)]" />
-              <span>Carregar cenário de demonstração</span>
+              <span>Ver exemplo pronto</span>
             </button>
           </div>
         </BentoCard>

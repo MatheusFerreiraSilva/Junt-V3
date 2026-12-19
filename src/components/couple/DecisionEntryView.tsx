@@ -73,7 +73,7 @@ const QUARANTINE_STATUS_BADGE: Record<
   { label: string; className: string }
 > = {
   cooling_off: {
-    label: 'Em Quarentena 48h',
+    label: 'Esfriando (48h)',
     className:
       'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#B45309] dark:text-[#F9C846]',
   },
@@ -497,7 +497,7 @@ export const DecisionEntryView: React.FC<DecisionEntryViewProps> = ({
               className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-2 hover:brightness-95 disabled:opacity-45 cursor-pointer"
             >
               <Hourglass className="w-4 h-4" />
-              <span>Enviar para Quarentena 48h</span>
+              <span>Deixar esfriar 48h</span>
             </button>
 
             <button
@@ -519,8 +519,8 @@ export const DecisionEntryView: React.FC<DecisionEntryViewProps> = ({
 
       {/* BLOCO 2: QUARENTENA ANTI-IMPULSO 48H */}
       <BentoCard
-        title="Quarentena Anti-Impulso 48h"
-        subtitle="Estacione desejos por 48 horas antes de decidir se realmente fazem sentido no mês"
+        title="Pausa de 48h"
+        subtitle="Deixe a vontade esfriar por dois dias antes de decidir se cabe bem no mês"
         rightAction={
           <span className="px-2.5 py-1 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold tabular-nums text-[var(--text-primary)]">
             {quarantineItems.length}{' '}
@@ -666,8 +666,8 @@ export const DecisionEntryView: React.FC<DecisionEntryViewProps> = ({
 
       {/* BLOCO 3: SIMULADOR AVANÇADO VPL & TETO */}
       <BentoCard
-        title="Simulador Avançado VPL & Teto de Cartões"
-        subtitle="Compare à vista com desconto vs. parcelamento investindo a diferença com base no Escudo"
+        title="À vista ou parcelado?"
+        subtitle="Compare o desconto no Pix com parcelar e deixar o dinheiro rendendo"
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1 text-xs sm:text-sm text-[var(--text-secondary)]">
@@ -699,7 +699,7 @@ export const DecisionEntryView: React.FC<DecisionEntryViewProps> = ({
               className="min-h-[42px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-95 cursor-pointer"
             >
               <Calculator className="w-4 h-4" />
-              <span>Abrir Simulador Completo VPL</span>
+              <span>Comparar à vista ou parcelado</span>
             </button>
             <button
               type="button"

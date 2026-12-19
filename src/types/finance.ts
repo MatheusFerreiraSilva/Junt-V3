@@ -13,6 +13,9 @@ import type { ClosingEligibilityStatus } from '../domain/monthlyClosingEngine';
 import type { RecurringEngineSummary } from '../domain/recurringEngine';
 import type { RolloverAndReconciliationSummary } from '../domain/rolloverAndReconciliationEngine';
 import type { WealthStudioProjectionSummary } from '../domain/wealthProjectionEngine';
+import type { DopamineProfile } from './dopamine';
+
+export * from './dopamine';
 
 /**
  * Valor monetário inteiro em centavos de BRL.
@@ -812,6 +815,8 @@ export interface DomainSnapshotInput {
   wishQuarantine?: WishQuarantineItem[];
   /** Selos idempotentes de fechamento mensal do Ritual do Café (Protocolo FECHAMENTO — Lei #20). */
   monthlyClosings?: MonthlyClosingRecord[];
+  /** Estado e preferências éticas do Protocolo Dopamina Cinematográfico (V2-20). */
+  dopamineProfile?: DopamineProfile;
 }
 
 export interface SelectorQueryParams {

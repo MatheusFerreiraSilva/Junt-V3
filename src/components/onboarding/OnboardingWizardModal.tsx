@@ -517,7 +517,7 @@ export const OnboardingWizardModal: React.FC = () => {
                   </span>
                   <div>
                     <p className="text-sm font-bold text-[var(--text-primary)]">
-                      3. Protocolo X (Escudo → Sonhos → Liberdade)
+                      3. Seus 3 Potes (Escudo → Sonhos → Liberdade)
                     </p>
                     <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
                       Primeiro blindamos meses essenciais no Escudo Patrimonial; depois aceleramos Sonhos e Liberdade financeira.

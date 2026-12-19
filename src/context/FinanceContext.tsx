@@ -20,6 +20,10 @@ import {
 } from '../domain/decisionEngine';
 import { selectFullAppSnapshot } from '../domain/domainSelectors';
 import {
+  evaluateDopamineEvent,
+  normalizeDopamineProfile,
+} from '../domain/dopamineDirector';
+import {
   mapLegacyDestinationToModule,
   mapModuleToLegacyDestination,
   resolveDefaultSubModule,
@@ -364,6 +368,18 @@ export interface FinanceActionsContextValue {
     choices: MonthlyClosingCommitChoices,
     overridePreview?: MonthlyClosingRitualPreview,
   ) => { committed: boolean; isRecalibration: boolean; recordId: string };
+  updateDopaminePreferences: (
+    patch: Partial<
+      Pick<
+        NonNullable<DomainSnapshotInput['dopamineProfile']>,
+        'intensity' | 'soundEnabled' | 'hapticsEnabled' | 'ambientMotionEnabled'
+      >
+    >,
+  ) => void;
+  recordDopamineEvent: (
+    event: Parameters<typeof evaluateDopamineEvent>[0],
+    ctx?: Partial<Parameters<typeof evaluateDopamineEvent>[1]>,
+  ) => ReturnType<typeof evaluateDopamineEvent>;
 }
 
 const FinanceDataContext = createContext<FinanceDataContextValue | null>(null);
@@ -3043,6 +3059,60 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     ],
   );
 
+  const updateDopaminePreferences = useCallback(
+    (
+      patch: Partial<
+        Pick<
+          NonNullable<DomainSnapshotInput['dopamineProfile']>,
+          'intensity' | 'soundEnabled' | 'hapticsEnabled' | 'ambientMotionEnabled'
+        >
+      >,
+    ) => {
+      setState((prev) => ({
+        ...prev,
+        dopamineProfile: {
+          ...normalizeDopamineProfile(prev.dopamineProfile, DEFAULT_REFERENCE_DATE),
+          ...patch,
+        },
+      }));
+    },
+    [],
+  );
+
+  const recordDopamineEvent = useCallback(
+    (
+      event: Parameters<typeof evaluateDopamineEvent>[0],
+      ctx?: Partial<Parameters<typeof evaluateDopamineEvent>[1]>,
+    ) => {
+      const current = normalizeDopamineProfile(state.dopamineProfile, DEFAULT_REFERENCE_DATE);
+      const decision = evaluateDopamineEvent(
+        event,
+        {
+          nowISO: ctx?.nowISO ?? new Date().toISOString(),
+          referenceDate: ctx?.referenceDate ?? DEFAULT_REFERENCE_DATE,
+          profileMode: ctx?.profileMode ?? state.household.profileMode,
+          safeToSpendCents:
+            ctx?.safeToSpendCents ?? snapshot.cockpit.safeToSpend.safeToSpendCents,
+          isCleanSlate: ctx?.isCleanSlate ?? scenarioKey === 'clean_slate',
+          amountCents: ctx?.amountCents,
+          entityId: ctx?.entityId,
+          milestoneKey: ctx?.milestoneKey,
+          label: ctx?.label,
+          isPendingShift: ctx?.isPendingShift,
+        },
+        current,
+      );
+      setState((prev) => ({ ...prev, dopamineProfile: decision.nextProfile }));
+      return decision;
+    },
+    [
+      scenarioKey,
+      snapshot.cockpit.safeToSpend.safeToSpendCents,
+      state.dopamineProfile,
+      state.household.profileMode,
+    ],
+  );
+
   const actionsValue = useMemo<FinanceActionsContextValue>(
     () => ({
       undoLastAction,
@@ -3091,6 +3161,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       updateWishQuarantineStatus,
       removeWishFromQuarantine,
       commitMonthlyClosingRitual,
+      updateDopaminePreferences,
+      recordDopamineEvent,
     }),
     [
       undoLastAction,
@@ -3139,6 +3211,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       updateWishQuarantineStatus,
       removeWishFromQuarantine,
       commitMonthlyClosingRitual,
+      updateDopaminePreferences,
+      recordDopamineEvent,
     ],
   );
 

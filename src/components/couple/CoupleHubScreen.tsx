@@ -51,8 +51,8 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
     ? 'Casal & Decisões'
     : 'Meu Espaço & Decisões';
   const headerSubtitle = visibilityFlags.showCoupleFeatures
-    ? 'Rateio justo entre parceiros, mesada carimbada, decisão de compra e sandbox "E Se?"'
-    : 'Combinados pessoais, mesada carimbada, decisão de compra com Quarentena 48h e sandbox "E Se?"';
+    ? 'Rateio justo, mesada, decisão com calma e testes "E Se?"'
+    : 'Combinados, mesada, pausa de 48h e testes "E Se?"';
 
   return (
     <div data-testid="couple-hub-screen" className="space-y-5">

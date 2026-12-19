@@ -169,7 +169,7 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
               id="pot-movement-modal-title"
               className="font-editorial text-xl font-bold text-[var(--text-primary)]"
             >
-              Movimentar Protocolo X
+              Movimentar pote
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
               Transferências entre conta e potes preservam a soma zero no seu mês

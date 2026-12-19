@@ -438,7 +438,7 @@ export const OmniInputDrawer: React.FC = () => {
       }
 
       if (!targetPotId) {
-        setFormError('Selecione o pote de destino no Protocolo X.');
+        setFormError('Selecione o pote de destino nos 3 Potes.');
         return;
       }
 
@@ -925,7 +925,7 @@ export const OmniInputDrawer: React.FC = () => {
                     : 'bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                 }`}
               >
-                Aporte em Pote (Protocolo X)
+                Guardar nos 3 Potes
               </button>
             </div>
 

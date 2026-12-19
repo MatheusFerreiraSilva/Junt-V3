@@ -49,7 +49,7 @@ export const CreditScreen: React.FC = () => {
             <span className="tabular-nums font-medium text-[var(--text-primary)]">
               {targetMonth}
             </span>{' '}
-            · Prevenção de bola de neve e inteligência VPL
+            · Faturas claras e escolha à vista ou parcelado
           </p>
         </div>
 
@@ -60,7 +60,7 @@ export const CreditScreen: React.FC = () => {
             className="min-h-[42px] px-4 rounded-full bg-[var(--pop-pink)] text-[#141518] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 hover:brightness-95 transition-all cursor-pointer whitespace-nowrap"
           >
             <Calculator className="w-4 h-4" />
-            <span>Simular Compra (VPL)</span>
+            <span>Simular compra</span>
           </button>
 
           <button

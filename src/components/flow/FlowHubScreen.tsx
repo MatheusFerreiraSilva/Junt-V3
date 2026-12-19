@@ -86,7 +86,7 @@ export const FlowHubScreen: React.FC<FlowHubScreenProps> = ({
       },
       {
         id: 'elasticity',
-        label: 'Elasticidade & Rollover',
+        label: 'Divisão & sobra',
         icon: SlidersHorizontal,
       },
       {
@@ -102,16 +102,16 @@ export const FlowHubScreen: React.FC<FlowHubScreenProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <h1 className="font-editorial text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
-              Orçamento, Elasticidade &amp; Saldo Real
+              Orçamento e saldo real
             </h1>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-              Tetos por categoria, regra elástica 60/30/10, rollover entre
-              ciclos e calibração bancária em 1 toque
+              Tetos por área, divisão 60/30/10, o que sobra do mês e acerto com
+              o banco em 1 toque
             </p>
           </div>
 
           <nav
-            aria-label="Sub-abas de Orçamento e Rollover"
+            aria-label="Seções de orçamento"
             className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
           >
             {budgetTabs.map((tab) => {

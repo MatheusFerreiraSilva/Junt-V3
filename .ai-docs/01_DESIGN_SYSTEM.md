@@ -211,3 +211,10 @@ Para transformar o **Tactile Pop-Bento** em uma experiência física responsiva,
 - **Camada 1 (Implementada na Etapa `V2-16` — Onda V2-4):** Física de clique tátil, `useAnimatedPresence` + classes spring/backdrop/drawer, cascata editorial `0/45/90/135ms` no `SuperTabHubScreen` e entrada `.junto-module-enter`.
 - **Hierarquia Piramidal de `Patrimônio` & `Ajustes` (`V2-18`):** O `ThreePotsGrid` organiza o Protocolo X em **2 níveis espaciais** (Nível 1 full-width `Escudo D+0` → whisper prioritário se `< 100%` → Nível 2 `md:grid-cols-2` para `Sonhos` e `Liberdade`), precedido pelo **Patrimonial Truth Strip** (`Total | D+0/D+1 | Travado`). `SettingsScreen.tsx` adota cabeçalho editorial (`← Voltar` + 3 pills de estado) e 4 abas roláveis isoladas das abas financeiras.
 - **Camada 2 (Refinamento na Etapa `V2-27` — Onda V2-6):** Interpolação numérica suave (`280ms`) dos valores heróis, animação de desenho dos 11 gráficos SVG e *skeletons* Bento com zero *layout shift*.
+
+
+---
+
+## Adendo V2-19 & V2-20 — Voz Oficial (Refino) & Preferências de Sensações
+- **Voz oficial (`12_REFINO_NAMING_PROTOCOL.md`):** micro-elegância Apple + leveza jovem/Gen Z natural, zero palavras punitivas e orçamento rígido mobile `390px` (`dock <= 10`, `label <= 20`, chip estático `<= 14`, CTA `<= 18`).
+- **Preferências sensoriais (`SettingsScreen.tsx` → `Aparência & Atalhos`):** `Estilo` (*Cinematográfico*, *Calmo*, *Mínimo*), `Som de cinema` (padrão desligado) e `Vibração / Movimento ambiente`. Efeitos visuais/sonoros completos chegam em `V2-21`.

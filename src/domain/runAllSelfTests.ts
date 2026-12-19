@@ -4,6 +4,7 @@ import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
 import { runCockpitFluxoScenariosSelfTests } from './cockpitFluxoScenarios.selftest';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
+import { runDopamineDirectorSelfTests } from './dopamineDirector.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
 import { runMonthlyClosingEngineSelfTests } from './monthlyClosingEngine.selftest';
@@ -18,6 +19,7 @@ import { runPhase8SelfTests } from './phase8.selftest';
 import { runPhase9SelfTests } from './phase9.selftest';
 import { runReactiveV2LayerSelfTests } from './reactiveV2Layer.selftest';
 import { runRecurringEngineSelfTests } from './recurringEngine.selftest';
+import { runRefinoCopyContractSelfTests } from './refinoCopyContract.selftest';
 import { runRolloverEngineSelfTests } from './rolloverEngine.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
@@ -49,7 +51,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 25 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-18)
+ * Executa todas as 27 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-20)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -84,6 +86,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-16 — Onda V2-4: Navegação 2 Níveis (4 Super-Abas × 16 Blocos), Launcher ⌘K & Round-Trip V2.2', run: runMotionAndLauncherSelfTests },
     { name: 'Etapa V2-17 — Onda V2-4: Fatiamento Cockpit + Fluxo, Desacoplamento Plantões & Cenários Reais', run: runCockpitFluxoScenariosSelfTests },
     { name: 'Etapa V2-18 — Onda V2-4: Patrimônio Piramidal, Casal Puro, Ajustes & Cenários Reais', run: runPatrimonioCasalSettingsScenariosSelfTests },
+    { name: 'Etapa V2-19 — Protocolo Refino: Voz Juntô, Orçamento 390px, Sinônimos ⌘K & Isolamento', run: runRefinoCopyContractSelfTests },
+    { name: 'Etapa V2-20 — Protocolo Dopamina (Núcleo Puro): Tiers 0–3, Cooldown 24h, Trava Ética & Grace Window', run: runDopamineDirectorSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

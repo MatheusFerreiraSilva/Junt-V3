@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Activity,
   CheckCircle2,
@@ -7,6 +8,7 @@ import {
   Database,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   X,
   XCircle,
 } from 'lucide-react';
@@ -14,6 +16,7 @@ import { useFinanceData } from '../../context/FinanceContext';
 import { runAllJuntoSelfTests } from '../../domain/runAllSelfTests';
 import { auditSnapshotInvariants } from '../../domain/runtimeInvariantAudit';
 import { SNAPSHOT_SCHEMA_VERSION } from '../../services/storagePersistence';
+import { DopamineSimulationWorkbench } from './DopamineSimulationWorkbench';
 
 export interface SystemDiagnosticsModalProps {
   isOpen: boolean;
@@ -43,6 +46,7 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
   onClose,
 }) => {
   const { state, snapshot, syncStatus } = useFinanceData();
+  const [activeTab, setActiveTab] = useState<'integrity' | 'dopamine'>('integrity');
   const [runCounter, setRunCounter] = useState(0);
   const [showLawsList, setShowLawsList] = useState(true);
   const [showSuitesList, setShowSuitesList] = useState(true);
@@ -79,7 +83,7 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
   const { testsReport, lawsReport, storageKB } = diagnostics;
   const allCertified = testsReport.allPassed && lawsReport.allPassed;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -122,8 +126,44 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
           </button>
         </div>
 
+        {/* Seletor de Aba: Integridade vs Dopamina */}
+        <div className="px-5 sm:px-6 pt-3 pb-2 border-b border-[var(--border-subtle)] flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            aria-pressed={activeTab === 'integrity'}
+            onClick={() => setActiveTab('integrity')}
+            data-testid="diagnostics-tab-integrity"
+            className={`min-h-[36px] px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'integrity'
+                ? 'bg-[var(--pop-lime)] border-transparent text-[#141518]'
+                : 'bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Integridade &amp; Leis</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === 'dopamine'}
+            onClick={() => setActiveTab('dopamine')}
+            data-testid="diagnostics-tab-dopamine"
+            className={`min-h-[36px] px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'dopamine'
+                ? 'bg-[var(--pop-lime)] border-transparent text-[#141518]'
+                : 'bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Dopamina</span>
+          </button>
+        </div>
+
         {/* Corpo rolável */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+          {activeTab === 'dopamine' ? (
+            <DopamineSimulationWorkbench />
+          ) : (
+            <>
           {/* Selos de Certificação */}
           <div
             className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${
@@ -327,6 +367,8 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
               </ul>
             )}
           </section>
+            </>
+          )}
         </div>
 
         {/* Footer */}
@@ -340,6 +382,7 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

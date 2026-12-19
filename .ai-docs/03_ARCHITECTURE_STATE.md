@@ -1065,3 +1065,11 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Regressão V2-18 (`patrimonioCasalSettingsScenarios.selftest.ts` — Suíte #25):** Cobre Lei #14, Lei #13, conservação exata do Roteador de Sobras, superfície zero-médica em `couple_standard`, Burn Gauge Lei #19 exato (`20%` green / `40%` amber / `60%` coral), catálogo de 20 itens & `forceSinglePayment`, Quarentena 48h, isolamento Lei #16 do Sandbox, segurança `clean_slate` (zero-division + 20/20 Leis) e round-trip `exportSnapshotAsJSON`, somando **25/25 suítes (207 asserções)** e **20/20 Leis**.
 
 
+
+
+---
+
+## Adendo V2-20 — `dopamineProfile` & `dopamineDirector.ts`
+- `src/types/dopamine.ts` (re-exportado por `src/types/finance.ts`) define `DopamineProfile`, `DopamineDecision`, `DopamineEventType` (incl. `FIRE_MILESTONE_REACHED`) e `WeeklyCadenceState`.
+- `DomainSnapshotInput.dopamineProfile?: DopamineProfile` é hidratado por `normalizeDopamineProfile` dentro de `migrateSnapshotToV2` (`storagePersistence.ts`).
+- `FinanceContext.tsx` (`101.749 B < 102 KB`) expõe apenas `updateDopaminePreferences` e `recordDopamineEvent` delegando integralmente a `src/domain/dopamineDirector.ts`.

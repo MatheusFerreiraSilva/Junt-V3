@@ -203,7 +203,7 @@ export function getSuperTabMeta(
         hubEyebrow: 'Reserva & Futuro',
         hubTitle: 'Patrimônio',
         hubSubtitle:
-          'Proteção imediata D+0, seus 3 potes de longo prazo, juros reais e destino das sobras.',
+          'Escudo de emergência, seus 3 potes, juros reais e para onde vai o extra.',
         accentColor: 'amber',
         iconName: 'Vault',
         shortcutKey: '3',
@@ -218,8 +218,8 @@ export function getSuperTabMeta(
         hubEyebrow: isSolo ? 'Plano & Decisões' : 'Casa, Acordos & Decisões',
         hubTitle: isSolo ? 'Meu Espaço' : 'Casal',
         hubSubtitle: isSolo
-          ? 'Combinados pessoais, decisão de compras grandes e simulações "E Se?" sem risco.'
-          : 'Quem deve a quem, combinados do casal, decisão de compra e simulações "E Se?".',
+          ? 'Combinados pessoais, compras grandes com calma e testes "E Se?" sem mexer no saldo.'
+          : 'Acerto do casal, combinados da casa, compras com calma e testes "E Se?".',
         accentColor: 'violet',
         iconName: 'Users',
         shortcutKey: '4',
@@ -376,8 +376,8 @@ export function buildMicroenvironmentsMap(
           id: 'overview',
           superTab: 'cockpit',
           label: 'Visão Geral',
-          shortLabel: 'Visão Geral',
-          description: 'Resumo completo do mês e pulso imediato em um olhar.',
+          shortLabel: 'Resumo',
+          description: 'O pulso do mês e o essencial em um só olhar.',
           accentColor: 'emerald',
           iconName: 'LayoutGrid',
           badgeText: formatBRL(rawNetCents),
@@ -389,7 +389,7 @@ export function buildMicroenvironmentsMap(
           superTab: 'cockpit',
           label: 'Livre Hoje',
           shortLabel: 'Livre Hoje',
-          description: 'Cota diária segura já descontando cofre de fixas e impostos.',
+          description: 'O que dá para gastar hoje com contas e impostos separados.',
           accentColor: 'lime',
           iconName: 'ShieldCheck',
           badgeText: `${formatBRL(safeToSpend.dailySafeQuotaCents)}/dia`,
@@ -401,8 +401,8 @@ export function buildMicroenvironmentsMap(
           id: 'pacing',
           superTab: 'cockpit',
           label: 'Ritmo Diário',
-          shortLabel: 'Ritmo Diário',
-          description: 'Velocidade dos gastos variáveis frente aos dias do ciclo.',
+          shortLabel: 'Ritmo',
+          description: 'Como os gastos do dia a dia acompanham os dias do mês.',
           accentColor: 'amber',
           iconName: 'Gauge',
           badgeText: foodPacing.noBudgetConfigured
@@ -421,12 +421,12 @@ export function buildMicroenvironmentsMap(
           superTab: 'cockpit',
           label: 'Contas Próximas',
           shortLabel: 'Contas',
-          description: 'Boletos carimbados no cofre e contas fixas do ciclo.',
+          description: 'Boletos e contas fixas já reservados neste mês.',
           accentColor: 'cobalt',
           iconName: 'CalendarDays',
           badgeText:
             pendingBillsCount > 0
-              ? `${pendingBillsCount} ${pendingBillsCount === 1 ? 'pendente' : 'pendentes'}`
+              ? `${pendingBillsCount} ${pendingBillsCount === 1 ? 'a pagar' : 'a pagar'}`
               : 'Tudo pago',
           badgeTone: pendingBillsCount > 0 ? 'warning' : 'positive',
           hidden: false,
@@ -464,7 +464,7 @@ export function buildMicroenvironmentsMap(
           superTab: 'operations',
           label: 'Extrato & Fixas',
           shortLabel: 'Extrato',
-          description: 'Livro-razão unificado, triagem e contas recorrentes.',
+          description: 'Tudo que entrou e saiu, triagem e contas que se repetem.',
           accentColor: 'cobalt',
           iconName: 'ArrowLeftRight',
           badgeText: `${ledgerCount} ${ledgerCount === 1 ? 'item' : 'itens'}`,
@@ -479,7 +479,7 @@ export function buildMicroenvironmentsMap(
           superTab: 'operations',
           label: 'Cartões & Parcelas',
           shortLabel: 'Cartões',
-          description: 'Fatura tripartite, melhor cartão hoje e teto 12m.',
+          description: 'Faturas do mês, melhor cartão hoje e limite futuro.',
           accentColor: 'amber',
           iconName: 'CreditCard',
           badgeText: `${formatBRL(tripartiteSummary.totalInvoiceCents)} · ${currentIcPct}%`,
@@ -496,7 +496,7 @@ export function buildMicroenvironmentsMap(
           superTab: 'operations',
           label: 'Orçamento & Teto',
           shortLabel: 'Orçamento',
-          description: 'Elasticidade 60/30/10, remanejamento e tetos do mês.',
+          description: 'Divisão 60/30/10, sobra do mês e ajustes entre áreas.',
           accentColor: 'violet',
           iconName: 'PieChart',
           badgeText: `${budgetUsedPct}% usado`,
@@ -524,9 +524,9 @@ export function buildMicroenvironmentsMap(
         {
           id: 'shield',
           superTab: 'wealth',
-          label: 'Escudo D+0',
+          label: 'Escudo',
           shortLabel: 'Escudo',
-          description: 'Reserva imediata D+0/D+1 de blindagem familiar.',
+          description: 'Reserva de resgate rápido para imprevistos da casa.',
           accentColor: 'emerald',
           iconName: 'Shield',
           badgeText: shieldedMonthsLabel,
@@ -538,7 +538,7 @@ export function buildMicroenvironmentsMap(
           superTab: 'wealth',
           label: '3 Potes & Metas',
           shortLabel: '3 Potes',
-          description: 'Escudo, Sonhos com data alvo e Liberdade Financeira.',
+          description: 'Escudo, planos com data e liberdade de longo prazo.',
           accentColor: 'amber',
           iconName: 'Vault',
           badgeText: formatBRL(shieldStatus.totalWealthCents),
@@ -551,7 +551,7 @@ export function buildMicroenvironmentsMap(
           superTab: 'wealth',
           label: 'Juros & Projeção',
           shortLabel: 'Projeção',
-          description: 'Crescimento nominal vs. poder de compra descontado IPCA.',
+          description: 'Quanto cresce no papel e no poder real de compra.',
           accentColor: 'sky',
           iconName: 'TrendingUp',
           badgeText: `${formatBRL(projected12mRealCents)} · 12m`,
@@ -561,9 +561,9 @@ export function buildMicroenvironmentsMap(
         {
           id: 'windfall',
           superTab: 'wealth',
-          label: 'Destino de Sobras',
+          label: 'Para onde vai',
           shortLabel: 'Sobras',
-          description: 'Roteador automático de sobras do mês, bônus e 13º.',
+          description: 'Divide sobras do mês, bônus e 13º entre seus potes.',
           accentColor: 'lime',
           iconName: 'Sparkles',
           badgeText: formatBRL(windfallBaseCents),
@@ -598,7 +598,7 @@ export function buildMicroenvironmentsMap(
             ? 'Solo'
             : equalization.settlementAmountCents > 0
               ? formatBRL(equalization.settlementAmountCents)
-              : 'Equalizado',
+              : 'Tudo em dia',
           badgeTone: isSolo
             ? 'neutral'
             : equalization.settlementAmountCents > 0
@@ -611,7 +611,7 @@ export function buildMicroenvironmentsMap(
           superTab: 'strategy',
           label: 'Mesada & Acordos',
           shortLabel: 'Acordos',
-          description: 'Combinados da casa, mesadas carimbadas e histórico.',
+          description: 'Combinados da casa, quanto sobra da mesada e histórico.',
           accentColor: 'cobalt',
           iconName: 'SlidersHorizontal',
           badgeText: `${activeAgreementsCount} ${activeAgreementsCount === 1 ? 'acordo' : 'acordos'}`,
@@ -623,13 +623,13 @@ export function buildMicroenvironmentsMap(
           superTab: 'strategy',
           label: 'Decidir Compra',
           shortLabel: 'Decidir',
-          description: 'Arena 3 caminhos, catálogo rápido e Quarentena 48h.',
+          description: 'Compare à vista ou parcelado e deixe esfriar por 48h.',
           accentColor: 'amber',
           iconName: 'Compass',
           badgeText:
             quarantineWaitingCount > 0
-              ? `${quarantineWaitingCount} em espera`
-              : 'Arena 3 vias',
+              ? `${quarantineWaitingCount} esfriando`
+              : '3 caminhos',
           badgeTone: quarantineWaitingCount > 0 ? 'warning' : 'neutral',
           hidden: false,
         },
@@ -640,11 +640,11 @@ export function buildMicroenvironmentsMap(
           shortLabel: 'E Se?',
           description:
             profileMode === 'medical_shift'
-              ? 'Teste plantões, compras ou cortes sem salvar nos saldos.'
-              : 'Teste renda extra, compras ou cortes sem salvar nos saldos.',
+              ? 'Teste plantões, compras ou cortes sem mexer no saldo real.'
+              : 'Teste renda extra, compras ou cortes sem mexer no saldo real.',
           accentColor: 'emerald',
           iconName: 'FlaskConical',
-          badgeText: 'Sandbox seguro',
+          badgeText: 'Sem salvar',
           badgeTone: 'positive',
           hidden: false,
         },

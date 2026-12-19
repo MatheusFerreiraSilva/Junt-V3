@@ -39,8 +39,8 @@ const ROUTE_CTA_LABEL: Record<
   flow: 'Ver no Fluxo',
   credit: 'Abrir Crédito',
   medical: 'Abrir Plantões',
-  wealth: 'Ver Protocolo X',
-  couple: 'Abrir Hub do Casal',
+  wealth: 'Ver Patrimônio',
+  couple: 'Abrir Casal',
 };
 
 export const NotificationDrawer: React.FC = () => {

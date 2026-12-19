@@ -118,7 +118,7 @@ export const ShieldTankHeroCard: React.FC<ShieldTankHeroCardProps> = ({
               <span>{phaseMeta.title}</span>
             </span>
             <span className="text-xs font-semibold text-[var(--text-secondary)]">
-              Protocolo X · 3 Potes
+              Seus 3 potes
             </span>
           </div>
 

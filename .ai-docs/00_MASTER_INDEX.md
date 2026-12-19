@@ -70,7 +70,9 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 │   ├── 07_CADENCE_AND_BILLING_SPEC.md
 │   ├── 08_LASTRO_AND_ORACLE_MATH.md
 │   ├── 09_ROLLOVER_AND_CLOSING_SPEC.md
-│   └── 10_DECISION_AND_CHARTS_SPEC.md
+│   ├── 10_DECISION_AND_CHARTS_SPEC.md
+│   ├── 11_DOPAMINE_PROTOCOL_SPEC.md
+│   └── 12_REFINO_NAMING_PROTOCOL.md
 ├── .env.example                       # Variáveis VITE_FIREBASE_* e GEMINI_API_KEY
 ├── README.md                          # Documentação oficial de produto, invariantes, PWA e deploy
 ├── firestore.rules                    # Regras de segurança Cloud Firestore (Etapa 20)
@@ -148,7 +150,10 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── motionAndLauncher.selftest.ts    # Autotestes Etapa V2-16 (Navegação 2 Níveis, Launcher Bento 2x2 & Round-Trip V2.2)
     │   ├── cockpitFluxoScenarios.selftest.ts # Autotestes Etapa V2-17 (Cenários reais Cockpit + Fluxo, Desacoplamento & Lei #11/#12/#15/#17/#18)
     │   ├── patrimonioCasalSettingsScenarios.selftest.ts # Autotestes Etapa V2-18 (Pirâmide 3 Potes, Lei #13/#14/#16/#19, Quarentena 48h & Settings)
-    │   └── runAllSelfTests.ts               # Suíte unificada de regressão (`runAllJuntoSelfTests` — 25 suítes)
+    │   ├── refinoCopyContract.selftest.ts     # Autotestes Etapa V2-19 (Protocolo Refino, Orçamento 390px, Sinônimos ⌘K & Isolamento)
+    │   ├── dopamineDirector.ts                # Motor puro do Protocolo Dopamina Cinematográfico (Etapa V2-20)
+    │   ├── dopamineDirector.selftest.ts       # Autotestes Etapa V2-20 (Tiers 0–3, Cooldown 24h, Trava Ética & Grace Window ISO)
+    │   └── runAllSelfTests.ts               # Suíte unificada de regressão (`runAllJuntoSelfTests` — 27 suítes)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum & stripUndefinedDeep
     │   ├── firebaseAdapter.ts         # CloudSyncAdapter com fila offline (`junto_os_offline_queue_v1`), LWW & buildFirestoreHouseholdPayload
@@ -304,6 +309,8 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 | `08_LASTRO_AND_ORACLE_MATH.md` | Juros Compostos Reais (`bps`), Liquidez `D+0`, Fiscal PF/PJ, VPL 2.0 e Sandbox | **V2 (`GAMA × LASTRO` & `DELTA × ORÁCULO`)** |
 | `09_ROLLOVER_AND_CLOSING_SPEC.md` | Elasticidade `60/30/10`, Reconciliação em 1 Toque e Ritual do Café em 7 Atos | **V2.2 (`ROLLOVER` & `FECHAMENTO`)** |
 | `10_DECISION_AND_CHARTS_SPEC.md` | Custeio Carimbado na Mesada, Arena 3 Caminhos, Catálogo 20 Itens & 11 Gráficos SVG | **V2.2 (`DECISÃO` & `GRÁFICOS`)** |
+| `11_DOPAMINE_PROTOCOL_SPEC.md` | 5 Leis Éticas, Tiers 0–3, Cooldown 24h, Grace Window ISO & Storyboards V2-32 | **V2.3 (`DOPAMINA` — Núcleo Puro)** |
+| `12_REFINO_NAMING_PROTOCOL.md` | Voz Oficial Juntô, Dicionário Antes → Depois, Orçamento `390px` & Sinônimos `⌘K` | **V2.3 (`REFINO`)** |
 
 ### Roadmap V2.2 — Status Atual
 Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_V2_MASTER.md`**:
@@ -319,5 +326,6 @@ Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_
 - [x] **Etapa V2-16 (Nova Revisão Definitiva) — Arquitetura de Informação 2 Níveis (`Cockpit`, `Fluxo`, `Patrimônio`, `Casal`), Hub Colorido 2x2 (`SuperTabHubScreen`), Sidebar Desktop Descritiva (`272px`), Barra de Contexto (`SubModuleContextBar`), `Ajustes & Saúde` Utilitário & Remoção da Lupa Concorrente (`23/23` suítes)** *(Concluída)*
 - [x] **Etapa V2-17 — Onda V2-4: Fatiamento Profundo dos 4 Blocos de `Cockpit` + 4 Blocos de `Fluxo` (Recorrências, Melhor Cartão Hoje, Elasticidade 60/30/10, Rollover, Reconciliação Bancária Auditada & Fiscal PF/PJ), Desacoplamento Total de `Plantões` fora de `Patrimônio`, Enxugamento de `App.tsx` (`QuickBridgeModals.tsx`) & Suíte #24 (`24/24` suítes, `194` asserções, `20/20` Leis)** *(Concluída)*
 - [x] **Etapa V2-18 — Onda V2-4: `Patrimônio` Piramidal (3 Potes + Escudo D+0 + Juros Reais + Roteador), `Casal` Puro (Rateio, Burn Gauge Lei #19, Decidir Compra & Quarentena 48h, Sandbox 'E Se?' Lei #16), Central `SettingsScreen.tsx` & Suíte #25 (`25/25` suítes, `207` asserções, `20/20` Leis)** *(Concluída — Onda V2-4 100% encerrada)*
-- [ ] **Etapa V2-19 — Onda V2-5: Cockpit V2 (`SafeToSpend` + Reconciliação em 1 Toque + Elasticidade `60/30/10` + Recorrências & Anomalias)** *(Próximo passo)*
-- [ ] **Etapas V2-20 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
+- [x] **Etapa V2-19 — Protocolo Refino: Voz Oficial Juntô, Dicionário Dupla Camada, Orçamento Mobile `390px`, Sinônimos Ocultos no `⌘K` & Suíte #26 (`26/26`)** *(Concluída em `2026-12-19`)*
+- [x] **Etapa V2-20 — Protocolo Dopamina Cinematográfico (Núcleo Puro): `dopamine.ts`, `dopamineDirector.ts`, Preferências Persistidas, Bancada `Dopamina` no Diagnóstico & Suíte #27 (`27/27`, `222` asserções, `20/20` Leis)** *(Concluída em `2026-12-19`)*
+- [ ] **Etapas V2-21 a V2-39** *(Ondas A–E em `06_ROADMAP_V2_MASTER.md`, incluindo `V2-21` visual/sensorial, Protocolos 13 FIRE & 14 Carteira em `V2-25..V2-31`, Tier 3 em `V2-32`, Gráficos em `V2-33..V2-34` e Selo 1.0 em `V2-39`)*

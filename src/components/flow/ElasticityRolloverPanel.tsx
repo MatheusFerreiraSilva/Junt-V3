@@ -13,15 +13,15 @@ import { BentoCard } from '../shared/BentoCard';
 import { StatPill } from '../shared/StatPill';
 
 const POLICY_LABEL: Record<CategoryRolloverPolicy, string> = {
-  carry_over: 'Carregar p/ próx. mês',
-  sweep_to_wealth: 'Varrer p/ Patrimônio',
-  reset_zero: 'Zerar no ciclo',
+  carry_over: 'Levar pro mês que vem',
+  sweep_to_wealth: 'Mandar pros potes',
+  reset_zero: 'Zerar na virada',
 };
 
 const SLACK_MODE_LABEL: Record<BudgetElasticityMode, string> = {
-  wealth_acceleration: '100% para Investimentos (Acelerar)',
-  balanced_50_50: '50% Variáveis / 50% Investimentos',
-  defensive_compression: 'Modo Defensivo (Proteger caixa)',
+  wealth_acceleration: '100% para investir (acelerar)',
+  balanced_50_50: '50% dia a dia / 50% investir',
+  defensive_compression: 'Modo proteção (segurar caixa)',
 };
 
 export const ElasticityRolloverPanel: React.FC = () => {
@@ -74,8 +74,8 @@ export const ElasticityRolloverPanel: React.FC = () => {
     <div data-testid="elasticity-rollover-panel" className="space-y-5">
       {/* Resumo da Elasticidade 60/30/10 */}
       <BentoCard
-        title="Elasticidade Orçamentária 60 / 30 / 10 (Tetos vs. Chão)"
-        subtitle="Essenciais funcionam como teto máximo, Variáveis como manobra e Investimentos como chão mínimo >= 10% (Lei #18)"
+        title="Divisão 60 / 30 / 10 (tetos e piso)"
+        subtitle="Essenciais têm teto, dia a dia é a margem e investir tem mínimo de 10%"
         rightAction={
           <span className="px-3 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-[var(--text-emerald)] text-xs font-bold tabular-nums">
             Efetivo: {elasticity.effectiveEssentialPercent}% /{' '}
@@ -226,7 +226,7 @@ export const ElasticityRolloverPanel: React.FC = () => {
           <div className="bento-subcard p-3.5 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-[var(--text-secondary)]">
-                Teto de Carryover
+                Limite que vira pro mês
               </span>
               <span className="font-extrabold text-[var(--text-primary)] tabular-nums">
                 {maxCarryover}%
@@ -261,10 +261,10 @@ export const ElasticityRolloverPanel: React.FC = () => {
           <div className="bento-subcard p-3.5 flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-bold text-[var(--text-primary)]">
-                Essenciais Dias 01–10 (Front-Loaded)
+                Contas fixas dos dias 01–10
               </p>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Isolados para não distorcer seu ritmo diário
+                Separadas cedo para não distorcer seu ritmo do mês
               </p>
             </div>
             <span className="text-sm font-bold text-[var(--text-primary)] tabular-nums shrink-0">
@@ -275,7 +275,7 @@ export const ElasticityRolloverPanel: React.FC = () => {
           <div className="bento-subcard p-3.5 flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-bold text-[var(--text-primary)]">
-                Essenciais Dias 11–31
+                Contas fixas dos dias 11–31
               </p>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 Demais contas essenciais ao longo do mês
@@ -288,19 +288,19 @@ export const ElasticityRolloverPanel: React.FC = () => {
         </div>
       </BentoCard>
 
-      {/* Carregamento Entre Ciclos & Varredura por Categoria */}
+      {/* Sobra entre meses & envio para potes */}
       <BentoCard
-        title="Carregamento Entre Ciclos (Rollover por Categoria)"
-        subtitle={`Saldo transportado do mês anterior (${formatBRL(totalCarriedOverCents)}) e sobras varridas para Patrimônio (${formatBRL(totalSweptToWealthCents)})`}
+        title="O que sobra de um mês pro outro"
+        subtitle={`Saldo trazido do mês passado (${formatBRL(totalCarriedOverCents)}) e sobra enviada para Patrimônio (${formatBRL(totalSweptToWealthCents)})`}
         rightAction={
           <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#4B6BFB]/15 text-[#2D4AE0] dark:text-[#7C95FF]">
               <ArrowRightLeft className="w-3.5 h-3.5" />
-              <span>Carryover: {formatBRL(totalCarriedOverCents)}</span>
+              <span>Trazido: {formatBRL(totalCarriedOverCents)}</span>
             </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#10B981]/15 text-[var(--text-emerald)]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Varredura: {formatBRL(totalSweptToWealthCents)}</span>
+              <span>Guardado: {formatBRL(totalSweptToWealthCents)}</span>
             </span>
           </div>
         }

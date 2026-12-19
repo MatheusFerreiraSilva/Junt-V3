@@ -248,3 +248,11 @@ service cloud.firestore {
   }
 }
 ```
+
+
+---
+
+## Adendo V2-20 — Persistência Segura de `dopamineProfile`
+- `dopamineProfile` reside exclusivamente dentro de `DomainSnapshotInput` (`junto_os_snapshot_v1` e `snapshotPayload` em `households/{householdId}`).
+- **Nenhuma nova coleção top-level no Firestore** foi criada; `firestore.rules` permanece inalterado e protege integralmente os dados sob `isHouseholdMember(householdId)`.
+- `buildFirestoreHouseholdPayload` aplica `migrateSnapshotToV2` + `stripUndefinedDeep` e preserva inteiros (`savedFromImpulseTotalCents`) e arrays validados.

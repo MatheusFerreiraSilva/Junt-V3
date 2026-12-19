@@ -58,22 +58,22 @@ const LIQUIDITY_BADGE_MAP: Record<
   { short: string; toneClass: string }
 > = {
   D0_IMMEDIATE: {
-    short: 'D+0 Imediato',
+    short: 'Resgate hoje',
     toneClass:
       'bg-[#10B981]/15 border-[#10B981]/35 text-[#047857] dark:text-[#34D399]',
   },
   D1_SHORT: {
-    short: 'D+1 Liquidez',
+    short: '1 dia útil',
     toneClass:
       'bg-[#4B6BFB]/15 border-[#4B6BFB]/35 text-[#2D4AE0] dark:text-[#7C95FF]',
   },
   D30_MEDIUM: {
-    short: 'D+30 Médio',
+    short: '30 dias',
     toneClass:
       'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#B45309] dark:text-[#F9C846]',
   },
   LOCKED_LONG: {
-    short: 'Carência Longa',
+    short: 'Longo prazo',
     toneClass:
       'bg-[#F15B4C]/15 border-[#F15B4C]/40 text-[#C93629] dark:text-[#F87171]',
   },
@@ -330,10 +330,10 @@ export const ThreePotsGrid: React.FC<ThreePotsGridProps> = ({
               }
               className="w-full min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)]"
             >
-              <option value="D0_IMMEDIATE">D+0 Imediato (Emergência)</option>
-              <option value="D1_SHORT">D+1 Curto Prazo (CDB/Selic)</option>
-              <option value="D30_MEDIUM">D+30 Médio Prazo</option>
-              <option value="LOCKED_LONG">Carência / Longo Prazo</option>
+              <option value="D0_IMMEDIATE">Resgate hoje (Emergência)</option>
+              <option value="D1_SHORT">1 dia útil (CDB / Selic)</option>
+              <option value="D30_MEDIUM">30 dias (Médio prazo)</option>
+              <option value="LOCKED_LONG">Longo prazo (com carência)</option>
             </select>
           </label>
 
@@ -397,9 +397,9 @@ export const ThreePotsGrid: React.FC<ThreePotsGridProps> = ({
           <div className="rounded-xl border border-[var(--pop-coral)]/45 bg-[var(--pop-coral)]/10 px-3 py-2 flex items-start gap-2 text-[11px] text-[var(--text-primary)]">
             <ShieldAlert className="w-4 h-4 text-[var(--pop-coral)] shrink-0 mt-0.5" />
             <span>
-              Aviso (Lei #14): Pote 1 marcado fora de D+0/D+1 deixará de contar
-              como meses blindados de emergência imediata até voltar para D+0 ou
-              D+1.
+              Atenção: se o Pote 1 não tiver resgate rápido, ele deixa de
+              contar nos meses de emergência até voltar para resgate hoje ou 1
+              dia útil.
             </span>
           </div>
         )}
@@ -445,7 +445,7 @@ export const ThreePotsGrid: React.FC<ThreePotsGridProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--pop-cobalt)]">
                   <Shield className="w-4 h-4" />
-                  <span>01 · Base Protagonista · Escudo D+0</span>
+                  <span>01 · Base · Escudo de emergência</span>
                 </span>
                 <span
                   className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${LIQUIDITY_BADGE_MAP[pot1Tier].toneClass}`}

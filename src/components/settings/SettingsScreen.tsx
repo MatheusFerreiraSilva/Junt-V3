@@ -13,15 +13,23 @@ import {
   Repeat,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Stethoscope,
   Sun,
+  Vibrate,
+  Volume2,
 } from 'lucide-react';
 import {
   useFinanceActions,
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
-import type { ProfileMode, ThemeMode } from '../../types/finance';
+import { normalizeDopamineProfile } from '../../domain/dopamineDirector';
+import type {
+  DopamineIntensity,
+  ProfileMode,
+  ThemeMode,
+} from '../../types/finance';
 import { HouseholdSettingsPanel } from '../couple/HouseholdSettingsPanel';
 import { BentoCard } from '../shared/BentoCard';
 
@@ -66,11 +74,33 @@ const THEME_OPTIONS: Array<{
   },
 ];
 
+const DOPAMINE_STYLE_OPTIONS: Array<{
+  id: DopamineIntensity;
+  label: string;
+  hint: string;
+}> = [
+  {
+    id: 'cinematic',
+    label: 'Cinematográfico',
+    hint: 'Conquistas marcantes nos grandes marcos',
+  },
+  {
+    id: 'calm',
+    label: 'Calmo',
+    hint: 'Avisos serenos sem tela cheia',
+  },
+  {
+    id: 'minimal',
+    label: 'Mínimo',
+    hint: 'Quase silencioso, foco total nos números',
+  },
+];
+
 const KEYBOARD_SUMMARY = [
   { keys: '1 – 4', desc: 'Alternar entre Cockpit, Fluxo, Patrimônio e Casal' },
-  { keys: 'N', desc: 'Abrir Lançamento Rápido (Omni-Input)' },
-  { keys: 'K / Cmd+K', desc: 'Abrir Central de Comandos & Atalhos' },
-  { keys: 'T', desc: 'Alternar tema Warm Paper ↔ Obsidian Studio' },
+  { keys: 'N', desc: 'Novo lançamento rápido' },
+  { keys: 'K / Cmd+K', desc: 'Busca e atalhos rápidos' },
+  { keys: 'T', desc: 'Alternar tema claro e escuro' },
 ];
 
 export const SettingsScreen: React.FC = () => {
@@ -97,10 +127,16 @@ export const SettingsScreen: React.FC = () => {
     switchScenario,
     resetScenario,
     importSnapshot,
+    updateDopaminePreferences,
   } = useFinanceActions();
 
   const [activeTab, setActiveTab] = useState<SettingsTabId>('household');
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
+
+  const dopaminePrefs = useMemo(
+    () => normalizeDopamineProfile(state.dopamineProfile),
+    [state.dopamineProfile],
+  );
 
   const learnedRulesCount =
     state.household.settings.learnedMerchantCategories?.length ?? 0;
@@ -163,11 +199,11 @@ export const SettingsScreen: React.FC = () => {
             <span>Voltar</span>
           </button>
           <h1 className="font-editorial text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight pt-1">
-            Ajustes &amp; Saúde do Sistema
+            Ajustes e saúde
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-            Perfil de uso, aparência, automações bancárias, backup Local-First e
-            auditoria matemática
+            Perfil da casa, visual, bancos, backup neste aparelho e checagem de
+            contas
           </p>
         </div>
 
@@ -189,7 +225,7 @@ export const SettingsScreen: React.FC = () => {
             className="px-3 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-xs font-bold text-[#047857] dark:text-[#34D399] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Integridade · 25/25 · 20/20</span>
+            <span>Integridade · 27/27 · 20/20</span>
           </button>
         </div>
       </div>
@@ -281,7 +317,120 @@ export const SettingsScreen: React.FC = () => {
           </BentoCard>
 
           <BentoCard
-            title="Atalhos Rápidos de Teclado"
+            title="Sensações e ritmo"
+            subtitle="Preferências do jeito que o Juntô comemora marcos e acompanha você"
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {DOPAMINE_STYLE_OPTIONS.map((opt) => {
+                  const active = dopaminePrefs.intensity === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        updateDopaminePreferences({ intensity: opt.id })
+                      }
+                      data-testid={`settings-dopamine-style-${opt.id}`}
+                      className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer space-y-1 ${
+                        active
+                          ? 'bg-[var(--pop-lime)]/18 border-[var(--pop-lime)] text-[var(--text-primary)]'
+                          : 'bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-[var(--pop-violet)]" />
+                        <span className="text-xs font-bold">{opt.label}</span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        {opt.hint}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={dopaminePrefs.soundEnabled}
+                  onClick={() =>
+                    updateDopaminePreferences({
+                      soundEnabled: !dopaminePrefs.soundEnabled,
+                    })
+                  }
+                  data-testid="settings-dopamine-sound-toggle"
+                  className="bento-subcard p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Volume2 className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
+                    <span className="space-y-0.5">
+                      <span className="block text-xs font-bold text-[var(--text-primary)]">
+                        Som de cinema
+                      </span>
+                      <span className="block text-[11px] text-[var(--text-secondary)]">
+                        Começa desligado por padrão
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                      dopaminePrefs.soundEnabled
+                        ? 'bg-[var(--pop-lime)] text-[#141518]'
+                        : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {dopaminePrefs.soundEnabled ? 'Ligado' : 'Desligado'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={dopaminePrefs.ambientMotionEnabled}
+                  onClick={() =>
+                    updateDopaminePreferences({
+                      hapticsEnabled: !dopaminePrefs.ambientMotionEnabled,
+                      ambientMotionEnabled: !dopaminePrefs.ambientMotionEnabled,
+                    })
+                  }
+                  data-testid="settings-dopamine-motion-toggle"
+                  className="bento-subcard p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Vibrate className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
+                    <span className="space-y-0.5">
+                      <span className="block text-xs font-bold text-[var(--text-primary)]">
+                        Vibração / Movimento ambiente
+                      </span>
+                      <span className="block text-[11px] text-[var(--text-secondary)]">
+                        Sinais táteis e luz calma de fundo
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                      dopaminePrefs.ambientMotionEnabled
+                        ? 'bg-[var(--pop-lime)] text-[#141518]'
+                        : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {dopaminePrefs.ambientMotionEnabled ? 'Ligado' : 'Desligado'}
+                  </span>
+                </button>
+              </div>
+
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Os efeitos visuais e sonoros completos chegam na próxima etapa
+                (V2-21).
+              </p>
+            </div>
+          </BentoCard>
+
+          <BentoCard
+            title="Atalhos de teclado"
             subtitle="Navegue pelas 4 Super-Abas e ações essenciais sem tirar as mãos do teclado"
             rightAction={
               <button
@@ -388,52 +537,51 @@ export const SettingsScreen: React.FC = () => {
         <div data-testid="settings-panel-health" className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <BentoCard
-              title="Armazenamento Local-First & Nuvem"
-              subtitle="Seus dados financeiros ficam salvos no navegador e podem sincronizar quando configurado"
+              title="Salvo neste aparelho e na nuvem"
+              subtitle="Seus dados ficam guardados aqui primeiro e sincronizam quando houver nuvem"
             >
               <div className="space-y-3 text-xs sm:text-sm">
                 <div className="bento-subcard p-3.5 flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-2 text-[var(--text-secondary)]">
                     <HardDrive className="w-4 h-4 text-[var(--pop-lime)]" />
-                    <span>Persistência Local</span>
+                    <span>Salvo no aparelho</span>
                   </span>
                   <strong className="text-[var(--text-emerald)]">
-                    Ativa (Imediata)
+                    Ativo agora
                   </strong>
                 </div>
 
                 <div className="bento-subcard p-3.5 flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-2 text-[var(--text-secondary)]">
                     <Cloud className="w-4 h-4 text-[#4B6BFB]" />
-                    <span>Sincronização Nuvem (Firebase)</span>
+                    <span>Cópia na nuvem</span>
                   </span>
                   <strong className="text-[var(--text-primary)]">
-                    {isFirebaseConfigured ? `Configurado (${syncStatus})` : 'Modo Offline Local-First'}
+                    {isFirebaseConfigured ? `Ativa (${syncStatus})` : 'Só neste aparelho'}
                   </strong>
                 </div>
 
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Portabilidade total garantida: você pode exportar ou restaurar
-                  o JSON completo na aba <strong>Casa &amp; Perfil</strong> a
-                  qualquer momento.
+                  Você pode baixar ou restaurar seu backup completo na aba{' '}
+                  <strong>Casa &amp; Perfil</strong> quando quiser.
                 </p>
               </div>
             </BentoCard>
 
             <BentoCard
-              title="Auditoria das 20 Leis Invioláveis"
-              subtitle="Execute em tempo real todas as suítes matemáticas e invariantes contábeis do Juntô"
+              title="Checagem das 20 regras de conta"
+              subtitle="Rode os testes de matemática e consistência sobre os dados atuais"
             >
               <div className="space-y-4">
                 <div className="bento-subcard p-4 flex items-center gap-3 text-xs">
                   <Database className="w-5 h-5 text-[#10B981] shrink-0" />
                   <div>
                     <p className="font-bold text-[var(--text-primary)]">
-                      Motor Determinístico em Centavos Inteiros
+                      Contas exatas em centavos
                     </p>
                     <p className="text-[var(--text-secondary)]">
-                      Verifica em 1 clique as 25 suítes puras de regressão e as
-                      20 Leis Invioláveis sobre seus dados atuais.
+                      Confere em 1 toque os 27 testes automáticos e as 20 regras
+                      que mantêm seu saldo real.
                     </p>
                   </div>
                 </div>
@@ -445,7 +593,7 @@ export const SettingsScreen: React.FC = () => {
                   className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:brightness-95 cursor-pointer"
                 >
                   <Activity className="w-4 h-4" />
-                  <span>Executar Diagnóstico Completo (25/25 · 20/20)</span>
+                  <span>Rodar checagem (27/27 · 20/20)</span>
                 </button>
               </div>
             </BentoCard>

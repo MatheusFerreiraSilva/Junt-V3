@@ -1,4 +1,5 @@
 import type { SeedScenarioKey } from '../data/seedHouseholdData';
+import { normalizeDopamineProfile } from '../domain/dopamineDirector';
 import type {
   BudgetElasticityConfig,
   CompoundProjectionConfig,
@@ -328,6 +329,7 @@ export function migrateSnapshotToV2(
     monthlyClosings: Array.isArray(input.monthlyClosings)
       ? input.monthlyClosings.map((item) => ({ ...item }))
       : [],
+    dopamineProfile: normalizeDopamineProfile(input.dopamineProfile),
   });
 }
 

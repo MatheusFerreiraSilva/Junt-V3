@@ -78,7 +78,7 @@ export const PartnerEqualizationCard: React.FC<
 
   return (
     <BentoCard
-      title="Equalização Bilateral do Casal"
+      title="Acerto do casal"
       subtitle={`Competência ${equalization.monthKey} · ${SPLIT_RULE_LABELS[household.settings.splitRuleMode]}`}
       rightAction={
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] tabular-nums">
@@ -173,7 +173,7 @@ export const PartnerEqualizationCard: React.FC<
           <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                Veredicto da Equalização
+                Resumo do acerto
               </p>
               <p className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
                 <span className="font-bold">{debtorName}</span> transfere{' '}
