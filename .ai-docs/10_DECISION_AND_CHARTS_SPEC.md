@@ -1,8 +1,8 @@
 # 10_DECISION_AND_CHARTS_SPEC — Protocolo DECISÃO & Micro-Protocolo GRÁFICOS
 
-> **Escopo:** Especificação técnica dos Protocolos **DECISÃO** e **GRÁFICOS** (`Etapas V2-08, V2-11, V2-22, V2-25, V2-26`).  
+> **Escopo:** Especificação técnica dos Protocolos **DECISÃO** e **GRÁFICOS** (`Etapas V2-08, V2-11, V2-18 ✅ [CoupleAgreementsView / Termômetro Lei #19, DecisionEntryView com Catálogo 20 itens & Quarentena 48h], V2-22, V2-25, V2-26`).  
 > **Leis Invioláveis Associadas:** **Lei #19 (Conservação de Custeio Carimbado na Mesada)** e integração com **Leis #3, #5, #12 e #13**.  
-> **Ancoragem no Código:** `src/types/finance.ts`, `src/data/seedHouseholdData.ts`, `src/services/storagePersistence.ts`, `src/domain/cardCycleEngine.ts`, `src/domain/wealthProjectionEngine.ts`, `src/domain/creditDebitEngine.ts` e futuro `src/domain/decisionEngine.ts`.
+> **Ancoragem no Código:** `src/types/finance.ts`, `src/data/seedHouseholdData.ts`, `src/services/storagePersistence.ts`, `src/domain/cardCycleEngine.ts`, `src/domain/wealthProjectionEngine.ts`, `src/domain/creditDebitEngine.ts`, `src/domain/decisionCatalogData.ts` e `src/domain/decisionEngine.ts`. Os **11 gráficos SVG interativos** permanecem agendados para as **Etapas V2-25 e V2-26**.
 
 ---
 

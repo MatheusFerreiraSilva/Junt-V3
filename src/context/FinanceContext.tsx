@@ -309,6 +309,7 @@ export interface FinanceActionsContextValue {
   updateWealthPotConfig: (
     potId: string,
     patch: {
+      name?: string;
       liquidityTier?: LiquidityTier;
       projectionConfig?: CompoundProjectionConfig;
       targetCents?: Cents;
@@ -2368,8 +2369,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
           ...prev,
           pots: prev.pots.map((pot) => {
             if (pot.id !== potId) return pot;
+            const nextName =
+              typeof patch.name === 'string' && patch.name.trim().length > 0
+                ? patch.name.trim()
+                : pot.name;
             return {
               ...pot,
+              name: nextName,
               liquidityTier: patch.liquidityTier ?? pot.liquidityTier,
               projectionConfig: patch.projectionConfig
                 ? {

@@ -147,7 +147,8 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── commandLauncherSearch.ts         # Catálogo puro & busca semântica do Command Launcher (Etapa V2-16)
     │   ├── motionAndLauncher.selftest.ts    # Autotestes Etapa V2-16 (Navegação 2 Níveis, Launcher Bento 2x2 & Round-Trip V2.2)
     │   ├── cockpitFluxoScenarios.selftest.ts # Autotestes Etapa V2-17 (Cenários reais Cockpit + Fluxo, Desacoplamento & Lei #11/#12/#15/#17/#18)
-    │   └── runAllSelfTests.ts               # Suíte unificada de regressão (`runAllJuntoSelfTests` — 24 suítes)
+    │   ├── patrimonioCasalSettingsScenarios.selftest.ts # Autotestes Etapa V2-18 (Pirâmide 3 Potes, Lei #13/#14/#16/#19, Quarentena 48h & Settings)
+    │   └── runAllSelfTests.ts               # Suíte unificada de regressão (`runAllJuntoSelfTests` — 25 suítes)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum & stripUndefinedDeep
     │   ├── firebaseAdapter.ts         # CloudSyncAdapter com fila offline (`junto_os_offline_queue_v1`), LWW & buildFirestoreHouseholdPayload
@@ -176,7 +177,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
         │   ├── NotificationDrawer.tsx
         │   ├── QuickBridgeModals.tsx    # Modais leves de ponte V2 (Fechamento, "E Se?" e Reconciliação guardada) (Etapa V2-17)
         │   ├── StatPill.tsx
-        │   ├── SystemDiagnosticsModal.tsx # Painel ao vivo 20 Leis + 24 Suítes + Telemetria (Etapa 21 & V2)
+        │   ├── SystemDiagnosticsModal.tsx # Painel ao vivo 20 Leis + 25 Suítes + Telemetria (Etapa 21 & V2-18)
         │   └── ToastFeedback.tsx
         ├── omni/                      # Lançamento universal inteligente (Etapa 10)
         │   └── OmniInputDrawer.tsx
@@ -201,12 +202,18 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
         │   ├── MedicalCareerScreen.tsx
         │   ├── ShiftsReceivablesBoard.tsx
         │   └── TaxRegimeAndVaultCard.tsx # Oráculo Híbrido PF/PJ (Fator R, RBT12, Livro-Caixa) conectado a taxShiftEngine v2
-        ├── couple/                    # Hub do Casal, Equalização, Combinados & Ajustes (Etapa 16)
+        ├── couple/                    # Hub do Casal Puro — Rateio, Mesada/Burn Gauge, Decidir Compra & 'E Se?' (Etapas 16 & V2-18)
         │   ├── CopilotWhatsAppCard.tsx
         │   ├── CoupleAgreementsBoard.tsx
-        │   ├── CoupleHubScreen.tsx
-        │   ├── HouseholdSettingsPanel.tsx
-        │   └── PartnerEqualizationCard.tsx
+        │   ├── CoupleAgreementsView.tsx # Termômetro da Mesada (Lei #19) + Combinados do Casal (Etapa V2-18)
+        │   ├── CoupleHubScreen.tsx    # 123 linhas, zero HouseholdSettingsPanel (Etapa V2-18)
+        │   ├── CoupleSyncView.tsx     # Equalização bilateral, Copiloto WhatsApp & modo solo (Etapa V2-18)
+        │   ├── DecisionEntryView.tsx  # Catálogo 20 itens, regra 1x, Quarentena 48h & VPL (Etapa V2-18)
+        │   ├── HouseholdSettingsPanel.tsx # Consumido exclusivamente pela rota SettingsScreen.tsx (Etapa V2-18)
+        │   ├── PartnerEqualizationCard.tsx
+        │   └── WhatIfEntryView.tsx    # Laboratório Sandbox 'E Se?' isolado em memória (Lei #16) (Etapa V2-18)
+        ├── settings/                  # Central Utilitária de Ajustes & Saúde (Etapa V2-18)
+        │   └── SettingsScreen.tsx     # 466 linhas, 4 abas (Casa, Aparência, Cadência & Bancos, Saúde & Dados)
         ├── flow/                      # Super-Aba Fluxo — Extrato, Contas Fixas, Elasticidade 60/30/10 & Saldo Real (Etapas 12 & V2-17)
         │   ├── AccountReconciliationPanel.tsx # Reconciliação Bancária Auditada em 1 Toque & Precisão 90d (Lei #17)
         │   ├── CashflowCalendarForecast.tsx
@@ -223,12 +230,15 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
         │   └── OnboardingWizardModal.tsx
         ├── ai/                        # Consultor Financeiro Contextual Gemini (Etapa 18)
         │   └── GeminiAdvisorDrawer.tsx
-        └── wealth/                    # Patrimônio & Protocolo X: Escudo, 3 Potes & Windfall (Etapa 15)
-            ├── PotMovementModal.tsx
+        └── wealth/                    # Patrimônio & Protocolo X: Pirâmide 3 Potes, Escudo D+0, Juros Reais & Sobras (Etapas 15 & V2-18)
+            ├── PotMovementModal.tsx   # Aceita initialAmountCents para depósito 1-toque do Roteador (Etapa V2-18)
+            ├── ShieldDetailView.tsx   # Escudo D+0, alerta Lei #14 & memória de cálculo auditável (Etapa V2-18)
             ├── ShieldTankHeroCard.tsx
-            ├── ThreePotsGrid.tsx
-            ├── WealthProtocolXScreen.tsx
-            └── WindfallRouterCard.tsx
+            ├── ThreePotsGrid.tsx      # Pirâmide 2 níveis + editor inline de liquidez/taxas & CRUD Sonhos (Etapa V2-18)
+            ├── WealthProjectionsView.tsx # Juros compostos reais (Cents + bps, barras CSS puras) (Etapa V2-18)
+            ├── WealthProtocolXScreen.tsx # 254 linhas, Truth Strip no topo, zero Plantões Médicos (Etapa V2-18)
+            ├── WindfallRouterCard.tsx # Copy adaptado por profileMode (Etapa V2-18)
+            └── WindfallRouterView.tsx # Roteador de sobras exato em centavos + depósito 1-toque (Etapa V2-18)
 ```
 
 ---
@@ -308,5 +318,6 @@ Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_
 - [x] **Etapas V2-14 & V2-15 — Expansão da Fachada `domainSelectors.ts` V2.2 & Evolução do Estado Reativo `FinanceContext.tsx` (`22/22` suítes — Onda V2-3 encerrada)** *(Concluídas)*
 - [x] **Etapa V2-16 (Nova Revisão Definitiva) — Arquitetura de Informação 2 Níveis (`Cockpit`, `Fluxo`, `Patrimônio`, `Casal`), Hub Colorido 2x2 (`SuperTabHubScreen`), Sidebar Desktop Descritiva (`272px`), Barra de Contexto (`SubModuleContextBar`), `Ajustes & Saúde` Utilitário & Remoção da Lupa Concorrente (`23/23` suítes)** *(Concluída)*
 - [x] **Etapa V2-17 — Onda V2-4: Fatiamento Profundo dos 4 Blocos de `Cockpit` + 4 Blocos de `Fluxo` (Recorrências, Melhor Cartão Hoje, Elasticidade 60/30/10, Rollover, Reconciliação Bancária Auditada & Fiscal PF/PJ), Desacoplamento Total de `Plantões` fora de `Patrimônio`, Enxugamento de `App.tsx` (`QuickBridgeModals.tsx`) & Suíte #24 (`24/24` suítes, `194` asserções, `20/20` Leis)** *(Concluída)*
-- [ ] **Etapa V2-18 — Onda V2-4: Separação Limpa de `Patrimônio` 3 Potes (`WealthProtocolXScreen`) & `Casal` (`CoupleHubScreen`) vs. `SettingsScreen`** *(Próximo passo)*
-- [ ] **Etapas V2-19 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*
+- [x] **Etapa V2-18 — Onda V2-4: `Patrimônio` Piramidal (3 Potes + Escudo D+0 + Juros Reais + Roteador), `Casal` Puro (Rateio, Burn Gauge Lei #19, Decidir Compra & Quarentena 48h, Sandbox 'E Se?' Lei #16), Central `SettingsScreen.tsx` & Suíte #25 (`25/25` suítes, `207` asserções, `20/20` Leis)** *(Concluída — Onda V2-4 100% encerrada)*
+- [ ] **Etapa V2-19 — Onda V2-5: Cockpit V2 (`SafeToSpend` + Reconciliação em 1 Toque + Elasticidade `60/30/10` + Recorrências & Anomalias)** *(Próximo passo)*
+- [ ] **Etapas V2-20 a V2-29** *(Pendentes conforme ordem de dependência em `06_ROADMAP_V2_MASTER.md`)*

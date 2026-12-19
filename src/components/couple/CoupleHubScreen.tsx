@@ -5,89 +5,119 @@ import {
   useFinanceUI,
 } from '../../context/FinanceContext';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
-import { CopilotWhatsAppCard } from './CopilotWhatsAppCard';
-import { CoupleAgreementsBoard } from './CoupleAgreementsBoard';
-import { HouseholdSettingsPanel } from './HouseholdSettingsPanel';
-import { PartnerEqualizationCard } from './PartnerEqualizationCard';
+import type { SubModuleId } from '../../types/finance';
+import { CoupleAgreementsView } from './CoupleAgreementsView';
+import { CoupleSyncView } from './CoupleSyncView';
+import { DecisionEntryView } from './DecisionEntryView';
+import { WhatIfEntryView } from './WhatIfEntryView';
 
-export const CoupleHubScreen: React.FC = () => {
-  const { state, snapshot, scenarioKey } = useFinanceData();
-  const { referenceDate, targetMonth, setImportOpen, setOnboardingOpen } =
-    useFinanceUI();
+export interface CoupleHubScreenProps {
+  subModule?: SubModuleId;
+}
+
+export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
+  subModule = 'couple_sync',
+}) => {
+  const { state, snapshot } = useFinanceData();
+  const {
+    referenceDate,
+    targetMonth,
+    openSettingsPanel,
+    openSubModule,
+    setWhatIfDrawerOpen,
+    setClosingRitualOpen,
+  } = useFinanceUI();
   const {
     addTransaction,
     saveCoupleAgreement,
-    switchProfileMode,
-    switchExperienceTier,
-    updateHouseholdSettings,
-    updatePartnerIncomeWeights,
-    addBankAccount,
-    addCreditCard,
-    switchScenario,
-    resetScenario,
-    importSnapshot,
+    commitDecisionPurchase,
+    addWishToQuarantine,
+    updateWishQuarantineStatus,
+    removeWishFromQuarantine,
   } = useFinanceActions();
 
-  const { couple, visibilityFlags } = snapshot;
+  const { couple, visibilityFlags, allowanceCommitmentsSummary } = snapshot;
   const { partnerA } = resolveHouseholdPartners(state.household);
   const memberList = Object.values(state.household.members);
 
+  const resolvedSubModule =
+    subModule === 'agreements' ||
+    subModule === 'decision' ||
+    subModule === 'whatif'
+      ? subModule
+      : 'couple_sync';
+
+  const headerTitle = visibilityFlags.showCoupleFeatures
+    ? 'Casal & Decisões'
+    : 'Meu Espaço & Decisões';
+  const headerSubtitle = visibilityFlags.showCoupleFeatures
+    ? 'Rateio justo entre parceiros, mesada carimbada, decisão de compra e sandbox "E Se?"'
+    : 'Combinados pessoais, mesada carimbada, decisão de compra com Quarentena 48h e sandbox "E Se?"';
+
   return (
-    <div className="space-y-5">
+    <div data-testid="couple-hub-screen" className="space-y-5">
       <div className="space-y-1">
         <h1 className="font-editorial text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
-          {visibilityFlags.showCoupleFeatures
-            ? 'Hub do Casal & Ajustes'
-            : 'Meu Espaço & Ajustes'}
+          {headerTitle}
         </h1>
         <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-          {visibilityFlags.showCoupleFeatures
-            ? 'Equalização bilateral sem atritos, combinados com histórico, Modo Copiloto e ajustes do espaço'
-            : 'Preferências de perfil, contas, cartões e portabilidade Local-First dos seus dados'}
+          {headerSubtitle}
         </p>
       </div>
 
-      {visibilityFlags.showCoupleFeatures && (
-        <>
-          <PartnerEqualizationCard
-            household={state.household}
-            accounts={state.accounts}
-            equalization={couple.equalization}
-            referenceDate={referenceDate}
-            onRegisterSettlement={addTransaction}
-          />
-
-          <CopilotWhatsAppCard
-            copilotWhatsAppText={couple.copilotWhatsAppText}
-            monthKey={targetMonth}
-          />
-
-          <CoupleAgreementsBoard
-            agreements={couple.agreements}
-            members={memberList}
-            currentAuthorUid={partnerA?.uid ?? 'owner'}
-            onSaveAgreement={saveCoupleAgreement}
-          />
-        </>
+      {resolvedSubModule === 'couple_sync' && (
+        <CoupleSyncView
+          household={state.household}
+          accounts={state.accounts}
+          equalization={couple.equalization}
+          copilotWhatsAppText={couple.copilotWhatsAppText}
+          referenceDate={referenceDate}
+          targetMonth={targetMonth}
+          showCoupleFeatures={visibilityFlags.showCoupleFeatures}
+          onRegisterSettlement={addTransaction}
+          onOpenSettings={openSettingsPanel}
+        />
       )}
 
-      <HouseholdSettingsPanel
-        state={state}
-        scenarioKey={scenarioKey}
-        showCoupleFeatures={visibilityFlags.showCoupleFeatures}
-        targetMonth={targetMonth}
-        onSwitchProfileMode={switchProfileMode}
-        onSwitchExperienceTier={switchExperienceTier}
-        onUpdateSettings={updateHouseholdSettings}
-        onUpdatePartnerIncomeWeights={updatePartnerIncomeWeights}
-        onAddBankAccount={addBankAccount}
-        onAddCreditCard={addCreditCard}
-        onSwitchScenario={switchScenario}
-        onResetScenario={resetScenario}
-        onImportSnapshot={importSnapshot}
-        onOpenOnboarding={() => setOnboardingOpen(true)}
-        onOpenImport={() => setImportOpen(true)}
-      />
+      {resolvedSubModule === 'agreements' && (
+        <CoupleAgreementsView
+          state={state}
+          targetMonth={targetMonth}
+          agreements={couple.agreements}
+          members={memberList}
+          currentAuthorUid={partnerA?.uid ?? 'owner'}
+          activeAllowanceCommitments={allowanceCommitmentsSummary.activeItems}
+          showCoupleFeatures={visibilityFlags.showCoupleFeatures}
+          onSaveAgreement={saveCoupleAgreement}
+        />
+      )}
+
+      {resolvedSubModule === 'decision' && (
+        <DecisionEntryView
+          state={state}
+          targetMonth={targetMonth}
+          referenceDate={referenceDate}
+          effectiveScope={snapshot.effectiveScope}
+          showCoupleFeatures={visibilityFlags.showCoupleFeatures}
+          onCommitDecisionPurchase={commitDecisionPurchase}
+          onAddWishToQuarantine={addWishToQuarantine}
+          onUpdateWishQuarantineStatus={updateWishQuarantineStatus}
+          onRemoveWishFromQuarantine={removeWishFromQuarantine}
+          onNavigateSubModule={openSubModule}
+        />
+      )}
+
+      {resolvedSubModule === 'whatif' && (
+        <WhatIfEntryView
+          state={state}
+          baselineSnapshot={snapshot}
+          targetMonth={targetMonth}
+          referenceDate={referenceDate}
+          profileMode={state.household.profileMode}
+          onOpenSandboxDrawer={() => setWhatIfDrawerOpen(true)}
+          onOpenClosingRitual={() => setClosingRitualOpen(true)}
+        />
+      )}
     </div>
   );
 };

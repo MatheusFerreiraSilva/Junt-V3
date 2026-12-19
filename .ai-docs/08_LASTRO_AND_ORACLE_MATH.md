@@ -1,8 +1,8 @@
 # 08_LASTRO_AND_ORACLE_MATH — Protocolos GAMA × LASTRO e DELTA × ORÁCULO
 
-> **Escopo:** Especificação matemática das **Etapas V2-07, V2-08, V2-09, V2-18, V2-19, V2-20 e V2-21**.  
+> **Escopo:** Especificação matemática das **Etapas V2-07, V2-08, V2-09, V2-18 ✅ (`ShieldDetailView`, `ThreePotsGrid` piramidal, `WealthProjectionsView`, `WindfallRouterView` e `WhatIfEntryView`), V2-19, V2-20 e V2-21**.  
 > **Leis Associadas:** **Lei #13 (Conservação de Rendimento Real)**, **Lei #14 (Barreira de Liquidez do Escudo)**, **Lei #15 (Consistência Tributária Híbrida PF/PJ)** e **Lei #16 (Isolamento de Sandbox "E Se?")**.  
-> **Ancoragem no Código Atual:** Evolui `src/domain/shieldEngine.ts`, `src/domain/taxShiftEngine.ts`, `src/domain/creditDebitEngine.ts` e `src/services/geminiAdvisorService.ts`.
+> **Ancoragem no Código Atual:** Evolui `src/domain/shieldEngine.ts`, `src/domain/taxShiftEngine.ts`, `src/domain/creditDebitEngine.ts` e `src/services/geminiAdvisorService.ts`. Superfície `Patrimônio` 100% desacoplada de Plantões Médicos desde a V2-18 (Suíte #25 · `25/25` · `20/20` Leis).
 
 ---
 

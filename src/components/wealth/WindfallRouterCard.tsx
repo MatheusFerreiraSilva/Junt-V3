@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, Split } from 'lucide-react';
 import { calculateWindfallAllocation } from '../../domain/shieldEngine';
 import { WINDFALL_PRESETS } from '../../domain/wealthCoupleHelpers';
-import type { Cents, ShieldStatusResult } from '../../types/finance';
+import type { Cents, ProfileMode, ShieldStatusResult } from '../../types/finance';
 import { formatBRL, parseBRLInput } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 
 export interface WindfallRouterCardProps {
   shieldStatus: ShieldStatusResult;
+  profileMode?: ProfileMode;
   onExecuteWindfallSplit: (
     totalWindfallCents: Cents,
     weights: [number, number, number],
@@ -16,6 +17,7 @@ export interface WindfallRouterCardProps {
 
 export const WindfallRouterCard: React.FC<WindfallRouterCardProps> = ({
   shieldStatus,
+  profileMode = 'couple_standard',
   onExecuteWindfallSplit,
 }) => {
   const [rawAmount, setRawAmount] = useState('5.000,00');
@@ -51,10 +53,15 @@ export const WindfallRouterCard: React.FC<WindfallRouterCardProps> = ({
     onExecuteWindfallSplit(amountCents, activePreset.weights);
   };
 
+  const subtitleText =
+    profileMode === 'medical_shift'
+      ? 'Distribua 13º salário, restituição de IR, bônus ou plantão extra nos 3 Potes sem perder 1 centavo'
+      : 'Distribua 13º salário, restituição de IR, bônus ou sobra do mês nos 3 Potes sem perder 1 centavo';
+
   return (
     <BentoCard
       title="WindfallRouter · Recursos Extraordinários"
-      subtitle="Distribua 13º salário, restituição de IR, bônus ou plantão extra nos 3 Potes sem perder 1 centavo"
+      subtitle={subtitleText}
     >
       <form onSubmit={handleDistribute} className="space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">

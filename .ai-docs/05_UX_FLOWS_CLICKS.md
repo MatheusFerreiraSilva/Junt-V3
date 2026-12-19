@@ -166,4 +166,18 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
   - `Plantões` (`MedicalCareerScreen`) opera de forma autônoma em `Fluxo` com 3 chips horizontais (`Agenda & Repasses`, `Hospitais & Hora`, `Impostos PF/PJ`), totalmente separado de `Patrimônio`.
   - No Hub de `Fluxo`, `"Importar Extrato CSV/OFX"` leva direto para `operations -> ledger` abrindo o `StatementImportModal`, enquanto `"Calibrar Saldo Real"` pré-seleciona a conta principal em `reconcilingAccountId` e abre `operations -> budgets_rollover` já na aba **`Saldo Real`**.
 
+### 6.8. Fluxos de `Patrimônio` (4 Blocos), `Casal` Puro & `Ajustes & Saúde` (`V2-18`)
+- **`Patrimônio` (`WealthProtocolXScreen` — 100% livre de Plantões):**
+  - `Escudo D+0` (`shield`): tanque líquido, alerta ativo da Lei #14 quando não imediato e memória de cálculo auditável com saltos diretos para os demais blocos.
+  - `3 Potes` (`pots`): pirâmide de 2 níveis (`Escudo` em largura total no topo → `Sonhos` e `Liberdade` lado a lado), edição inline de nome/meta/liquidez/taxas e CRUD de Sonhos no Pote 2.
+  - `Juros & Projeção` (`projections`): seleção de pote, horizonte `6/12/24/60/120` meses, comparação nominal vs. IPCA e botão `"Salvar estas taxas no pote"`.
+  - `Destino de Sobras` (`windfall`): roteamento exato em centavos com texto adaptado ao `profileMode` e botão 1-toque para abrir `PotMovementModal` já pré-preenchido.
+- **`Casal` Puro (`CoupleHubScreen` — zero painel de ajustes duplicado):**
+  - `Acerto & Rateio` (`couple_sync`): equalização bilateral, Copiloto WhatsApp, nota sobre mesada individual e botão rápido para `Ajustes`.
+  - `Mesada & Acordos` (`agreements`): **Termômetro da Mesada (Lei #19)** com zonas Esmeralda (`0–30%`), Âmbar (`30–50%`) e Coral (`>50%`) + Combinados do Casal.
+  - `Decidir Compra` (`decision`): busca nos **20 itens** do catálogo, regra `1x` em consumo imediato, custo por dia, fila persistida de **Quarentena 48h** e lançador do simulador VPL.
+  - `Simulador "E Se?"` (`whatif`): selo de isolamento em memória (Lei #16), presets por perfil, prévia instantânea e atalho discreto ao Ritual do Café.
+- **`Ajustes & Saúde` (`SettingsScreen.tsx`):** Rota utilitária dedicada com 4 abas (`Casa & Perfil`, `Aparência & Atalhos`, `Cadência & Bancos`, `Saúde & Dados`), pill clicável `Integridade · 25/25 · 20/20` e retorno `← Voltar`.
+
+
 

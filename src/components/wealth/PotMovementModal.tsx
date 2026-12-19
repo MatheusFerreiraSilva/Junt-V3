@@ -21,6 +21,7 @@ export interface PotMovementModalProps {
   referenceDate: ISODate;
   initialPotId?: string;
   initialType?: PotMovementType;
+  initialAmountCents?: Cents;
   isShieldFloorBreached: boolean;
   onRecordMovement: (input: Omit<PotMovement, 'id' | 'monthKey'>) => void;
 }
@@ -45,6 +46,7 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
   referenceDate,
   initialPotId,
   initialType = 'contribution',
+  initialAmountCents,
   isShieldFloorBreached,
   onRecordMovement,
 }) => {
@@ -74,12 +76,24 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
     setPotId(resolvedPotId);
     const otherPot = pots.find((p) => p.id !== resolvedPotId);
     setTargetPotId(otherPot?.id ?? '');
-    setRawAmount('');
+    setRawAmount(
+      initialAmountCents && initialAmountCents > 0
+        ? (initialAmountCents / 100).toFixed(2).replace('.', ',')
+        : '',
+    );
     setMarkSign('positive');
     setLinkedAccountId(operationalAccounts[0]?.id ?? '');
     setDate(referenceDate);
     setJustification('');
-  }, [isOpen, initialPotId, initialType, pots, operationalAccounts, referenceDate]);
+  }, [
+    isOpen,
+    initialPotId,
+    initialType,
+    initialAmountCents,
+    pots,
+    operationalAccounts,
+    referenceDate,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;

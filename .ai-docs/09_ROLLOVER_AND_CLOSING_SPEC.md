@@ -1,8 +1,8 @@
 # 09_ROLLOVER_AND_CLOSING_SPEC — Protocolos ROLLOVER & FECHAMENTO
 
-> **Escopo:** Especificação técnica e filosófica dos Protocolos **ROLLOVER** e **FECHAMENTO** (`Etapas V2-08, V2-10, V2-12, V2-19, V2-24`).  
+> **Escopo:** Especificação técnica e filosófica dos Protocolos **ROLLOVER** e **FECHAMENTO** (`Etapas V2-08, V2-10, V2-12, V2-17/V2-18 ✅ [atalhos discretos e painéis base], V2-19, V2-24`).  
 > **Leis Invioláveis Associadas:** **Lei #17 (Reconciliação Bancária Auditada)**, **Lei #18 (Elasticidade `60/30/10` & Teto de Carregamento)** e **Lei #20 (Idempotência do Ritual de Fechamento)**.  
-> **Ancoragem no Código:** `src/types/finance.ts`, `src/services/storagePersistence.ts`, `src/data/seedHouseholdData.ts`, e futuros motores puros `src/domain/rolloverEngine.ts` e `src/domain/closingRitualEngine.ts`.
+> **Ancoragem no Código:** `src/types/finance.ts`, `src/services/storagePersistence.ts`, `src/data/seedHouseholdData.ts`, `src/domain/rolloverAndReconciliationEngine.ts` e `src/domain/monthlyClosingEngine.ts`. A cerimônia full-screen de 7 Atos permanece agendada para a **Etapa V2-24**.
 
 ---
 

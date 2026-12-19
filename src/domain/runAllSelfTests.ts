@@ -9,6 +9,7 @@ import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.sel
 import { runMonthlyClosingEngineSelfTests } from './monthlyClosingEngine.selftest';
 import { runMotionAndLauncherSelfTests } from './motionAndLauncher.selftest';
 import { runOracleEnginesSelfTests } from './oracleEngines.selftest';
+import { runPatrimonioCasalSettingsScenariosSelfTests } from './patrimonioCasalSettingsScenarios.selftest';
 import { runPhase4SelfTests } from './phase4.selftest';
 import { runPhase5SelfTests } from './phase5.selftest';
 import { runPhase6SelfTests } from './phase6.selftest';
@@ -48,7 +49,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 24 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-17)
+ * Executa todas as 25 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-18)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -82,6 +83,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapas V2-14 & V2-15 — Onda V2-3: Fachada domainSelectors V2.2 & Ações Atômicas FinanceContext', run: runReactiveV2LayerSelfTests },
     { name: 'Etapa V2-16 — Onda V2-4: Navegação 2 Níveis (4 Super-Abas × 16 Blocos), Launcher ⌘K & Round-Trip V2.2', run: runMotionAndLauncherSelfTests },
     { name: 'Etapa V2-17 — Onda V2-4: Fatiamento Cockpit + Fluxo, Desacoplamento Plantões & Cenários Reais', run: runCockpitFluxoScenariosSelfTests },
+    { name: 'Etapa V2-18 — Onda V2-4: Patrimônio Piramidal, Casal Puro, Ajustes & Cenários Reais', run: runPatrimonioCasalSettingsScenariosSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

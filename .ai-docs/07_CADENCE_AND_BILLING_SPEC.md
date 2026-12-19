@@ -1,8 +1,8 @@
 # 07_CADENCE_AND_BILLING_SPEC — Protocolo BETA × CADÊNCIA (Recorrências, Cartões & Importação Aprendida)
 
-> **Escopo:** Especificação técnica das **Etapas V2-05, V2-06, V2-15, V2-16 e V2-17**.  
+> **Escopo:** Especificação técnica das **Etapas V2-05, V2-06, V2-15, V2-16, V2-17 e V2-18 (atalhos de Cadência & Bancos em `SettingsScreen.tsx`)**.  
 > **Leis Associadas:** **Lei #11 (Idempotência de Recorrência)** e **Lei #12 (Precisão de Ciclo de Cartão)**.  
-> **Ancoragem no Código Atual:** Estende `src/types/finance.ts`, `src/domain/occurrenceProjection.ts`, `src/domain/statementImportParser.ts` e `src/domain/omniInputParser.ts` mantendo 100% da aritmética inteira em `Cents`.
+> **Ancoragem no Código Atual:** Estende `src/types/finance.ts`, `src/domain/occurrenceProjection.ts`, `src/domain/statementImportParser.ts` e `src/domain/omniInputParser.ts` mantendo 100% da aritmética inteira em `Cents`. Na **V2-18**, `SettingsScreen.tsx` (aba *Cadência & Bancos*) expõe resumo consolidado e saltos 1-toque para `operations/ledger` e `operations/credit`.
 
 ---
 
