@@ -11,6 +11,8 @@ import type {
   DopamineIntensity,
   DopamineProfile,
 } from '../../types/dopamine';
+import { useFinanceActions, useFinanceData } from '../../context/FinanceContext';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import type { ProfileMode } from '../../types/finance';
 
 const SIMULATED_EVENTS: Array<{ id: DopamineEventType; label: string }> = [
@@ -35,6 +37,10 @@ const BASE_SIM_CLOCK_MS = Date.parse('2026-12-19T15:00:00Z');
  * Zero mutação sobre o snapshot real do usuário.
  */
 export const DopamineSimulationWorkbench: React.FC = () => {
+  const { state } = useFinanceData();
+  const { updateWishQuarantineStatus } = useFinanceActions();
+  const { previewVisualStage } = useDopamineStage();
+
   const [simProfile, setSimProfile] = useState<DopamineProfile>(() =>
     createDefaultDopamineProfile('2026-12-19'),
   );
@@ -48,6 +54,39 @@ export const DopamineSimulationWorkbench: React.FC = () => {
   const [clockOffsetHours, setClockOffsetHours] = useState(0);
   const [eventSeq, setEventSeq] = useState(1);
   const [lastDecision, setLastDecision] = useState<DopamineDecision | null>(null);
+  const [diagnosticNote, setDiagnosticNote] = useState<string | null>(null);
+
+  const coolingCount = (state.wishQuarantine ?? []).filter(
+    (w) => w.status === 'cooling_off',
+  ).length;
+
+  const handleSimulate48hOnWishes = () => {
+    const coolingItems = (state.wishQuarantine ?? []).filter(
+      (w) => w.status === 'cooling_off',
+    );
+    for (const item of coolingItems) {
+      updateWishQuarantineStatus(item.id, 'ready_to_decide');
+    }
+    setDiagnosticNote(
+      coolingItems.length > 0
+        ? `${coolingItems.length} item(ns) liberado(s) para decidir na Pausa de 48h.`
+        : 'Nenhum desejo em espera no momento.',
+    );
+  };
+
+  const handlePreviewOnStage = () => {
+    const previewTier: 1 | 2 | 3 = lastDecision?.tier === 3 ? 3 : lastDecision?.tier === 1 ? 1 : 2;
+    previewVisualStage({
+      title: lastDecision?.copyTitle ?? 'Boa! Você poupou esse dinheiro',
+      subtitle:
+        lastDecision?.copySubtitle ??
+        'Preview visual dos Tiers 0–2 sem alterar seus dados reais.',
+      tier: previewTier,
+      mascotMood: lastDecision?.mascotMood ?? 'lime_cheer',
+      soundKey: previewTier === 3 ? 'chord_maj9' : previewTier === 2 ? 'seal' : 'tick',
+      isMilestoneSeal: previewTier === 3,
+    });
+  };
 
   const simNowISO = useMemo(
     () => new Date(BASE_SIM_CLOCK_MS + clockOffsetHours * 3_600_000).toISOString(),
@@ -239,6 +278,34 @@ export const DopamineSimulationWorkbench: React.FC = () => {
               <span>Disparar evento</span>
             </button>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-subtle)]">
+          <button
+            type="button"
+            onClick={handlePreviewOnStage}
+            data-testid="dopamine-wb-preview-stage-btn"
+            className="min-h-[36px] px-3.5 rounded-full bg-[var(--pop-violet)]/15 border border-[var(--pop-violet)]/40 text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[var(--pop-violet)]" />
+            <span>Disparar preview visual no palco</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSimulate48hOnWishes}
+            data-testid="dopamine-wb-simulate-48h-btn"
+            className="min-h-[36px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Clock className="w-3.5 h-3.5 text-[var(--text-emerald)]" />
+            <span>Simular +48h nos itens pausados ({coolingCount})</span>
+          </button>
+
+          {diagnosticNote && (
+            <span className="text-[11px] text-[var(--text-secondary)]">
+              {diagnosticNote}
+            </span>
+          )}
         </div>
       </div>
 

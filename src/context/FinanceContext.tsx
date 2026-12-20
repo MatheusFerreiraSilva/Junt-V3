@@ -19,6 +19,7 @@ import {
   type DecisionSimulationResult,
 } from '../domain/decisionEngine';
 import { selectFullAppSnapshot } from '../domain/domainSelectors';
+import { resolveWishAsAvoidedPure } from '../domain/decisionArenaHelpers';
 import {
   evaluateDopamineEvent,
   normalizeDopamineProfile,
@@ -361,6 +362,7 @@ export interface FinanceActionsContextValue {
   updateWishQuarantineStatus: (
     wishId: string,
     status: WishQuarantineItem['status'],
+    extendHours?: number,
   ) => void;
   removeWishFromQuarantine: (wishId: string) => void;
   // Protocolo FECHAMENTO (V2.2)
@@ -2820,13 +2822,42 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
   const updateWishQuarantineStatus = useCallback<
     FinanceActionsContextValue['updateWishQuarantineStatus']
   >(
-    (wishId, status) => {
-      commitStateMutation('Status do desejo atualizado', (prev) => ({
-        ...prev,
-        wishQuarantine: (prev.wishQuarantine ?? []).map((w) =>
-          w.id === wishId ? { ...w, status } : w,
-        ),
-      }));
+    (wishId, status, extendHours) => {
+      commitStateMutation('Status do desejo atualizado', (prev) => {
+        if (extendHours && extendHours > 0) {
+          return {
+            ...prev,
+            wishQuarantine: (prev.wishQuarantine ?? []).map((w) => {
+              if (w.id !== wishId) return w;
+              const base = Math.max(Date.now(), Date.parse(w.unlockAtISO) || 0);
+              return {
+                ...w,
+                status: 'cooling_off',
+                unlockAtISO: new Date(base + extendHours * 3_600_000).toISOString(),
+              };
+            }),
+          };
+        }
+        const dp = normalizeDopamineProfile(prev.dopamineProfile, DEFAULT_REFERENCE_DATE);
+        const seen = new Set(dp.seenMilestones);
+        let nextDp = dp;
+        const nextList = (prev.wishQuarantine ?? []).map((w) => {
+          if (w.id !== wishId) return w;
+          if (status !== 'discarded') return { ...w, status };
+          const res = resolveWishAsAvoidedPure(w, seen);
+          if (res.applied) {
+            seen.add(res.idempotencyKey);
+            nextDp = {
+              ...nextDp,
+              savedFromImpulseTotalCents:
+                nextDp.savedFromImpulseTotalCents + res.savedCents,
+              seenMilestones: Array.from(seen),
+            };
+          }
+          return res.nextItem;
+        });
+        return { ...prev, wishQuarantine: nextList, dopamineProfile: nextDp };
+      });
     },
     [commitStateMutation],
   );
@@ -3084,13 +3115,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       event: Parameters<typeof evaluateDopamineEvent>[0],
       ctx?: Partial<Parameters<typeof evaluateDopamineEvent>[1]>,
     ) => {
-      const current = normalizeDopamineProfile(state.dopamineProfile, DEFAULT_REFERENCE_DATE);
+      const s = stateRef.current;
+      const current = normalizeDopamineProfile(s.dopamineProfile, DEFAULT_REFERENCE_DATE);
       const decision = evaluateDopamineEvent(
         event,
         {
           nowISO: ctx?.nowISO ?? new Date().toISOString(),
           referenceDate: ctx?.referenceDate ?? DEFAULT_REFERENCE_DATE,
-          profileMode: ctx?.profileMode ?? state.household.profileMode,
+          profileMode: ctx?.profileMode ?? s.household.profileMode,
           safeToSpendCents:
             ctx?.safeToSpendCents ?? snapshot.cockpit.safeToSpend.safeToSpendCents,
           isCleanSlate: ctx?.isCleanSlate ?? scenarioKey === 'clean_slate',
@@ -3105,12 +3137,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       setState((prev) => ({ ...prev, dopamineProfile: decision.nextProfile }));
       return decision;
     },
-    [
-      scenarioKey,
-      snapshot.cockpit.safeToSpend.safeToSpendCents,
-      state.dopamineProfile,
-      state.household.profileMode,
-    ],
+    [scenarioKey, snapshot.cockpit.safeToSpend.safeToSpendCents],
   );
 
   const actionsValue = useMemo<FinanceActionsContextValue>(

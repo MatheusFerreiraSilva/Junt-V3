@@ -1073,3 +1073,9 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - `src/types/dopamine.ts` (re-exportado por `src/types/finance.ts`) define `DopamineProfile`, `DopamineDecision`, `DopamineEventType` (incl. `FIRE_MILESTONE_REACHED`) e `WeeklyCadenceState`.
 - `DomainSnapshotInput.dopamineProfile?: DopamineProfile` é hidratado por `normalizeDopamineProfile` dentro de `migrateSnapshotToV2` (`storagePersistence.ts`).
 - `FinanceContext.tsx` (`101.749 B < 102 KB`) expõe apenas `updateDopaminePreferences` e `recordDopamineEvent` delegando integralmente a `src/domain/dopamineDirector.ts`.
+
+## Adendo V2-21 & V2-22 — Palco Global & Modularização da Arena Decisão
+- `DopamineStageProvider.tsx` envolve `<JuntoWorkspace />` fora do `FinanceContext.tsx`, mantendo timers, fila visual (`coalesceStageQueue`), Web Audio (`softFoleyAudio.ts`) e `LivingMeshCanvas` 100% fora do estado financeiro.
+- `FinanceContext.tsx` (`102.987 B < 104 KB`) ganhou idempotência em `updateWishQuarantineStatus` via `resolveWishAsAvoidedPure` (`seenMilestones` chave `wish_avoided:${wish.id}`, zero mutação em contas/transações/`safeToSpendCents`), `extendHours` opcional e leitura fresca via `stateRef.current` em `recordDopamineEvent`.
+- `DecisionEntryView.tsx` foi reduzido (`29,4 KB` → `14,1 KB`) e modularizado em `src/components/couple/decision/` (`DecisionCatalogPicker.tsx`, `DecisionThreePathsCard.tsx`, `WishQuarantineBoard.tsx`) sobre o helper puro `src/domain/decisionArenaHelpers.ts`.
+- Total certificado: **29/29 suítes (245 asserções)** e **20/20 Leis Invioláveis** em todos os 4 seeds (`medical_shift`, `couple_standard`, `individual_solo`, `clean_slate`).

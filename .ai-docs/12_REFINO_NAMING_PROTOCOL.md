@@ -49,7 +49,7 @@
 | `PartnerEqualizationCard.tsx` | `Equalização Bilateral do Casal` / `Veredicto da Equalização` | `Acerto do casal` / `Resumo do acerto` | `equalizacao` |
 | `CreditScreen.tsx` | `Simular Compra (VPL)` | `Simular compra` | `vpl`, `parcelamento` |
 | `CockpitScreen.tsx` | `+ Lançar primeira receita ou saldo` / `Carregar cenário de demonstração` | `Primeira receita` / `Ver exemplo pronto` | `clean slate` |
-| `SettingsScreen.tsx` | `Ajustes & Saúde do Sistema` / `Local-First` / `25/25` | `Ajustes e saúde` / `Salvo neste aparelho` / `27/27` | `backup`, `diagnostico`, `20 leis` |
+| `SettingsScreen.tsx` | `Ajustes & Saúde do Sistema` / `Local-First` / `25/25` | `Ajustes e saúde` / `Salvo neste aparelho` / `29/29` | `backup`, `diagnostico`, `20 leis` |
 
 ---
 
@@ -58,3 +58,7 @@
 Quando `profileMode === 'couple_standard'`:
 - A busca por `"plantão"`, `"fator r"` ou `"carnê-leão"` retorna **zero ações e zero módulos** (validado automaticamente pela Suíte #26).
 - O subtítulo da ação `omni` omite `"plantão"` fora do perfil `medical_shift`.
+
+## 5. Refino V2-22 (Arena Decisão & Pausa de 48h)
+- `decisionCatalogData.ts`: `'Consumo Imediato (1x Obrigatório)'` → `'Consumo imediato (1x recomendado)'`, `'sem descasamento patrimonial'` → `'no tempo certo do uso'`.
+- `WishQuarantineBoard.tsx`: `'Descartado com Consciência'` → `'Você deixou pra lá'`; `'Economia Protegida'` → `'Protegido de impulsos'`.

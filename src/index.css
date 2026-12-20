@@ -324,13 +324,262 @@ body {
   display: none;
 }
 
+/* ============================================================================
+ * Protocolo Dopamina Cinematográfico (V2-21) — Tiers 0, 1 e 2 (GPU 60fps)
+ * ============================================================================ */
+
+@keyframes juntoMeshDriftA {
+  0% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5%, 4%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+  }
+}
+
+@keyframes juntoMeshDriftB {
+  0% {
+    transform: translate3d(4%, 2%, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(-5%, -4%, 0) scale(0.96);
+  }
+  100% {
+    transform: translate3d(4%, 2%, 0) scale(1.02);
+  }
+}
+
+@keyframes juntoMeshDriftC {
+  0% {
+    transform: translate3d(0%, 5%, 0) scale(0.98);
+  }
+  50% {
+    transform: translate3d(-3%, -5%, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(0%, 5%, 0) scale(0.98);
+  }
+}
+
+@keyframes juntoCelebrationWave {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.88);
+  }
+  30% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(1.38);
+  }
+}
+
+.junto-living-mesh {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.junto-mesh-orb {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.junto-mesh-orb-a {
+  width: 62vmax;
+  height: 62vmax;
+  top: -18vmax;
+  left: -14vmax;
+  animation: juntoMeshDriftA var(--junto-mesh-duration, 24s) ease-in-out infinite;
+}
+
+.junto-mesh-orb-b {
+  width: 58vmax;
+  height: 58vmax;
+  top: -12vmax;
+  right: -18vmax;
+  animation: juntoMeshDriftB calc(var(--junto-mesh-duration, 24s) * 1.18) ease-in-out infinite;
+}
+
+.junto-mesh-orb-c {
+  width: 54vmax;
+  height: 54vmax;
+  bottom: -22vmax;
+  left: 18vmax;
+  animation: juntoMeshDriftC calc(var(--junto-mesh-duration, 24s) * 1.32) ease-in-out infinite;
+}
+
+.junto-living-mesh--paused .junto-mesh-orb {
+  animation-play-state: paused;
+}
+
+.junto-celebration-wave {
+  position: absolute;
+  inset: -10vmax;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(16, 185, 129, 0.22) 0%,
+    rgba(210, 248, 101, 0.14) 28%,
+    rgba(249, 200, 70, 0.08) 52%,
+    transparent 74%
+  );
+  animation: juntoCelebrationWave 2200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+}
+
+/* Textura Film Grain estática ultraleve (SVG inline data-URI) */
+.junto-film-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
+
+[data-theme="warm_paper_light"] .junto-film-grain {
+  opacity: 0.025;
+}
+
+/* Tier 1 — Focus Pull (zero blur pesado para manter 60fps no mobile) */
+@keyframes juntoFocusPullEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.junto-focus-pull-enter {
+  animation: juntoFocusPullEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Tier 1 — Mask Reveal para títulos Fraunces e heros */
+@keyframes juntoMaskReveal {
+  from {
+    opacity: 0.15;
+    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.junto-mask-reveal {
+  animation: juntoMaskReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tier 2 — Selo Lacrado */
+@keyframes juntoSealPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes juntoSealRing {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+.junto-seal-pop {
+  animation: juntoSealPop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.junto-seal-ring {
+  animation: juntoSealRing 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Micro-respiração sutil para o Mascote Juntô */
+@keyframes juntoMascotBreathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -1.5px, 0) scale(1.025);
+  }
+}
+
+@keyframes juntoMascotCheer {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  35% {
+    transform: translate3d(0, -4px, 0) scale(1.06);
+  }
+  70% {
+    transform: translate3d(0, 1px, 0) scale(0.985);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.junto-mascot-breathe {
+  animation: juntoMascotBreathe 4.2s ease-in-out infinite;
+}
+
+.junto-mascot-cheer {
+  animation: juntoMascotCheer 620ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .junto-mesh-orb,
+  .junto-celebration-wave,
+  .junto-mascot-breathe,
+  .junto-mascot-cheer,
+  .junto-seal-ring {
+    animation: none !important;
+  }
+
+  .junto-focus-pull-enter,
+  .junto-mask-reveal,
+  .junto-seal-pop,
+  .junto-module-enter {
+    clip-path: none !important;
+    transform: none !important;
+    animation-duration: 120ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 120ms !important;
     scroll-behavior: auto !important;
   }
 }
+

@@ -15,6 +15,7 @@ import {
   parseBRLInput,
   sanitizeNumber,
 } from '../../utils/currency';
+import { AnimatedNumberRoll } from '../dopamine/AnimatedNumberRoll';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
 import { StatPill } from '../shared/StatPill';
@@ -220,7 +221,7 @@ export const ShieldTankHeroCard: React.FC<ShieldTankHeroCardProps> = ({
             Tanque do Escudo Patrimonial (Pote 1)
           </span>
           <span className="tabular-nums font-bold text-[var(--text-secondary)]">
-            {formatBRL(shieldStatus.shieldBalanceCents)} ·{' '}
+            <AnimatedNumberRoll valueCents={shieldStatus.shieldBalanceCents} /> ·{' '}
             {formatPercent(shieldStatus.shieldProgressPercent, 1)} da meta
           </span>
         </div>

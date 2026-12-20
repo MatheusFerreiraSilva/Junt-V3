@@ -1,17 +1,17 @@
 # 11_DOPAMINE_PROTOCOL_SPEC — Protocolo Dopamina Cinematográfico (Núcleo Puro)
 
-> **Versão:** 1.0 (Etapa V2-20 — Núcleo Puro concluído em `2026-12-19`)  
-> **Arquivos Reais:** `src/types/dopamine.ts`, `src/domain/dopamineDirector.ts`, `src/components/shared/DopamineSimulationWorkbench.tsx`, `src/domain/dopamineDirector.selftest.ts` (Suíte #27).  
-> **Separação de Escopo:** Este núcleo **não** inclui ainda Living Mesh Canvas, Web Audio (`softFoleyAudio.ts`), odômetro `AnimatedNumberRoll` ou mascote 6 humores (reservados para **V2-21**), nem cutscenes full-screen Tier 3 / Sala de Cinema (reservadas para **V2-32**).
+> **Versão:** 1.1 (Etapas V2-20 & V2-21 concluídas em `2026-12-19`)  
+> **Arquivos Reais:** `src/types/dopamine.ts`, `src/domain/dopamineDirector.ts`, `src/domain/dopamineMotionHelpers.ts`, `src/services/softFoleyAudio.ts`, `src/components/dopamine/` (`LivingMeshCanvas.tsx`, `AnimatedNumberRoll.tsx`, `DopamineStageProvider.tsx`), `src/components/shared/JuntoMascot.tsx` (6 humores Dopamina + 5 legados), `src/components/shared/DopamineSimulationWorkbench.tsx`, Suítes #27 (`dopamineDirector.selftest.ts`) e #28 (`dopamineAudioAndVisualContracts.selftest.ts`).  
+> **Separação de Escopo:** Os Tiers **0, 1 e 2** (Living Mesh, film grain, odômetro inteiro, Web Audio Soft Foley, `SealToast` em `bottom-24 lg:bottom-6`, 6 humores do mascote e controles em Ajustes) estão **ativos**. Cutscenes full-screen Tier 3 e a Sala de Cinema permanecem reservadas para **V2-32** (exibindo hoje o selo editorial `"Marco salvo · Cinema na V2-32"`).
 
 ---
 
 ## 1. As 5 Leis Éticas do Diretor de Dopamina
 
-1. **Verdade do Caixa:** Plantão registrado (`SHIFT_REGISTERED`) ou ainda pendente (`isPendingShift: true`) jamais dispara Tier `>= 2`. Só `SHIFT_RECEIVED` efetivamente pago celebra como entrada real.
+1. **Verdade do Caixa:** Plantão registrado (`SHIFT_REGISTERED`) ou ainda pendente (`isPendingShift: true`) jamais dispara Tier `>= 2`. Só `SHIFT_RECEIVED` efetivamente pago celebra como entrada real líquida.
 2. **Trava de Orçamento Apertado (`safeToSpendCents <= 0`):** Zero confete, zero festa, zero culpa. Rebaixa para Tier `0/1` com `ambientMood: 'care_soft'`, `mascotMood: 'coral_care'` e `blockedReason: 'tight_budget'`. Economias de pausa de 48h continuam sendo somadas.
 3. **Cooldown 24h & Zero Perda:** Apenas **1 evento de alto tier (`>= 2`)** a cada 24h é exibido imediatamente. Os demais ficam guardados em `pendingAchievements` (**Bandeja de Conquistas**, canal `'tray'`).
-4. **Anti-Rajada & Imutabilidade Pura:** Janela global de `600ms` e deduplicação por `(eventType, entityId)` em `12h`. `evaluateDopamineEvent` nunca muta o perfil recebido e exige `nowISO`/`referenceDate` explícitos (zero `Date.now()` implícito).
+4. **Anti-Rajada & Imutabilidade Pura:** Janela global de `600ms`, deduplicação por `(eventType, entityId)` em `12h`, throttle de `80ms` no tick sonoro e fila visual `coalesceStageQueue` (máx. 3 itens). `evaluateDopamineEvent` nunca muta o perfil recebido.
 5. **Silêncio por Padrão & Grace Window Compassiva:** `soundEnabled` nasce `false`. Pular 1 semana ISO (`diff === 2`) consome a graça sem zerar `consecutiveWeeks`; pular mais semanas reinicia apenas `consecutiveWeeks` e **nunca** apaga `bestWeeks` ou `seenMilestones`.
 
 ---
@@ -20,10 +20,10 @@
 
 | Tier | Canal | Uso | Status |
 | :---: | :--- | :--- | :--- |
-| **0** | `'silent'` / `'tray'` | Micro-registros silenciosos, travas éticas, cooldown 24h ou modo `minimal` | Ativo (V2-20) |
-| **1** | `'micro'` | Confirmação sutil (`<= 300ms`): gasto salvo, conta paga, pausa 48h iniciada, plantão registrado | Núcleo ativo (visual V2-21) |
-| **2** | `'card'` | Card editorial de conquista: repasse recebido, compra pausada descartada, banco batendo | Núcleo ativo (visual V2-21) |
-| **3** | `'cinema_reserved'` | Cutscene full-screen opcional (mês fechado, marco do Escudo, meta de pote, marcos FIRE) | Contrato reservado (cutscene V2-32) |
+| **0** | `'silent'` / `'tray'` | Micro-registros silenciosos, travas éticas, cooldown 24h ou modo `minimal` | Ativo (`V2-20`) |
+| **1** | `'micro'` | Confirmação sutil (`<= 300ms`): gasto salvo, conta paga, pausa 48h iniciada, plantão registrado | **Ativo (`V2-21`)** |
+| **2** | `'card'` | Selo editorial de conquista (`bottom-24 lg:bottom-6`): repasse recebido, compra pausada descartada, banco/extrato organizado | **Ativo (`V2-21`)** |
+| **3** | `'cinema_reserved'` | Cutscene full-screen opcional (mês fechado, marco do Escudo, meta de pote, marcos FIRE) | Selo salvo hoje · Cinema na **`V2-32`** |
 
 ---
 
@@ -44,20 +44,21 @@
 
 - **`dopamineProfile?: DopamineProfile`** vive dentro de `DomainSnapshotInput` (`junto_os_snapshot_v1` e `snapshotPayload` em `households/{householdId}`).
 - **Nenhuma nova coleção top-level no Firestore** foi criada; `firestore.rules` permanece 100% íntegro e protetor.
-- `migrateSnapshotToV2` hidrata snapshots legados sem `dopamineProfile` usando `normalizeDopamineProfile`, preservando compatibilidade com backups anteriores e `stripUndefinedDeep`.
+- `migrateSnapshotToV2` hidrata snapshots legados sem `dopamineProfile` usando `normalizeDopamineProfile`, garantindo compatibilidade com backups anteriores e `stripUndefinedDeep` (Audit #2 validado em `V2-21`).
 
 ---
 
 ## 5. Storyboards Reservados para V2-32 (Cutscenes Tier 3 & Sala de Cinema)
 
-Os seguintes eventos já retornam `tier: 3, channel: 'cinema_reserved'` (rebaixados para `tier: 2` no estilo `calm` e `tier: 0` no `minimal`):
+Os seguintes eventos já retornam `tier: 3, channel: 'cinema_reserved'` (hoje exibem badge editorial `"Marco salvo · Cinema na V2-32"`):
 1. `MONTHLY_CLOSING_COMPLETED` — Encerramento do Ritual do Café.
-2. `SHIELD_MONTHS_UNLOCKED` — Patamares do Escudo (3m, 6m, 12m).
+2. `SHIELD_MONTHS_UNLOCKED` — Patamares do Escudo (1m, 3m, 6m, 12m).
 3. `POT_GOAL_REACHED` — Conclusão de meta em Sonhos ou Liberdade.
-4. `FIRE_MILESTONE_REACHED` — **4 marcos FIRE reservados (implementação matemática em V2-25..V2-31):** *Coast FIRE*, *Barista FIRE*, *Lean FIRE*, *Full FIRE*.
+4. `FIRE_MILESTONE_REACHED` — **4 marcos FIRE reservados (implementação matemática em V2-25..V2-28):** *Coast FIRE*, *Barista FIRE*, *Lean FIRE*, *Full FIRE*.
 
 ---
 
-## 6. Bancada de Simulação Isolada
+## 6. Bancada de Simulação & Controles Reais
 
-`SystemDiagnosticsModal.tsx` expõe a aba **`Dopamina`** (`Diretor (Dev)`), totalmente isolada em memória, permitindo disparar qualquer evento, alternar `Livre Hoje <= 0`, `profileMode`, `intensity`, `soundEnabled`, avançar `+25h no relógio` e observar `tier`, `channel`, `ambientMood`, `mascotMood`, `soundKey`, `hapticPattern`, `blockedReason`, `savedFromImpulseTotalCents` e `pendingAchievements`.
+- `SystemDiagnosticsModal.tsx` expõe a aba **`Dopamina`** (`Diretor (Dev)`), totalmente isolada em memória, com `Disparar preview visual no palco` e `Simular +48h nos itens pausados`.
+- `SettingsScreen.tsx` expõe `Testar som` (`previewSound('seal')`), detecção de `prefers-reduced-motion` e o painel **Seu Ritmo Positivo** (`Cadência semanal`, `Protegido de impulsos` via `AnimatedNumberRoll` e `Marcos conquistados`).

@@ -10,6 +10,7 @@ O **Juntô** opera com arquitetura **Local-First Otimista**:
 3. **Sincronização Firebase Opcional, Fila Offline & Last-Write-Wins:** Quando autenticado (Firebase Auth) e com Firebase configurado (`VITE_FIREBASE_*`):
    - `src/services/firebaseAdapter.ts` persiste mutações pendentes na fila `junto_os_offline_queue_v1` em `localStorage` quando offline (`status: 'offline_queued'`) e executa flush automático (`flushOfflineQueue()`) ao recuperar conectividade (`window` evento `online`).
    - `subscribeHouseholdSnapshot` aplica resolução de conflito **Last-Write-Wins (LWW)** via timestamp ISO `updatedAt`, além de `joinHouseholdByInviteCode` para pareamento do casal.
+   - **Auditoria V2-21 (`dopamineProfile`):** `buildFirestoreHouseholdPayload` executa `migrateSnapshotToV2(snapshot)` (que invoca `normalizeDopamineProfile`, garantindo `savedFromImpulseTotalCents` inteiro finito `>= 0` e arrays válidos sem `NaN`) seguido de `stripUndefinedDeep(...)`. Portanto, `dopamineProfile` sincroniza com segurança dentro de `households/{householdId}.snapshotPayload`, sem exigir nova coleção no Firestore e mantendo `/firestore.rules` intacto.
 
 ---
 

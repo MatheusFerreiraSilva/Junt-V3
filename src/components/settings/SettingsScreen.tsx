@@ -31,6 +31,8 @@ import type {
   ThemeMode,
 } from '../../types/finance';
 import { HouseholdSettingsPanel } from '../couple/HouseholdSettingsPanel';
+import { AnimatedNumberRoll } from '../dopamine/AnimatedNumberRoll';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import { BentoCard } from '../shared/BentoCard';
 
 const LazySystemDiagnosticsModal = lazy(() =>
@@ -133,10 +135,15 @@ export const SettingsScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SettingsTabId>('household');
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
 
+  const { previewSound, isReducedMotion } = useDopamineStage();
+  const [soundPreviewNotice, setSoundPreviewNotice] = useState<string | null>(null);
+
   const dopaminePrefs = useMemo(
     () => normalizeDopamineProfile(state.dopamineProfile),
     [state.dopamineProfile],
   );
+  const weeklyCadence = dopaminePrefs.cadenceByPillar.weekly_care;
+  const totalMilestonesUnlocked = dopaminePrefs.seenMilestones.length;
 
   const learnedRulesCount =
     state.household.settings.learnedMerchantCategories?.length ?? 0;
@@ -225,7 +232,7 @@ export const SettingsScreen: React.FC = () => {
             className="px-3 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-xs font-bold text-[#047857] dark:text-[#34D399] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Integridade · 27/27 · 20/20</span>
+            <span>Integridade · 29/29 · 20/20</span>
           </button>
         </div>
       </div>
@@ -422,10 +429,82 @@ export const SettingsScreen: React.FC = () => {
                 </button>
               </div>
 
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                Os efeitos visuais e sonoros completos chegam na próxima etapa
-                (V2-21).
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[var(--border-subtle)]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ok = previewSound('seal');
+                      setSoundPreviewNotice(
+                        ok
+                          ? 'Toque reproduzido! Se não ouviu, confira se o aparelho está no silencioso.'
+                          : 'Áudio indisponível neste navegador.',
+                      );
+                    }}
+                    data-testid="settings-test-sound-btn"
+                    className="min-h-[38px] px-4 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:brightness-105 cursor-pointer"
+                  >
+                    <Volume2 className="w-3.5 h-3.5 text-[var(--text-emerald)]" />
+                    <span>Testar som</span>
+                  </button>
+
+                  {isReducedMotion && (
+                    <span className="px-2.5 py-1 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)]">
+                      Movimento reduzido ativo no sistema
+                    </span>
+                  )}
+                </div>
+
+                {soundPreviewNotice && (
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    {soundPreviewNotice}
+                  </p>
+                )}
+              </div>
+
+              {/* Card compacto: Seu Ritmo Positivo */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <div className="bento-subcard p-3 space-y-0.5">
+                  <span className="text-[11px] text-[var(--text-secondary)] block">
+                    Cadência semanal
+                  </span>
+                  <p className="text-base font-extrabold text-[var(--text-primary)] tabular-nums">
+                    {weeklyCadence.consecutiveWeeks}{' '}
+                    {weeklyCadence.consecutiveWeeks === 1 ? 'semana' : 'semanas'}
+                  </p>
+                  <span className="text-[10px] text-[var(--text-secondary)] block">
+                    {weeklyCadence.graceUsedThisCycle
+                      ? 'Folga de 1 semana em uso — sem pressa'
+                      : `Melhor marca: ${weeklyCadence.bestWeeks}`}
+                  </span>
+                </div>
+
+                <div className="bento-subcard p-3 space-y-0.5">
+                  <span className="text-[11px] text-[var(--text-secondary)] block">
+                    Protegido de impulsos
+                  </span>
+                  <p className="text-base font-extrabold text-[var(--text-emerald)] tabular-nums">
+                    <AnimatedNumberRoll
+                      valueCents={dopaminePrefs.savedFromImpulseTotalCents}
+                    />
+                  </p>
+                  <span className="text-[10px] text-[var(--text-secondary)] block">
+                    Compras deixadas pra lá após 48h
+                  </span>
+                </div>
+
+                <div className="bento-subcard p-3 space-y-0.5">
+                  <span className="text-[11px] text-[var(--text-secondary)] block">
+                    Marcos conquistados
+                  </span>
+                  <p className="text-base font-extrabold text-[var(--text-primary)] tabular-nums">
+                    {totalMilestonesUnlocked}
+                  </p>
+                  <span className="text-[10px] text-[var(--text-secondary)] block">
+                    Bandeja: {dopaminePrefs.pendingAchievements.length} aguardando
+                  </span>
+                </div>
+              </div>
             </div>
           </BentoCard>
 
@@ -580,7 +659,7 @@ export const SettingsScreen: React.FC = () => {
                       Contas exatas em centavos
                     </p>
                     <p className="text-[var(--text-secondary)]">
-                      Confere em 1 toque os 27 testes automáticos e as 20 regras
+                      Confere em 1 toque os 29 testes automáticos e as 20 regras
                       que mantêm seu saldo real.
                     </p>
                   </div>
@@ -593,7 +672,7 @@ export const SettingsScreen: React.FC = () => {
                   className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:brightness-95 cursor-pointer"
                 >
                   <Activity className="w-4 h-4" />
-                  <span>Rodar checagem (27/27 · 20/20)</span>
+                  <span>Rodar checagem (29/29 · 20/20)</span>
                 </button>
               </div>
             </BentoCard>

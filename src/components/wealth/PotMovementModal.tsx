@@ -11,6 +11,8 @@ import type {
   PotMovementType,
 } from '../../types/finance';
 import { formatBRL, parseBRLInput } from '../../utils/currency';
+import { useFinanceData } from '../../context/FinanceContext';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 
 export interface PotMovementModalProps {
   isOpen: boolean;
@@ -50,6 +52,8 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
   isShieldFloorBreached,
   onRecordMovement,
 }) => {
+  const { snapshot } = useFinanceData();
+  const { emitEvent } = useDopamineStage();
   const operationalAccounts = useMemo(() => {
     const nonVault = accounts.filter((a) => !a.isVaultAccount);
     return nonVault.length > 0 ? nonVault : accounts;
@@ -149,6 +153,41 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
           ? linkedAccountId || undefined
           : undefined,
     });
+    if (movementType === 'contribution' && effectiveAmountCents > 0) {
+      if (selectedPot.pillar === 'shield_p1') {
+        const monthlyCost =
+          snapshot.wealth.shieldStatus.essentialMonthlyBaseCents;
+        const prevMonths =
+          monthlyCost > 0 ? selectedPot.balanceCents / monthlyCost : 0;
+        const nextMonths =
+          monthlyCost > 0
+            ? (selectedPot.balanceCents + effectiveAmountCents) / monthlyCost
+            : 0;
+        const crossed = [12, 6, 3, 1].find(
+          (m) => prevMonths < m && nextMonths >= m,
+        );
+        if (crossed) {
+          emitEvent('SHIELD_MONTHS_UNLOCKED', {
+            milestoneKey: `shield_${crossed}m`,
+            amountCents: selectedPot.balanceCents + effectiveAmountCents,
+            label: `Escudo em ${crossed} ${crossed === 1 ? 'mês' : 'meses'}`,
+            referenceDate,
+          });
+        } else {
+          emitEvent('QUICK_LOG_ADDED', {
+            amountCents: effectiveAmountCents,
+            label: `Aporte no Escudo`,
+            referenceDate,
+          });
+        }
+      } else {
+        emitEvent('QUICK_LOG_ADDED', {
+          amountCents: effectiveAmountCents,
+          label: selectedPot.name,
+          referenceDate,
+        });
+      }
+    }
     onClose();
   };
 

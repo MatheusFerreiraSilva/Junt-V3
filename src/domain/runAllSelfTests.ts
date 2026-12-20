@@ -3,7 +3,9 @@ import { runCurrencySelfTests } from '../utils/currency.test';
 import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
 import { runCockpitFluxoScenariosSelfTests } from './cockpitFluxoScenarios.selftest';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
+import { runDecisionArenaAndQuarantineSelfTests } from './decisionArenaAndQuarantine.selftest';
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
+import { runDopamineAudioAndVisualContractsSelfTests } from './dopamineAudioAndVisualContracts.selftest';
 import { runDopamineDirectorSelfTests } from './dopamineDirector.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
@@ -51,7 +53,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 27 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-20)
+ * Executa todas as 29 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-22)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -88,6 +90,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-18 — Onda V2-4: Patrimônio Piramidal, Casal Puro, Ajustes & Cenários Reais', run: runPatrimonioCasalSettingsScenariosSelfTests },
     { name: 'Etapa V2-19 — Protocolo Refino: Voz Juntô, Orçamento 390px, Sinônimos ⌘K & Isolamento', run: runRefinoCopyContractSelfTests },
     { name: 'Etapa V2-20 — Protocolo Dopamina (Núcleo Puro): Tiers 0–3, Cooldown 24h, Trava Ética & Grace Window', run: runDopamineDirectorSelfTests },
+    { name: 'Etapa V2-21 — Protocolo Dopamina (Tiers 0–2): Soft Foley, Living Mesh, 6 Humores Mascote & Fila GPU', run: runDopamineAudioAndVisualContractsSelfTests },
+    { name: 'Etapa V2-22 — Arena Decisão (3 Caminhos) & Ciclo Completo Pausa de 48h Idempotente', run: runDecisionArenaAndQuarantineSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

@@ -16,6 +16,7 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import { simulatePurchaseDecision } from '../../domain/creditDebitEngine';
 import { addMonthsToMonthKey } from '../../domain/occurrenceProjection';
 import {
@@ -95,6 +96,7 @@ export const OmniInputDrawer: React.FC = () => {
     addMedicalShift,
     recordPotMovement,
   } = useFinanceActions();
+  const { emitEvent } = useDopamineStage();
 
   const nlpInputRef = useRef<HTMLInputElement | null>(null);
   const { partnerA, partnerB } = useMemo(
@@ -406,6 +408,20 @@ export const OmniInputDrawer: React.FC = () => {
         targetAccountId:
           shiftStatus === 'paid_reconciled' ? accountId : undefined,
       });
+      if (shiftStatus === 'paid_reconciled') {
+        emitEvent('SHIFT_RECEIVED', {
+          amountCents,
+          label: cleanHospital,
+          referenceDate,
+        });
+      } else {
+        emitEvent('SHIFT_REGISTERED', {
+          amountCents,
+          label: cleanHospital,
+          isPendingShift: true,
+          referenceDate,
+        });
+      }
       closeOmni();
       return;
     }
@@ -450,6 +466,11 @@ export const OmniInputDrawer: React.FC = () => {
         linkedAccountId: accountId || undefined,
         justification: description.trim() || 'Aporte rápido via Omni-Input',
       });
+      emitEvent('QUICK_LOG_ADDED', {
+        amountCents,
+        label: description.trim() || 'Aporte nos Potes',
+        referenceDate,
+      });
       closeOmni();
       return;
     }
@@ -468,6 +489,11 @@ export const OmniInputDrawer: React.FC = () => {
         isSettled: true,
         triageStatus: 'verified',
         importedFrom: rawCommand.trim() ? 'nlp' : 'manual',
+      });
+      emitEvent('QUICK_LOG_ADDED', {
+        amountCents,
+        label: description.trim() || 'Receita',
+        referenceDate,
       });
       closeOmni();
       return;
@@ -494,6 +520,11 @@ export const OmniInputDrawer: React.FC = () => {
         categoryId,
         paidByUid: paidByUid || partnerA?.uid || 'u_owner',
         scope: effectiveScope,
+      });
+      emitEvent('QUICK_LOG_ADDED', {
+        amountCents,
+        label: cleanDesc,
+        referenceDate,
       });
       closeOmni();
       return;
@@ -538,6 +569,11 @@ export const OmniInputDrawer: React.FC = () => {
       isSettled: paymentMethod !== 'credit',
       triageStatus: 'verified',
       importedFrom: rawCommand.trim() ? 'nlp' : 'manual',
+    });
+    emitEvent('QUICK_LOG_ADDED', {
+      amountCents,
+      label: cleanDesc,
+      referenceDate,
     });
     closeOmni();
   };

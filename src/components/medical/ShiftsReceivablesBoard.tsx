@@ -28,6 +28,7 @@ import type {
 } from '../../types/finance';
 import { formatBRL, formatPercent, parseBRLInput } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 
 export interface ShiftsReceivablesBoardProps {
   shifts: MedicalShift[];
@@ -62,6 +63,7 @@ export const ShiftsReceivablesBoard: React.FC<ShiftsReceivablesBoardProps> = ({
   onTransitionShiftStatus,
   onOpenNewShift,
 }) => {
+  const { emitEvent } = useDopamineStage();
   const operationalAccounts = useMemo(() => {
     const nonVault = accounts.filter((a) => !a.isVaultAccount);
     return nonVault.length > 0 ? nonVault : accounts;
@@ -120,11 +122,21 @@ export const ShiftsReceivablesBoard: React.FC<ShiftsReceivablesBoardProps> = ({
 
   const confirmReconciliation = (shift: MedicalShift) => {
     const glosaCents = glosaInput.trim() ? parseBRLInput(glosaInput) : 0;
+    const netExpected = resolveShiftExpectedNetCents({
+      ...shift,
+      deductionsOrGlosasCents: Math.max(0, glosaCents),
+    });
     onTransitionShiftStatus(shift.id, 'paid_reconciled', {
       actualPaymentDate: actualPaymentDate || referenceDate,
       deductionsOrGlosasCents: Math.max(0, glosaCents),
       targetAccountId:
         targetAccountId || operationalAccounts[0]?.id || undefined,
+    });
+    emitEvent('SHIFT_RECEIVED', {
+      entityId: shift.id,
+      amountCents: netExpected,
+      label: shift.hospitalName,
+      referenceDate,
     });
     setReconcilingShiftId(null);
   };
@@ -422,12 +434,19 @@ export const ShiftsReceivablesBoard: React.FC<ShiftsReceivablesBoardProps> = ({
                         </span>
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
                             onTransitionShiftStatus(
                               shift.id,
                               'completed_pending',
-                            )
-                          }
+                            );
+                            emitEvent('SHIFT_REGISTERED', {
+                              entityId: shift.id,
+                              amountCents: expectedNetCents,
+                              label: shift.hospitalName,
+                              isPendingShift: true,
+                              referenceDate,
+                            });
+                          }}
                           className="min-h-[38px] px-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] hover:border-[var(--pop-lime)] cursor-pointer whitespace-nowrap"
                         >
                           Concluir Plantão

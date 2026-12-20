@@ -1,79 +1,116 @@
-# 06_ROADMAP_V2_MASTER — Governança, 14 Protocolos & Plano Reconciliado até `V2-39`
+# 06_ROADMAP_V2_MASTER — Documento Mestre do Roadmap V2 (Protocolos 1–14, Etapas V2-01 a V2-39)
 
-> **Versão:** 2.3 (Reconciliação pós-`V2-19` & `V2-20` — `2026-12-19`)  
-> **Base Ancorada:** V1 completa (`01–22`) + V2 concluída até **`V2-20`** (**20/20 Leis Invioláveis**, **27/27 Suítes**, `222` asserções).  
-> **Filosofias Inegociáveis:** (1) *Complexidade Progressiva*; (2) *Uma Única Base de Dados*; (3) *Aritmética Inteira em Centavos (`Cents`) e Basis Points (`bps`)*; (4) *Voz Juntô (Protocolo Refino)*; (5) *Dopamina Ética & Cinematográfica*.
-
----
-
-## 1. Matriz dos 14 Protocolos (10 Nucleares + 4 V2.2) + Voz & Dopamina
-
-| Camada / Protocolo | Pilar | Status Atual |
-| :--- | :--- | :--- |
-| **ALFA × EIXO** | 4 Super-Abas (`Cockpit`, `Fluxo`, `Patrimônio`, `Casal`) × 16 blocos + `Ajustes` utilitário | ✅ Concluído (`V2-04`, `V2-16..V2-18`) |
-| **BETA × CADÊNCIA** | Recorrências idempotentes (Lei #11), anomalias `> 20%`, radar de cartão (Lei #12), importação aprendida | ✅ Concluído (`V2-05..V2-06`, `V2-17`) |
-| **GAMA × LASTRO** | 3 Potes piramidais, juros compostos reais `bps`/IPCA (Lei #13), Escudo `D+0`/`D+1` (Lei #14) | ✅ Concluído (`V2-07`, `V2-18`) |
-| **DELTA × ORÁCULO** | Fiscal híbrido PF/PJ (Lei #15), VPL 2.0, Sandbox "E Se?" (Lei #16) | ✅ Concluído (`V2-09`, `V2-13`, `V2-17..V2-18`) |
-| **ROLLOVER** | Elasticidade `60/30/10` (Lei #18), reconciliação auditada 1 toque (Lei #17) | ✅ Concluído (`V2-10`, `V2-17`) |
-| **DECISÃO** | Custeio carimbado na mesada (Lei #19), catálogo 20 itens, pausa de 48h | ✅ Concluído (`V2-11`, `V2-18`) |
-| **FECHAMENTO** | Motor puro Ritual do Café 7 Atos (Lei #20) — **UI full-screen em `V2-22`** | 🟡 Motor pronto (`V2-12`), UI em `V2-22` |
-| **REFINO** | Voz oficial, orçamento `390px`, dicionário dupla camada & sinônimos `⌘K` | ✅ Concluído (`V2-19`, `12_REFINO_NAMING_PROTOCOL.md`) |
-| **DOPAMINA (Núcleo)** | Tiers 0–3, cooldown 24h, trava ética, Grace Window ISO & bancada Dev | ✅ Concluído (`V2-20`, `11_DOPAMINE_PROTOCOL_SPEC.md`) |
-| **Protocolo 13 (FIRE) & 14 (Carteira/Execução)** | Independência financeira, `WRLD11`/`IMAB11`/`B5P211`/`DIVO11`, Leis `#21–#26` | ⏳ Planejado (`V2-25..V2-31`) |
-| **GRÁFICOS** | 11 visualizações SVG puras clicáveis com drill-down | ⏳ Planejado (`V2-33..V2-34`) |
-| **ÔMEGA × VÉRTICE** | Copiloto, Onboarding cinematográfico, Perf, Segurança & Selo 1.0 | ⏳ Planejado (`V2-35..V2-39`) |
+> **Versão:** V2.3 (Restaurado e consolidado em `2026-12-19` após conclusão das Etapas **V2-21** e **V2-22**)  
+> **Grafia Oficial:** **Juntô** (sempre com acento circunflexo).  
+> **Referência Base:** `00_MASTER_INDEX.md` · `01_DESIGN_SYSTEM.md` · `02_MATH_INVARIANTS.md` (Leis #1–#20) · `03_ARCHITECTURE_STATE.md` · `04_FIREBASE_SECURITY.md` · `05_UX_FLOWS_CLICKS.md` · `07_CADENCE_AND_BILLING_SPEC.md` · `08_LASTRO_AND_ORACLE_MATH.md` · `09_ROLLOVER_AND_CLOSING_SPEC.md` · `10_DECISION_AND_CHARTS_SPEC.md` · `11_DOPAMINE_PROTOCOL_SPEC.md` · `12_REFINO_NAMING_PROTOCOL.md`.
 
 ---
 
-## 2. Roadmap Completo (`V2-01` a `V2-39`)
+## 1. Visão Geral & Os 14 Protocolos do Juntô
 
-### Fundações & Motores Concluídos (`V2-01` a `V2-18`)
-- [x] **V2-01** — Governança documental & contratos fundadores V2
-- [x] **V2-02** — Esqueleto completo de tipos V2 (`src/types/finance.ts`)
-- [x] **V2-03** — Seeds multi-perfil V2 & migração `migrateSnapshotToV2` (`schemaVersion: 2`)
-- [x] **V2-04** — Matriz pura `ALFA × EIXO` (`microenvironmentConfig.ts`, Suíte #13)
-- [x] **V2-05** — Motor de recorrências & anomalias (`recurringEngine.ts`, Lei #11, Suíte #14)
-- [x] **V2-06** — Radar de ciclo de cartão & memória de importação (Lei #12, Suíte #15)
-- [x] **V2-07** — Juros compostos reais & barreira Escudo `D+0`/`D+1` (Leis #13–#14, Suíte #16)
-- [x] **V2-08** — Consolidação V2.2 (`09_`, `10_`, tipos ROLLOVER/DECISÃO/FECHAMENTO)
-- [x] **V2-09** — Oráculo fiscal híbrido PF/PJ & VPL 2.0 (Lei #15, Suíte #17)
-- [x] **V2-10** — Motor puro ROLLOVER (Leis #17–#18, Suíte #18)
-- [x] **V2-11** — Motor puro DECISÃO & catálogo 20 itens (Lei #19, Suíte #19)
-- [x] **V2-12** — Motor puro FECHAMENTO 7 Atos (Lei #20, Suíte #20)
-- [x] **V2-13** — Laboratório "E Se?" isolado & auditoria 20/20 (Lei #16, Suíte #21)
-- [x] **V2-14** — Expansão unificada de `domainSelectors.ts` V2.2
-- [x] **V2-15** — Ações atômicas reativas em `FinanceContext.tsx` (Suíte #22)
-- [x] **V2-16** — Navegação 2 níveis (`4 × 4 = 16`), Hub 2x2, Sidebar `272px` & `⌘K` (Suíte #23)
-- [x] **V2-17** — Fatiamento profundo `Cockpit` + `Fluxo` & desacoplamento de `Plantões` (Suíte #24)
-- [x] **V2-18** — `Patrimônio` piramidal, `Casal` puro & `SettingsScreen.tsx` (Suíte #25)
+O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 Suítes`) em uma arquitetura completa de **14 Protocolos**:
 
-### Onda A — Voz, Dopamina & Experiências de Ciclo (`V2-19` a `V2-24`)
-- [x] **V2-19** — **Protocolo Refino** (`2026-12-19`): voz oficial Apple + leveza jovem/Gen Z, dicionário dupla camada, orçamento mobile `390px`, sinônimos ocultos no `⌘K`, isolamento `couple_standard`, `12_REFINO_NAMING_PROTOCOL.md` & Suíte #26 (`refinoCopyContract.selftest.ts`)
-- [x] **V2-20** — **Protocolo Dopamina Cinematográfico — Núcleo Puro** (`2026-12-19`): `src/types/dopamine.ts`, `src/domain/dopamineDirector.ts` (Tiers 0–3, cooldown 24h, anti-rajada, trava ética, Grace Window ISO, bandeja), persistência retrocompatível em `DomainSnapshotInput` (`firestore.rules` intacto), 3 preferências reais em `SettingsScreen.tsx`, bancada isolada `Dopamina` em `SystemDiagnosticsModal.tsx`, `11_DOPAMINE_PROTOCOL_SPEC.md` & Suíte #27 (`dopamineDirector.selftest.ts`)
-- [ ] **V2-21** — **Dopamina Cinematográfica Camada Visual & Sensorial**: Living Mesh Canvas, film grain sutil, Focus Pull, Mask Reveal, `AnimatedNumberRoll`, `softFoleyAudio.ts` (Web Audio procedural respeitando `soundEnabled`), mascote SVG 6 humores & `DopamineStageProvider`
-- [ ] **V2-22** — **Cerimônia Full-Screen do Ritual do Café em 7 Atos (`ClosingRitualModal`)**: UX guiada sobre `monthlyClosingEngine.ts` (Cold Start, Wrapped, acerto casal, cascata 10%+, mapa S1–S4 e selo idempotente)
-- [ ] **V2-23** — **Pausa de 48h & Arena 3 Caminhos Cinematográfica**: polimento visual de `DecisionEntryView` com economia acumulada em destaque e feedback do Diretor
-- [ ] **V2-24** — **Bandeja de Conquistas & Cadência Semanal na UI**: visualização leve de `pendingAchievements` e progresso semanal dos 4 pilares com Grace Window
+| # | Protocolo | Família / Domínio | Leis Invioláveis | Status Atual |
+| :---: | :--- | :--- | :---: | :---: |
+| **1** | **EIXO** | Navegação 2 níveis (`4 Super-Abas × 16 Blocos`), Command Launcher `⌘K`, Hubs coloridos `2×2` | — | **Concluído (`V2-04`, `V2-16`)** |
+| **2** | **CADÊNCIA** | Recorrências (`monthly`/`biweekly`/`weekly`), materialização idempotente e anomalias `> 20%` | **#11** | **Concluído (`V2-05`, `V2-17`)** |
+| **3** | **CICLO** | Radar de ciclo de cartões, dias reais de fôlego hoje e melhor cartão | **#12** | **Concluído (`V2-06`, `V2-17`)** |
+| **4** | **IMPORTAÇÃO APRENDIDA** | Parser CSV/OFX/JSON, deduplicação automática e regras aprendidas por comerciante | **#11, #12** | **Concluído (`V2-06`, `V2-17`)** |
+| **5** | **LASTRO** | Juros compostos reais (`bps`), deflação IPCA e trava de liquidez `D+0/D+1` do Escudo | **#13, #14** | **Concluído (`V2-07`, `V2-18`)** |
+| **6** | **ORÁCULO FISCAL** | Híbrido PF/PJ, Fator R `28%`, `RBT12` Simples Nacional e Livro-Caixa médico | **#15** | **Concluído (`V2-09`, `V2-17`)** |
+| **7** | **ORÁCULO "E SE?"** | Laboratório Sandbox isolado em memória sem mutar saldos reais | **#16** | **Motor concluído (`V2-13`) · UI completa (`V2-23`)** |
+| **8** | **ROLLOVER** | Reconciliação bancária auditada em 1 toque e elasticidade `60/30/10` com carryover | **#17, #18** | **Concluído (`V2-10`, `V2-17`)** |
+| **9** | **DECISÃO** | Custeio carimbado na mesada, Catálogo 20 itens, Arena 3 caminhos & Pausa de 48h idempotente | **#19** | **Concluído (`V2-11`, `V2-18`, `V2-22`)** |
+| **10** | **FECHAMENTO** | Ritual do Café em 7 Atos e selo mensal idempotente | **#20** | **Motor concluído (`V2-12`) · Modal 7 Atos (`V2-24`)** |
+| **11** | **REFINO** | Voz Oficial Juntô (Apple + Gen Z leve), Dicionário dupla camada, orçamento mobile `390px` | — | **Concluído (`V2-19`)** |
+| **12** | **DOPAMINA** | 5 Leis Éticas, Tiers 0–3, Cooldown 24h, Grace Window, Soft Foley Web Audio, Living Mesh, 6 humores do mascote | — | **Núcleo & Tiers 0–2 concluídos (`V2-20`, `V2-21`) · Tier 3 Cinema (`V2-32`)** |
+| **13** | **FIRE** | Independência Financeira (*Coast*, *Barista*, *Lean*, *Full FIRE*) e taxa segura de retirada | **#21–#23** *(a especificar)* | Planejado (`V2-25..V2-28`) |
+| **14** | **CARTEIRA** | Alocação alvo e rebalanceamento (`WRLD11`, `IMAB11`, `B5P211`, `DIVO11`, reserva `D+0`) | **#24–#26** *(a especificar)* | Planejado (`V2-29..V2-31`) |
 
-### Onda B — Protocolo 13 (FIRE) & Protocolo 14 (Carteira & Execução) (`V2-25` a `V2-31`)
-- [ ] **V2-25** — **Especificação Matemática FIRE & Carteira (`13_FIRE_AND_PORTFOLIO_SPEC.md`)**: formalização das **Leis #21–#26** (zero código de carteira antes da spec)
-- [ ] **V2-26** — **Motor Puro FIRE (`fireEngine.ts`)**: `Coast FIRE`, `Barista FIRE`, `Lean FIRE`, `Full FIRE`, SWR e inflação real em `Cents` + `bps`
-- [ ] **V2-27** — **Motor Puro de Carteira-Alvo & Rebalanceamento (`portfolioEngine.ts`)**: alocação por classes/ETFs (ex.: `WRLD11`, `IMAB11`, `B5P211`, `DIVO11`), aporte ótimo sem venda desnecessária e drift em `bps`
-- [ ] **V2-28** — **Persistência, Migração `schemaVersion: 3` & Regras de Segurança da Carteira**
-- [ ] **V2-29** — **Integração Reativa (`domainSelectors` + `FinanceContext`) para FIRE & Carteira**
-- [ ] **V2-30** — **UI `Patrimônio` — Módulo Independência (FIRE) com Simulador de Aporte & Idade-Alvo**
-- [ ] **V2-31** — **UI `Patrimônio` — Carteira Real, Checklist de Aporte do Mês & Rebalanceamento Guiado**
+---
 
-### Onda C — Sala de Cinema & Tier 3 (`V2-32`)
-- [ ] **V2-32** — **Cutscenes Tier 3 & Sala de Cinema Opcional**: cenas cinematográficas de alta calma para `MONTHLY_CLOSING_COMPLETED`, `SHIELD_MONTHS_UNLOCKED`, `POT_GOAL_REACHED` e os 4 marcos `FIRE_MILESTONE_REACHED` (com modo `calm`/`minimal` e skip instantâneo)
+## 2. Histórico Consolidado das Etapas Concluídas (`V2-01` a `V2-22`)
 
-### Onda D — Micro-Protocolo GRÁFICOS (`V2-33` a `V2-34`)
-- [ ] **V2-33** — **Gráficos SVG Puros Parte 1 (1 a 6)**: Anel Livre Hoje, Barra 60/30/10, Curva Ritmo, Área Calendário Vales, Linha Ciclo Cartões e Barras Tripartites com drill-down
-- [ ] **V2-34** — **Gráficos SVG Puros Parte 2 (7 a 11)**: Tendência Macro 3–24m, Composto Nominal vs. IPCA, Matriz Hospitalar `D+X` × Glosa, Arco `RBT12`/Fator R e Cascata Fechamento/FIRE com drill-down
+### Onda V2-1 — Governança, Tipos & Migração Segura
+- [x] **V2-01 — Governança Documental, Matriz dos Protocolos & Contratos Formais da V2:** Criação de `06_ROADMAP_V2_MASTER.md`, `07_CADENCE_AND_BILLING_SPEC.md`, `08_LASTRO_AND_ORACLE_MATH.md` e expansão de `02_MATH_INVARIANTS.md` (`#11–#16`).
+- [x] **V2-02 — Esqueleto Completo de Tipos V2 (`src/types/finance.ts`):** Contratos `RecurringRule`, `CardCycleInsight`, `LearnedMerchantRule`, `ReconciliationAdjustment`, `AllowanceCommitment`, `WishQuarantineItem`, `MonthlyClosingRecord` e `MicroenvironmentDefinition`.
+- [x] **V2-03 — Seeds Multi-Perfil V2 & Migração Segura V1 → V2:** `migrateSnapshotToV2` com `schemaVersion: 2`, hidratação idempotente sem perda de dados para `medical_shift`, `couple_standard`, `individual_solo` e `clean_slate`.
 
-### Onda E — Copiloto, Onboarding, Performance, Segurança & Selo 1.0 (`V2-35` a `V2-39`)
-- [ ] **V2-35** — **Copiloto IA Grounding V2.3**: respostas contextualizadas em todo o snapshot (incl. FIRE, Carteira e Dopamina ética) com fallback determinístico
-- [ ] **V2-36** — **Onboarding Cinematográfico & Primeiro Mês Guiado**
-- [ ] **V2-37** — **Otimização de Bundle, Code-Splitting & Performance Mobile**
-- [ ] **V2-38** — **Auditoria Final de Segurança, Acessibilidade WCAG AA & Resiliência Offline**
-- [ ] **V2-39** — **Certificação Selo Juntô 1.0** (`26/26` Leis, 100% suítes, Browser QA multi-viewport e PWA cache bump)
+### Onda V2-2A — Núcleo Matemático Puro (Recorrências, Ciclo, Lastro, Oráculo)
+- [x] **V2-04 — Matriz de Microambientes (`ALFA × EIXO`):** `microenvironmentConfig.ts` mapeando `4 Super-Abas × 16 Blocos` com KPIs vivos e Suíte #13.
+- [x] **V2-05 — Motor Puro de Recorrências & Anomalias (`BETA × CADÊNCIA`):** `recurringEngine.ts`, idempotência **Lei #11**, alertas de anomalia `> 20%` e Suíte #14.
+- [x] **V2-06 — Radar de Ciclo de Cartão & Memória de Importação:** `cardCycleEngine.ts` (**Lei #12** — dias reais de fôlego hoje) + regras aprendidas em `statementImportParser.ts` e Suíte #15.
+- [x] **V2-07 — Juros Compostos Reais & Liquidez do Escudo (`GAMA × LASTRO`):** `wealthProjectionEngine.ts` em `Cents + bps`, deflação IPCA (**Lei #13**), trava `D+0/D+1` (**Lei #14**) e Suíte #16.
+- [x] **V2-08 — Consolidação V2.2 (`09_`, `10_`, Leis #17–#20):** Documentação completa de `ROLLOVER`, `DECISÃO`, `FECHAMENTO` e os 11 Gráficos SVG.
+- [x] **V2-09 — Oráculo Fiscal Híbrido PF/PJ & VPL 2.0:** `taxShiftEngine.ts` v2 (`RBT12`, Fator R `28%`, Livro-Caixa — **Lei #15**), `simulateInstallmentPurchaseV2` em `creditDebitEngine.ts` e Suíte #17.
+
+### Onda V2-2B — Fechamento Matemático Completo & Certificação das 20 Leis
+- [x] **V2-10 — Protocolo `ROLLOVER`:** `rolloverAndReconciliationEngine.ts` com reconciliação bancária auditada (**Lei #17**), elasticidade `60/30/10` e carryover (**Lei #18**), Suíte #18.
+- [x] **V2-11 — Protocolo `DECISÃO`:** `decisionCatalogData.ts` (20 itens em 5 grupos) + `decisionEngine.ts` (custeio carimbado **Lei #19**, Arena 3 caminhos, Burn Gauge, Quarentena 48h), Suíte #19.
+- [x] **V2-12 — Protocolo `FECHAMENTO`:** `monthlyClosingEngine.ts` cobrindo os 7 Atos do Ritual do Café e selo mensal idempotente (**Lei #20**), Suíte #20.
+- [x] **V2-13 — Laboratório Sandbox `"E Se?"` & Auditor Live das 20 Leis:** `whatIfSandboxEngine.ts` (**Lei #16**), `runtimeInvariantAudit.ts` auditando **20/20 Leis**, Suíte #21.
+
+### Onda V2-3 — Camada Reativa Central & Ações Atômicas
+- [x] **V2-14 — Expansão da Fachada `domainSelectors.ts` V2.2:** `FullAppDomainSnapshot` expondo `recurrences`, `cardCycles`, `wealthProjections`, `rolloverSummary`, `allowanceCommitmentsSummary`, `closingEligibility` e `microenvironments`.
+- [x] **V2-15 — Evolução do Estado Reativo `FinanceContext.tsx`:** Ações atômicas para recorrências, reconciliação, decisões carimbadas, quarentena 48h e fechamento mensal; Suíte #22 (`reactiveV2Layer.selftest.ts`).
+
+### Onda V2-4 — Super-Abas, Motion System & Fatiamento Profundo
+- [x] **V2-16 — Arquitetura de Informação 2 Níveis (`Cockpit`, `Fluxo`, `Patrimônio`, `Casal`):** `SuperTabHubScreen.tsx` colorido `2×2`, `FloatingPillDock.tsx` (Sidebar Desktop `272px` descritiva + Dock Tablet/Mobile sem truncamento), `SubModuleContextBar.tsx`, `CommandLauncherModal.tsx` (`⌘K`), `useAnimatedPresence.ts`, remoção da lupa concorrente no `GlobalHeader.tsx`, Suíte #23.
+- [x] **V2-17 — Fatiamento Profundo de `Cockpit` (4 blocos) + `Fluxo` (4 blocos) & Desacoplamento de `Plantões`:** `SafeToSpendDetailView`, `FixedCommitmentsView`, `PacingDetailView`, `BestCardTodayCard`, `RecurringRulesManagerPanel`, `AccountReconciliationPanel`, `ElasticityRolloverPanel`, `TaxRegimeAndVaultCard`, `QuickBridgeModals.tsx` e Suíte #24 (`24/24` suítes).
+- [x] **V2-18 — `Patrimônio` Piramidal, `Casal` Puro & Central `SettingsScreen.tsx`:** `ShieldDetailView`, `ThreePotsGrid`, `WealthProjectionsView`, `WindfallRouterView`, `CoupleSyncView`, `CoupleAgreementsView`, `DecisionEntryView`, `WhatIfEntryView`, `SettingsScreen.tsx` (4 abas) e Suíte #25 (`25/25` suítes).
+
+### Onda V2-5 (Início — Voz, Dopamina & Arena Decisão)
+- [x] **V2-19 — Protocolo `REFINO` (`2026-12-19`):** Voz Oficial Juntô (micro-elegância Apple + leveza jovem), dicionário dupla camada em `.ai-docs/12_REFINO_NAMING_PROTOCOL.md`, orçamento mobile `390px`, sinônimos ocultos no `⌘K` e Suíte #26 (`26/26` suítes).
+- [x] **V2-20 — Protocolo `DOPAMINA` — Núcleo Puro (`2026-12-19`):** `src/types/dopamine.ts`, `src/domain/dopamineDirector.ts` (Tiers 0–3, Cooldown 24h, anti-rajada `600ms`/dedup `12h`, trava ética `safeToSpend <= 0`, Grace Window ISO-8601, Bandeja de Conquistas), `DopamineSimulationWorkbench.tsx` em `SystemDiagnosticsModal.tsx`, `.ai-docs/11_DOPAMINE_PROTOCOL_SPEC.md` e Suíte #27 (`27/27` suítes, `222` asserções, `20/20` Leis).
+- [x] **V2-21 — Protocolo `DOPAMINA` — Tiers 0, 1 e 2 (`2026-12-19`):**
+  - `src/services/softFoleyAudio.ts`: Web Audio procedural puro (`tick`, `settle`, `seal`, `chord_maj9`), zero `.mp3`, unlock preguiçoso por gesto, throttle `80ms` no tick.
+  - `src/domain/dopamineMotionHelpers.ts`: `easeOutExpoCubic`, `interpolateIntegerCents` (sem `-0`/`NaN`), `AMBIENT_MOOD_TOKENS` (5 climas × 3 orbes × 2 temas), `ALL_MASCOT_MOODS` (6 humores únicos), `coalesceStageQueue`.
+  - GPU 60fps em `src/index.css`: `.junto-living-mesh`, `.junto-film-grain` (SVG estático), `.junto-focus-pull-enter`, `.junto-mask-reveal`, `.junto-seal-pop`, `.junto-seal-ring`, `.junto-mascot-breathe`, `.junto-mascot-cheer` e suporte completo a `prefers-reduced-motion`.
+  - Componentes: `AnimatedNumberRoll.tsx`, `LivingMeshCanvas.tsx`, `DopamineStageProvider.tsx` (palco global fora do `FinanceContext`, `SealToast` em `bottom-24 lg:bottom-6`, badge honesto `"Marco salvo · Cinema na V2-32"`), `JuntoMascot.tsx` (6 humores Dopamina + 5 legados).
+  - Gatilhos reais em `OmniInputDrawer`, `StatementImportModal` (1 resumo Tier 2 sem spam), `AccountReconciliationPanel`, `RecurringRulesManagerPanel`, `ShiftsReceivablesBoard` (plantão pendente = calmo; repasse recebido = celebração líquida), `PotMovementModal` (marcos `1/3/6/12m`), `PartnerEqualizationCard`, `PurchaseSimulatorModal`.
+  - `SettingsScreen.tsx` com `Testar som`, aviso de movimento reduzido e strip **Seu Ritmo Positivo** (`Cadência semanal`, `Protegido de impulsos`, `Marcos conquistados`). `DopamineSimulationWorkbench.tsx` com `Disparar preview visual no palco` e `Simular +48h nos itens pausados`.
+  - **Suíte #28** (`src/domain/dopamineAudioAndVisualContracts.selftest.ts`).
+- [x] **V2-22 — Arena Decisão (3 Caminhos Lado a Lado) & Ciclo Completo `"Deixar Esfriar (48h)"` (`2026-12-19`):**
+  - Helper puro `src/domain/decisionArenaHelpers.ts`: `getWishCoolingStatus`, `resolveWishAsAvoidedPure` (idempotente por `wish_avoided:${id}`, **zero dinheiro fantasma** — nunca muta `accounts`/`transactions`/`safeToSpendCents`), `buildDecisionThreePaths` delegando exclusivamente a `decisionEngine.ts` e `cardCycleEngine.ts`.
+  - Modularização de `DecisionEntryView.tsx` (`29,4 KB` → **`14,1 KB`**) em roteador enxuto com 2 pílulas (`Arena` | `Pausa de 48h` + badge) delegando para `src/components/couple/decision/`: `DecisionCatalogPicker.tsx`, `DecisionThreePathsCard.tsx` (Camada 3 expansível `"Como calculamos"`) e `WishQuarantineBoard.tsx` (`Protegido de impulsos` com `AnimatedNumberRoll`, banner pós-vitória com ponte manual `"Mandar pro Escudo"` abrindo `<PotMovementModal />`, `"Descartar teste"` sem inflar economia).
+  - `FinanceContext.tsx` mantido enxuto (`102,9 KB` `< 104 KB`) com idempotência real em `updateWishQuarantineStatus` (`extendHours` opcional) e leitura fresca via `stateRef.current` em `recordDopamineEvent`.
+  - **Suíte #29** (`src/domain/decisionArenaAndQuarantine.selftest.ts`) → **29/29 suítes, 245 asserções, 20/20 Leis em todos os 4 seeds**.
+
+---
+
+## 3. Próximas Ondas Planejadas (`V2-23` a `V2-39`)
+
+### Onda A — Simuladores & Rituais Cinematográficos (`V2-23` a `V2-24`)
+- [ ] **V2-23 — Laboratório Interativo `"E Se?"` Completo (`ORÁCULO`):** Drawer/tela interativa com sliders em tempo real (cortar gastos, renegociar dívida, adicionar renda/plantão, simular compra grande), comparação Lado a Lado *Baseline vs. Cenário*, persistência opcional de cenários salvos (zero mutação real — **Lei #16**).
+- [ ] **V2-24 — Ritual do Café em 7 Atos (`FECHAMENTO`):** Modal cinematográfico completo conectando `monthlyClosingEngine.ts` (Atos 0–6: Check-in → Wrapped & Anomalias → Acerto do Casal → Pague-se Primeiro → Essenciais & 4 Semanas → Ajustes de Fôlego → Selo Idempotente **Lei #20** + evento `MONTHLY_CLOSING_COMPLETED`).
+
+### Onda B — Protocolo 13: Independência Financeira `FIRE` (`V2-25` a `V2-28`)
+- [ ] **V2-25 — Spec & Leis Invioláveis `#21–#23` (FIRE):** Taxa real pós-IPCA, regra dos 4% adaptada ao Brasil (`SWR` configurável em `bps`) e cenários *Coast*, *Barista*, *Lean* e *Full FIRE*.
+- [ ] **V2-26 — Motor Puro `fireEngine.ts` & Auto-Testes:** Cálculo de número FIRE, anos restantes por faixa, sensibilidade a aporte/taxa real e integração com `FIRE_MILESTONE_REACHED`.
+- [ ] **V2-27 — Interface `Patrimônio → Independência (FIRE)`:** Termômetro dos 4 marcos, simulador de idade/renda desejada e conexão com `Pote 3`.
+- [ ] **V2-28 — Auditoria Runtime Leis `#21–#23` & Seeds FIRE.**
+
+### Onda C — Protocolo 14: `CARTEIRA` & Rebalanceamento (`V2-29` a `V2-31`)
+- [ ] **V2-29 — Spec & Leis Invioláveis `#24–#26` (Carteira):** Buckets macro (`Reserva D+0`, `WRLD11`, `IMAB11`, `B5P211`, `DIVO11`), bandas de rebalanceamento sem venda forçada (aporte direcionado) e compatibilidade com `Cents`.
+- [ ] **V2-30 — Motor Puro `portfolioRebalanceEngine.ts` & Auto-Testes:** Sugestão exata de próximo aporte por desvio de alocação alvo em centavos.
+- [ ] **V2-31 — Interface `Patrimônio → Carteira`:** Alvos percentuais editáveis, barras de desvio atual vs. alvo e registro de aporte conectado aos 3 Potes.
+
+### Onda D — Cinema Tier 3 & Os 11 Gráficos SVG (`V2-32` a `V2-34`)
+- [ ] **V2-32 — Cutscenes Full-Screen Tier 3 & Sala de Cinema (`DOPAMINA` Final):** 8 atos curtos opcionais (`MONTHLY_CLOSING_COMPLETED`, `SHIELD_MONTHS_UNLOCKED`, `POT_GOAL_REACHED`, 4 marcos `FIRE_MILESTONE_REACHED`), `chord_maj9` felt piano, replay em `Sala de Cinema` dentro de Ajustes/Conquistas e respeito absoluto a `prefers-reduced-motion`.
+- [ ] **V2-33 — Gráficos SVG Interativos (Lote 1 — Fluxo & Crédito `#1–#6`):** `SafeToSpendBreakdownRing`, `Elasticity603010StackedBar`, `FoodAndVariablePacingCurve`, `DailyCashflowValleyArea`, `CardCycleFloatTimeline`, `InvoiceTripartiteBarChart`.
+- [ ] **V2-34 — Gráficos SVG Interativos (Lote 2 — Futuro, Médico & Decisão `#7–#11`):** `MacroForecastCashHorizon`, `WealthCompoundNominalVsRealChart`, `HospitalPayoutAndGlosaMatrix`, `MedicalRbt12AndTaxBracketGauge`, `DecisionAndClosingWaterfall`.
+
+### Onda E — Polimento Final, QA & Selo 1.0 (`V2-35` a `V2-39`)
+- [ ] **V2-35 — Acessibilidade Completa WCAG AA & Navegação por Teclado End-to-End.**
+- [ ] **V2-36 — Auditoria de Performance Mobile (`390px`), Code-Splitting & PWA Offline.**
+- [ ] **V2-37 — Segurança Firestore, Backup/Restore E2E com Checksum & Compatibilidade V1 → V2.3.**
+- [ ] **V2-38 — Bateria Final de Regressão Visual (Warm Paper + Obsidian Studio, 4 Perfis × 3 Viewports).**
+- [ ] **V2-39 — Selo Oficial Juntô 1.0 & Congelamento Documental.**
+
+---
+
+## 4. Regras de Integridade Contínua
+1. `02_MATH_INVARIANTS.md` e os motores matemáticos `*Engine.ts` nunca são alterados por etapas visuais ou de copy.
+2. `firestore.rules` permanece intacto enquanto `dopamineProfile` e novos dados continuarem residindo dentro de `households/{householdId}.snapshotPayload` sanitizado por `migrateSnapshotToV2` + `stripUndefinedDeep`.
+3. `src/context/FinanceContext.tsx` deve permanecer `< 104 KB` (zero áudio, zero timers e zero animações dentro do contexto financeiro).
+4. Toda etapa concluída exige: `tsc --noEmit` limpo, `runAllJuntoSelfTests()` 100% verde, `auditSnapshotInvariants()` `20/20` em todos os 4 seeds e verificação real no navegador em Desktop/Tablet/Mobile.

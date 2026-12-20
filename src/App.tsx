@@ -4,6 +4,7 @@
  */
 
 import React, { Suspense, lazy, useState } from 'react';
+import { DopamineStageProvider } from './components/dopamine/DopamineStageProvider';
 import { CockpitScreen } from './components/cockpit/CockpitScreen';
 import { CoupleHubScreen } from './components/couple/CoupleHubScreen';
 import { CreditScreen } from './components/credit/CreditScreen';
@@ -95,7 +96,7 @@ const JuntoWorkspace: React.FC = () => {
 
           <div
             key={`${activeSuperTab}_${activeSubModule}`}
-            className="junto-module-enter"
+            className="junto-focus-pull-enter"
           >
             {activeSuperTab === 'cockpit' && (
               <CockpitScreen
@@ -169,7 +170,9 @@ const JuntoWorkspace: React.FC = () => {
 export default function App() {
   return (
     <FinanceProvider>
-      <JuntoWorkspace />
+      <DopamineStageProvider>
+        <JuntoWorkspace />
+      </DopamineStageProvider>
     </FinanceProvider>
   );
 }

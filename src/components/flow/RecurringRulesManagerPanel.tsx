@@ -14,6 +14,7 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import type {
   RecurringFrequency,
   RecurringRule,
@@ -45,6 +46,7 @@ export const RecurringRulesManagerPanel: React.FC = () => {
     materializeRecurringOccurrence,
     toggleFixedBillStatus,
   } = useFinanceActions();
+  const { emitEvent } = useDopamineStage();
 
   const { recurrences, visibilityFlags, cockpit } = snapshot;
   const rules = state.recurringRules ?? [];
@@ -441,9 +443,14 @@ export const RecurringRulesManagerPanel: React.FC = () => {
                       {nextPending ? (
                         <button
                           type="button"
-                          onClick={() =>
-                            materializeRecurringOccurrence(nextPending)
-                          }
+                          onClick={() => {
+                            materializeRecurringOccurrence(nextPending);
+                            emitEvent('BILL_PAID', {
+                              entityId: nextPending.occurrenceKey,
+                              amountCents: rule.amountCents,
+                              label: rule.title,
+                            });
+                          }}
                           data-testid={`confirm-recurring-${rule.id}`}
                           className="min-h-[36px] px-3.5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >

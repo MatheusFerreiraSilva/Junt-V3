@@ -217,4 +217,5 @@ Para transformar o **Tactile Pop-Bento** em uma experiência física responsiva,
 
 ## Adendo V2-19 & V2-20 — Voz Oficial (Refino) & Preferências de Sensações
 - **Voz oficial (`12_REFINO_NAMING_PROTOCOL.md`):** micro-elegância Apple + leveza jovem/Gen Z natural, zero palavras punitivas e orçamento rígido mobile `390px` (`dock <= 10`, `label <= 20`, chip estático `<= 14`, CTA `<= 18`).
-- **Preferências sensoriais (`SettingsScreen.tsx` → `Aparência & Atalhos`):** `Estilo` (*Cinematográfico*, *Calmo*, *Mínimo*), `Som de cinema` (padrão desligado) e `Vibração / Movimento ambiente`. Efeitos visuais/sonoros completos chegam em `V2-21`.
+- **Preferências sensoriais (`SettingsScreen.tsx` → `Aparência & Atalhos`):** `Estilo` (*Cinematográfico*, *Calmo*, *Mínimo*), `Som de cinema` (padrão desligado) e `Vibração / Movimento ambiente`.
+- **Adendo V2-21 (Tiers 0, 1 e 2 ativos):** `LivingMeshCanvas` (3 orbes GPU + `.junto-film-grain` estático, Warm Paper `0.045–0.09`, Obsidian `0.09–0.14`), `.junto-focus-pull-enter`, `.junto-mask-reveal`, `.junto-seal-pop`, `.junto-seal-ring`, `AnimatedNumberRoll` (`.tabular-nums` inteiro), `JuntoMascot` com 6 humores Dopamina + 5 legados, `softFoleyAudio.ts` procedural e `SealToast` em `bottom-24 lg:bottom-6` (badge honesto `"Marco salvo · Cinema na V2-32"`). Respeito integral a `prefers-reduced-motion`.

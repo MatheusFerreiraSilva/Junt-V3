@@ -10,11 +10,11 @@ export const DECISION_GROUP_LABELS: Record<
   DecisionCatalogCategoryGroup,
   string
 > = {
-  immediate_consumption: 'Consumo Imediato (1x Obrigatório)',
-  experiences_events: 'Experiências & Eventos (Até a Data)',
-  short_duration_style: 'Curta Duração & Estilo',
-  medium_duration_daily: 'Média Duração & Uso Diário',
-  durable_wealth: 'Bens Duráveis & Patrimônio',
+  immediate_consumption: 'Uso na hora (combina com 1x)',
+  experiences_events: 'Experiências (até a data)',
+  short_duration_style: 'Curta duração e estilo',
+  medium_duration_daily: 'Uso diário (média duração)',
+  durable_wealth: 'Bens que duram anos',
 };
 
 const MIN_RECOMMENDED_INSTALLMENTS_BY_ID: Record<string, number> = {
@@ -285,7 +285,7 @@ export function computeRecommendedInstallmentBounds(
       min: 1,
       max: 1,
       reason:
-        'Consumo imediato: evite pagar parcelas depois que o consumo já acabou.',
+        'Uso na hora: melhor em 1x para não seguir pagando depois que acabou.',
     };
   }
 
@@ -301,13 +301,13 @@ export function computeRecommendedInstallmentBounds(
     return {
       min: 1,
       max: Math.max(1, maxAllowed),
-      reason: `Prazo máximo limitado a ${maxAllowed}x para estar 100% quitado antes do evento (${eventMonth}).`,
+      reason: `Prazo sugerido de até ${maxAllowed}x para estar quitado antes da data (${eventMonth}).`,
     };
   }
 
   return {
     min,
     max: Math.max(1, item.recommendedMaxInstallments),
-    reason: `Vida útil estimada de ${item.estimatedLifespanDays} dias comporta até ${item.recommendedMaxInstallments}x sem descasamento patrimonial.`,
+    reason: `Com cerca de ${item.estimatedLifespanDays} dias de uso, até ${item.recommendedMaxInstallments}x acompanha bem a vida do item.`,
   };
 }

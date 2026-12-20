@@ -14,6 +14,7 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import {
   generateSampleStatementCSV,
   parseBankStatementFile,
@@ -31,6 +32,7 @@ export const StatementImportModal: React.FC = () => {
   const { isImportOpen, setImportOpen, viewScope, referenceDate } =
     useFinanceUI();
   const { importStatementCandidates } = useFinanceActions();
+  const { emitEvent } = useDopamineStage();
 
   const isSolo = state.household.profileMode === 'individual_solo';
   const { partnerA, partnerB } = resolveHouseholdPartners(state.household);
@@ -177,6 +179,18 @@ export const StatementImportModal: React.FC = () => {
       targetAccountId: effectiveAccId,
       targetCreditCardId: effectiveCardId ?? state.creditCards[0]?.id,
       convertInstallmentsToSinglePurchase: convertInstallments,
+    });
+    const blockedDuplicates = candidates.filter(
+      (c) => c.isDuplicate && !c.selected,
+    ).length;
+    const summaryLabel =
+      blockedDuplicates > 0
+        ? `${selectedCount} lançamentos organizados · ${blockedDuplicates} repetidos barrados`
+        : `${selectedCount} lançamentos organizados no seu mês`;
+    emitEvent('BANK_RECONCILED', {
+      entityId: `import_${preview.format}_${fileName ?? 'extrato'}`,
+      label: summaryLabel,
+      referenceDate,
     });
     setImportOpen(false);
   };

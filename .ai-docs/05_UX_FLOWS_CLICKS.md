@@ -189,3 +189,9 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - O Command Launcher (`⌘K`) aceita sinônimos técnicos ocultos (`"rollover"`, `"reconciliação"`, `"equalização"`, `"vpl"`, `"fator r"`, `"rbt12"`, `"protocolo x"`, `"float"`, `"burn gauge"`, `"quarentena"`, `"what-if"`, `"materializar"`, `"invariant"`, `"clean slate"`, `"d+0"`), exibindo sempre rótulos humanos.
 - Em `couple_standard`, buscas por `"plantão"`, `"fator r"` ou `"carnê-leão"` retornam zero resultados.
 - `SystemDiagnosticsModal.tsx` inclui a aba isolada **`Dopamina`** (`Diretor (Dev)`) para simulação em memória sem alterar o snapshot real.
+
+## Adendo V2-21 & V2-22 — Arena Decisão, Pausa de 48h & Controles Sensoriais
+- **`Casal → Decidir Compra`:** Roteador enxuto com 2 pílulas (`Arena` | `Pausa de 48h` + badge). Na `Arena`, 3 caminhos lado a lado (`01 · À vista agora`, `02 · Esfriar ou juntar`, `03 · Parcelado`), `1x` forçado em consumo imediato, `Como calculamos` expansível e ação `Deixar esfriar 48h` que abre a aba `Pausa de 48h`.
+- **`Pausa de 48h`:** Card `Protegido de impulsos` (`AnimatedNumberRoll`, zero dinheiro fantasma), ações `Deixar pra lá` (idempotente, abre banner com ponte manual `Mandar pro Escudo` → `<PotMovementModal />`), `Vou comprar`, `+48h` e `Descartar teste` (não infla economia).
+- **`Ajustes & Saúde → Aparência & Atalhos`:** Botão real `Testar som`, badge de movimento reduzido e painel `Seu Ritmo Positivo`.
+- **`Diagnóstico → Dopamina`:** Botões `Disparar preview visual no palco` e `Simular +48h nos itens pausados`.

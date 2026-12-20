@@ -12,6 +12,7 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import type { ReconciliationReason } from '../../types/finance';
 import { formatBRL, formatPercent, parseBRLInput, safeSub } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
@@ -36,6 +37,7 @@ export const AccountReconciliationPanel: React.FC = () => {
     referenceDate,
   } = useFinanceUI();
   const { calibrateAccountRealBalance } = useFinanceActions();
+  const { emitEvent } = useDopamineStage();
 
   const { rolloverSummary } = snapshot;
   const {
@@ -102,6 +104,11 @@ export const AccountReconciliationPanel: React.FC = () => {
       reason,
       date: referenceDate,
       note: note.trim() || undefined,
+    });
+    emitEvent('BANK_RECONCILED', {
+      entityId: activeAccount.id,
+      label: activeAccount.name,
+      referenceDate,
     });
     setNote('');
   };

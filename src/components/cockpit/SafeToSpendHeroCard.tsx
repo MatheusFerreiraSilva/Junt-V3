@@ -14,6 +14,7 @@ import type {
 } from '../../types/finance';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
+import { AnimatedNumberRoll } from '../dopamine/AnimatedNumberRoll';
 import { JuntoMascot } from '../shared/JuntoMascot';
 import { StatPill } from '../shared/StatPill';
 
@@ -123,13 +124,13 @@ export const SafeToSpendHeroCard: React.FC<SafeToSpendHeroCardProps> = ({
       <div className="space-y-2">
         <p
           data-testid="hero-safe-to-spend"
-          className={`font-editorial text-4xl sm:text-[42px] font-bold tracking-tight leading-none tabular-nums ${
+          className={`font-editorial text-4xl sm:text-[42px] font-bold tracking-tight leading-none tabular-nums junto-mask-reveal ${
             isNegativeNet
               ? 'text-[var(--text-coral)]'
               : 'text-[var(--text-primary)]'
           }`}
         >
-          {formatBRL(safeToSpend.safeToSpendCents)}
+          <AnimatedNumberRoll valueCents={safeToSpend.safeToSpendCents} />
         </p>
 
         {/* Trava Visual de Competência vs. Caixa (Lei #6) */}

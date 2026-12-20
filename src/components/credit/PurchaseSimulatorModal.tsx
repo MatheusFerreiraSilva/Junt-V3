@@ -18,19 +18,29 @@ import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import type { ViewScope } from '../../types/finance';
 import { formatBRL, formatPercent, parseBRLInput, sanitizeNumber } from '../../utils/currency';
 import { JuntoMascot } from '../shared/JuntoMascot';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 
 export interface PurchaseSimulatorModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialTitle?: string;
+  initialAmountCents?: number;
+  initialInstallments?: number;
+  initialDiscountPercent?: number;
 }
 
 export const PurchaseSimulatorModal: React.FC<PurchaseSimulatorModalProps> = ({
   isOpen,
   onClose,
+  initialTitle,
+  initialAmountCents,
+  initialInstallments,
+  initialDiscountPercent,
 }) => {
   const { state, snapshot } = useFinanceData();
   const { targetMonth, referenceDate, selectedCreditCardId } = useFinanceUI();
   const { addInstallmentPurchase, addTransaction } = useFinanceActions();
+  const { emitEvent } = useDopamineStage();
 
   const { partnerA, partnerB } = useMemo(
     () => resolveHouseholdPartners(state.household),
@@ -42,10 +52,18 @@ export const PurchaseSimulatorModal: React.FC<PurchaseSimulatorModalProps> = ({
       ? selectedCreditCardId
       : (state.creditCards[0]?.id ?? '');
 
-  const [description, setDescription] = useState('Geladeira Nova');
-  const [rawAmount, setRawAmount] = useState('4.000,00');
-  const [installmentCount, setInstallmentCount] = useState(10);
-  const [cashDiscountPercent, setCashDiscountPercent] = useState(12);
+  const [description, setDescription] = useState(initialTitle ?? 'Geladeira Nova');
+  const [rawAmount, setRawAmount] = useState(
+    initialAmountCents && initialAmountCents > 0
+      ? (initialAmountCents / 100).toFixed(2).replace('.', ',')
+      : '4.000,00',
+  );
+  const [installmentCount, setInstallmentCount] = useState(
+    initialInstallments && initialInstallments >= 1 ? initialInstallments : 10,
+  );
+  const [cashDiscountPercent, setCashDiscountPercent] = useState(
+    initialDiscountPercent !== undefined ? initialDiscountPercent : 12,
+  );
   const [creditCardId, setCreditCardId] = useState(defaultCardId);
   const [purchaseDate, setPurchaseDate] = useState(referenceDate);
   const [categoryId, setCategoryId] = useState(
@@ -57,6 +75,26 @@ export const PurchaseSimulatorModal: React.FC<PurchaseSimulatorModalProps> = ({
   const [showVplBreakdown, setShowVplBreakdown] = useState(
     snapshot.visibilityFlags.isAdvancedTier,
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialTitle !== undefined) setDescription(initialTitle);
+    if (initialAmountCents !== undefined && initialAmountCents > 0) {
+      setRawAmount((initialAmountCents / 100).toFixed(2).replace('.', ','));
+    }
+    if (initialInstallments !== undefined && initialInstallments >= 1) {
+      setInstallmentCount(initialInstallments);
+    }
+    if (initialDiscountPercent !== undefined) {
+      setCashDiscountPercent(initialDiscountPercent);
+    }
+  }, [
+    isOpen,
+    initialAmountCents,
+    initialDiscountPercent,
+    initialInstallments,
+    initialTitle,
+  ]);
 
   const amountCents = useMemo(() => parseBRLInput(rawAmount), [rawAmount]);
 
@@ -150,6 +188,11 @@ export const PurchaseSimulatorModal: React.FC<PurchaseSimulatorModalProps> = ({
       });
     }
 
+    emitEvent('QUICK_LOG_ADDED', {
+      amountCents,
+      label: cleanDesc,
+      referenceDate,
+    });
     onClose();
   };
 

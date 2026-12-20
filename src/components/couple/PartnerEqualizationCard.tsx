@@ -14,6 +14,7 @@ import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
 import { StatPill } from '../shared/StatPill';
 import { PartnerMonogram } from '../ui/PartnerMonogram';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 
 export interface PartnerEqualizationCardProps {
   household: Household;
@@ -40,6 +41,7 @@ export const PartnerEqualizationCard: React.FC<
   referenceDate,
   onRegisterSettlement,
 }) => {
+  const { emitEvent } = useDopamineStage();
   const { partnerA, partnerB } = resolveHouseholdPartners(household);
   const nameA = partnerA?.name ?? 'Parceiro A';
   const nameB = partnerB?.name ?? 'Parceiro B';
@@ -73,6 +75,12 @@ export const PartnerEqualizationCard: React.FC<
     });
     if (txParams) {
       onRegisterSettlement(txParams);
+      emitEvent('BILL_PAID', {
+        entityId: `settlement_${equalization.monthKey}`,
+        amountCents: equalization.transferAmountCents,
+        label: 'Acerto do casal',
+        referenceDate,
+      });
     }
   };
 
