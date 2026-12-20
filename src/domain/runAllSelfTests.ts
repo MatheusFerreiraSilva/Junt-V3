@@ -8,11 +8,13 @@ import { runDecisionArenaAndQuarantineSelfTests } from './decisionArenaAndQuaran
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
 import { runDopamineAudioAndVisualContractsSelfTests } from './dopamineAudioAndVisualContracts.selftest';
 import { runDopamineDirectorSelfTests } from './dopamineDirector.selftest';
+import { runFireExecutionAndWithdrawalUiSelfTests } from './fireExecutionAndWithdrawalUi.selftest';
 import { runFireFreedomUiHelpersSelfTests } from './fireFreedomUiHelpers.selftest';
 import { runFireIndependenceEngineSelfTests } from './fireIndependenceEngine.selftest';
 import { runFirePortfolioEnginesSelfTests } from './firePortfolioEngines.selftest';
 import { runFirePortfolioUiHelpersSelfTests } from './firePortfolioUiHelpers.selftest';
 import { runFireSkeletonAndInvariantsSelfTests } from './fireSkeletonAndInvariants.selftest';
+import { runFireWhatIfSandboxSelfTests } from './fireWhatIfSandbox.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
 import { runMonthlyClosingEngineSelfTests } from './monthlyClosingEngine.selftest';
@@ -60,7 +62,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 36 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-29)
+ * Executa todas as 38 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-31)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -106,6 +108,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-27 — Motores P14 Carteira (Hamilton, Zero-IR, Radar ±5pp, Gross-Up, Escudo Amarelo & DARF 6015)', run: runFirePortfolioEnginesSelfTests },
     { name: 'Etapa V2-28 — UI Simples P14 Carteira (Filtro Titularidade, Contador Zen, Cotas/Troco, Snapshots & Auditoria #1)', run: runFirePortfolioUiHelpersSelfTests },
     { name: 'Etapa V2-29 — UI Simples P13 Liberdade (Hero FIRE, SWR/Fisher, 5 Marcos, Metas & Pílula Cockpit)', run: runFireFreedomUiHelpersSelfTests },
+    { name: 'Etapa V2-30 — UI Avançada P14 (Radar ±5 p.p., Pilares 100%, Aporte Zero-IR/Menos Ordens & Saques DARF 6015)', run: runFireExecutionAndWithdrawalUiSelfTests },
+    { name: 'Etapa V2-31 — Sandbox "E se? FIRE" (__fire_whatif_ Isolado, Degraus, Saque Único & Folga Extra)', run: runFireWhatIfSandboxSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

@@ -51,6 +51,7 @@ export interface FireAssetPillar {
   category: FirePillarCategory;
   colorToken: FirePillarColorToken;
   targetWeightBps: Bps;
+  driftBandBps?: Bps;
   adminFeeBps: Bps;
   currentBalanceCents: Cents;
   costBasisCents: Cents;

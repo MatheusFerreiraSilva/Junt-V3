@@ -153,7 +153,11 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
     │   ├── refinoCopyContract.selftest.ts     # Autotestes Etapa V2-19 (Protocolo Refino, Orçamento 390px, Sinônimos ⌘K & Isolamento)
     │   ├── dopamineDirector.ts                # Motor puro do Protocolo Dopamina Cinematográfico (Etapa V2-20)
     │   ├── dopamineDirector.selftest.ts       # Autotestes Etapa V2-20 (Tiers 0–3, Cooldown 24h, Trava Ética & Grace Window ISO)
-    │   └── runAllSelfTests.ts               # Suíte unificada de regressão (`runAllJuntoSelfTests` — 27 suítes)
+    │   ├── fireExecutionViewHelpers.ts      # Radar ±5 p.p., Edição 100%, Zero-IR & Saques (Etapa V2-30)
+    │   ├── fireExecutionAndWithdrawalUi.selftest.ts # Suíte #37 (V2-30)
+    │   ├── fireWhatIfSandboxHelpers.ts      # Sandbox "E se? FIRE" (__fire_whatif_) (Etapa V2-31)
+    │   ├── fireWhatIfSandbox.selftest.ts    # Suíte #38 (V2-31)
+    │   └── runAllSelfTests.ts               # Suíte unificada de regressão (`runAllJuntoSelfTests` — 38 suítes)
     ├── services/                      # Persistência Local-First, Firebase opcional e Consultor IA
     │   ├── storagePersistence.ts      # localStorage versionado (`junto_os_snapshot_v1`), export/import JSON com checksum & stripUndefinedDeep
     │   ├── firebaseAdapter.ts         # CloudSyncAdapter com fila offline (`junto_os_offline_queue_v1`), LWW & buildFirestoreHouseholdPayload
@@ -311,8 +315,8 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 | `10_DECISION_AND_CHARTS_SPEC.md` | Custeio Carimbado na Mesada, Arena 3 Caminhos, Catálogo 20 Itens & 11 Gráficos SVG | **V2.2 (`DECISÃO` & `GRÁFICOS`)** |
 | `11_DOPAMINE_PROTOCOL_SPEC.md` | 5 Leis Éticas, Tiers 0–3, Cooldown 24h, Grace Window ISO & Storyboards V2-32 | **V2.3 (`DOPAMINA` — Núcleo Puro)** |
 | `12_REFINO_NAMING_PROTOCOL.md` | Voz Oficial Juntô, Dicionário Antes → Depois, Orçamento `390px` & Sinônimos `⌘K` | **V2.3 (`REFINO`)** |
-| `13_FIRE_INDEPENDENCE_PROTOCOL.md` | Filosofia, glossário, contrato matemático `V2-26`, 5 marcos & CVM (`Liberdade`) | **V2.5 (`FIRE` — Esqueleto)** |
-| `14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL.md` | Preset 4 ETFs `10000 bps`, Fiscal BR dez/2026, contratos `V2-27` & backup JSON/CSV | **V2.5 (`CARTEIRA` — Esqueleto)** |
+| `13_FIRE_INDEPENDENCE_PROTOCOL.md` | Filosofia, glossário, contrato matemático `V2-26`, 5 marcos, CVM & Sandbox `__fire_whatif_` | **V2.5 (`FIRE` — Concluído)** |
+| `14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL.md` | Preset 4 ETFs `10000 bps`, Fiscal BR dez/2026, contratos `V2-27`, Radar `±5 p.p.`, `Zero-IR`, `Saques` & backup JSON/CSV | **V2.5 (`CARTEIRA` — Concluído)** |
 
 ### Roadmap V2.2 — Status Atual
 Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_V2_MASTER.md`**:
@@ -339,4 +343,6 @@ Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_
 - [x] **Etapa V2-27 — Motores Matemáticos P14 (`contributionAllocationEngine.ts` & `fireWithdrawalEngine.ts`, `2026-12-20`):** Hamilton em `BigInt`, Aporte Zero-IR (`deficit`/`min_orders`), cotas inteiras + troco, Radar `±5 p.p.`, gross-up exato lendo `pillar.taxRegime`, water-filling com fallback proporcional, Escudo Amarelo (`B5P211`), `DARF 6015` (`< R$ 10` acumula), compensação exclusiva em RV, commits imutáveis compatíveis com Leis #21–#26 & **Suíte #34 (`34/34`, `26/26`)** *(Concluída em `2026-12-20`)*
 - [x] **Etapa V2-28 — UI Simples P14 (`Carteira FIRE`, `src/components/fire/portfolio/`, `2026-12-20`):** 4 pilares WCAG AA, barras Alvo vs. Atual, `"Total que você pôs"` vs. Valor Atual + Resultado, selos `DARF 6015` / `Retido na fonte`, filtro `Casal / Membro 1 / Membro 2`, Drawers `Registrar Aporte` (Hamilton + cotas/troco opcional) e `Atualizar Saldos` (+ Snapshot Anual idempotente), Contador Zen, correção da Auditoria #1 em `fireBackupSchema.ts` & **Suíte #35** *(Concluída em `2026-12-20`)*.
 - [x] **Etapa V2-29 — UI Simples P13 (`Liberdade FIRE`, `src/components/fire/freedom/`, `2026-12-20`):** Hero FIRE (`Renda já desbloqueada`, meta, `%`, `4,0% | 3,5%`, `Real | Nominal` Fisher, Margem Δ, Coast, ETA, `<JuntoMascot />`), Escada dos 5 Marcos, `HorizonGoalsSheet`, pílula opcional silenciosa no `CockpitScreen.tsx` & **Suíte #36 (`36/36`, `26/26`)** *(Concluída em `2026-12-20`)*.
-- [ ] **Etapas V2-30 a V2-39** *(Onda C: `V2-30..V2-31` UI Avançada Carteira/Liberdade & Sandbox `__fire_whatif_`, `V2-32` Cutscenes Tier 3 / Sala de Cinema, `V2-33..V2-34` 11 Gráficos SVG, `V2-38` sync Firestore + `firestore.rules`, Selo 1.0 em `V2-39`)*
+- [x] **Etapa V2-30 — UI Avançada P14 (`Execução Avançada & Saques`, `2026-12-20`):** Sub-abas `Carteira | Saques` em `FirePortfolioEntryView.tsx`, `DriftRadarCard` (`0 p.p.` centralizado), `EditPillarsDrawer` (`100%` exato + banda `[1..20 p.p.]` + cadência Zen), `RecordContributionDrawer` (`Alvo fixo | Zero-IR | Menos ordens`, antes→depois e `Copiar 4 ordens`), `WithdrawalSimulatorPanel` (`Mercado normal | Escudo Amarelo B5P211`, `DARF 6015` vs `Retido na fonte`, zero mutação) & **Suíte #37** *(Concluída em `2026-12-20`)*.
+- [x] **Etapa V2-31 — Sandbox `"E se? FIRE"` (`__fire_whatif_`, `2026-12-20`):** Sub-abas `Visão geral | E se? FIRE` em `FireFreedomEntryView.tsx`, `useFireWhatIfSandbox.ts` + persistência isolada `junto_fire_whatif_v1` (máx. 5 cenários), até 4 degraus agnósticos de profissão, até 3 saques futuros (`lumpSumCapped`), `Folga extra mensal`, `10–30a`, comparação lado a lado com 5 marcos, ponte `Aplicar só as metas` em 2 passos & **Suíte #38 (`38/38`, `26/26`)** *(Concluída em `2026-12-20`)*.
+- [ ] **Etapas V2-32 a V2-39** *(Onda D & E: `V2-32` Cutscenes Tier 3 / Sala de Cinema, `V2-33..V2-34` 11 Gráficos SVG, `V2-37/V2-38` sync Firestore + `firestore.rules`, Selo 1.0 em `V2-39`)*

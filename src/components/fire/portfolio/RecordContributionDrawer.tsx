@@ -1,11 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronUp, Info, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Info,
+  X,
+} from 'lucide-react';
 import { useFirePortfolio } from '../../../context/FirePortfolioContext';
+import type { FireContributionMode } from '../../../domain/contributionAllocationEngine';
+import {
+  CONTRIBUTION_MODE_META,
+  buildAdvancedContributionPreview,
+  formatContributionOrdersClipboardText,
+  formatSignedBpsPoints,
+} from '../../../domain/fireExecutionViewHelpers';
 import {
   FIRE_PILLAR_COLOR_META,
   formatBpsLabel,
 } from '../../../domain/firePortfolioDefaults';
-import { buildSimpleContributionPreview } from '../../../domain/firePortfolioViewHelpers';
 import type { Cents, FireAssetOwnerScope } from '../../../types/fire';
 import { formatBRL, parseBRLInput } from '../../../utils/currency';
 import { useDopamineStage } from '../../dopamine/DopamineStageProvider';
@@ -17,6 +30,43 @@ export interface RecordContributionDrawerProps {
   partnerBLabel: string;
   isSolo: boolean;
   defaultOwnerScope?: FireAssetOwnerScope;
+  initialMode?: FireContributionMode;
+}
+
+const CONTRIB_MODES: readonly FireContributionMode[] = [
+  'standard_hamilton',
+  'zero_ir_deficit',
+  'zero_ir_min_orders',
+];
+
+async function copyTextWithFallback(text: string): Promise<boolean> {
+  try {
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.clipboard &&
+      typeof navigator.clipboard.writeText === 'function'
+    ) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', 'true');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    textarea.remove();
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> = ({
@@ -26,24 +76,29 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
   partnerBLabel,
   isSolo,
   defaultOwnerScope = 'joint',
+  initialMode = 'standard_hamilton',
 }) => {
-  const { fireState, isFireEnabled, enableFirePortfolio, recordStandardContribution } =
+  const { fireState, isFireEnabled, enableFirePortfolio, recordAdvancedContribution } =
     useFirePortfolio();
   const { previewVisualStage } = useDopamineStage();
 
   const [rawAmount, setRawAmount] = useState('');
+  const [mode, setMode] = useState<FireContributionMode>(initialMode);
   const [ownerScope, setOwnerScope] = useState<FireAssetOwnerScope>(defaultOwnerScope);
   const [dateStr, setDateStr] = useState(() => new Date().toISOString().slice(0, 10));
   const [note, setNote] = useState('');
   const [showSharePrices, setShowSharePrices] = useState(false);
   const [rawUnitPrices, setRawUnitPrices] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [copyToast, setCopyToast] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setOwnerScope(defaultOwnerScope);
+    setMode(initialMode);
     setDateStr(new Date().toISOString().slice(0, 10));
     setError(null);
+    setCopyToast(null);
     const initialPrices: Record<string, string> = {};
     for (const pillar of fireState.pillars) {
       if (pillar.lastUnitPriceCents && pillar.lastUnitPriceCents > 0) {
@@ -53,7 +108,7 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
       }
     }
     setRawUnitPrices(initialPrices);
-  }, [defaultOwnerScope, fireState.pillars, isOpen]);
+  }, [defaultOwnerScope, fireState.pillars, initialMode, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -84,12 +139,13 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
 
   const previewPlan = useMemo(
     () =>
-      buildSimpleContributionPreview(fireState, {
+      buildAdvancedContributionPreview(fireState, {
         totalAmountCents: parsedAmountCents,
+        mode,
         unitPricesByPillarId: showSharePrices ? unitPricesByPillarId : undefined,
         ownerScope,
       }),
-    [fireState, ownerScope, parsedAmountCents, showSharePrices, unitPricesByPillarId],
+    [fireState, mode, ownerScope, parsedAmountCents, showSharePrices, unitPricesByPillarId],
   );
 
   if (!isOpen) return null;
@@ -104,6 +160,23 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
         { id: 'partnerA', label: partnerALabel },
         { id: 'partnerB', label: partnerBLabel },
       ];
+
+  const ownerLabel =
+    ownerOptions.find((o) => o.id === ownerScope)?.label ?? 'Casal';
+
+  const handleCopyOrders = async () => {
+    const text = formatContributionOrdersClipboardText(previewPlan, {
+      modeLabel: CONTRIBUTION_MODE_META[mode].label,
+      ownerLabel,
+      dateIso: dateStr,
+    });
+    const ok = await copyTextWithFallback(text);
+    setCopyToast(
+      ok
+        ? '4 ordens copiadas para a área de transferência.'
+        : 'Não foi possível copiar automaticamente.',
+    );
+  };
 
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,8 +195,9 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
       ? `${dateStr}T12:00:00.000Z`
       : new Date().toISOString();
 
-    const result = recordStandardContribution({
+    const result = recordAdvancedContribution({
       totalAmountCents: parsedAmountCents,
+      mode,
       occurredAtIso,
       ownerScope,
       unitPricesByPillarId: showSharePrices ? unitPricesByPillarId : undefined,
@@ -137,7 +211,7 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
 
     previewVisualStage({
       title: 'Aporte registrado',
-      subtitle: `${formatBRL(result.record.totalAmountCents)} adicionado à carteira de longo prazo`,
+      subtitle: `${formatBRL(result.record.totalAmountCents)} adicionado (${CONTRIBUTION_MODE_META[mode].shortLabel})`,
       tier: 1,
       mascotMood: 'mint_spark',
       soundKey: 'coin_settle',
@@ -147,6 +221,13 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
     setNote('');
     onClose();
   };
+
+  const driftBeforeById = new Map(
+    previewPlan.driftBefore.items.map((i) => [i.pillarId, i.driftBps]),
+  );
+  const driftAfterById = new Map(
+    previewPlan.driftAfter.items.map((i) => [i.pillarId, i.driftBps]),
+  );
 
   return (
     <div
@@ -170,7 +251,7 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
               Registrar Aporte
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Este registro acompanha sua carteira de ETFs e não altera o Livre Hoje nem suas contas do mês.
+              Acompanha sua carteira de ETFs sem alterar o Livre Hoje nem suas contas do mês.
             </p>
           </div>
           <button
@@ -184,6 +265,41 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
         </div>
 
         <form onSubmit={handleConfirm} className="space-y-4">
+          {/* Estratégia (3 modos) */}
+          <div className="space-y-1.5">
+            <span className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              Estratégia do aporte
+            </span>
+            <div
+              role="group"
+              aria-label="Modo de alocação do aporte"
+              className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]"
+            >
+              {CONTRIB_MODES.map((m) => {
+                const active = mode === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`fire-contrib-mode-${m}`}
+                    onClick={() => setMode(m)}
+                    className={`min-h-[38px] px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-colors cursor-pointer whitespace-nowrap truncate ${
+                      active
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] shadow-xs'
+                        : 'text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {CONTRIBUTION_MODE_META[m].shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              {CONTRIBUTION_MODE_META[mode].hint}
+            </p>
+          </div>
+
           {/* Valor */}
           <div className="space-y-1.5">
             <label
@@ -197,7 +313,7 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
               data-testid="fire-contrib-amount-input"
               type="text"
               inputMode="decimal"
-              placeholder="Ex.: 1.000,00"
+              placeholder="Ex.: 2.000,00"
               value={rawAmount}
               onChange={(e) => {
                 setRawAmount(e.target.value);
@@ -314,38 +430,74 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
             )}
           </div>
 
-          {/* Preview instantâneo Hamilton 45/25/15/15 */}
+          {/* Preview + Copiar 4 ordens */}
           <div className="rounded-2xl border border-[var(--border-subtle)] p-4 space-y-2.5 bg-[var(--bg-surface-elevated)]/40">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-              <span>Sugestão proporcional ao alvo</span>
-              <span className="tabular-nums">
-                {previewPlan.totalExecutedCents > 0
-                  ? `Executado ${formatBRL(previewPlan.totalExecutedCents)}`
-                  : '45/25/15/15'}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                {CONTRIBUTION_MODE_META[mode].label} ·{' '}
+                <span className="tabular-nums">
+                  {previewPlan.totalExecutedCents > 0
+                    ? `Executado ${formatBRL(previewPlan.totalExecutedCents)}`
+                    : `${previewPlan.orderCount} ordem(ns)`}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCopyOrders}
+                disabled={parsedAmountCents <= 0}
+                data-testid="fire-copy-orders-btn"
+                className="min-h-[34px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[11px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copiar 4 ordens</span>
+              </button>
             </div>
+
+            {copyToast && (
+              <p
+                role="status"
+                data-testid="fire-copy-orders-toast"
+                className="text-[11px] font-semibold text-[#047857] dark:text-[#34D399]"
+              >
+                {copyToast}
+              </p>
+            )}
 
             <div className="divide-y divide-[var(--border-subtle)]">
               {previewPlan.lines.map((line) => {
                 const pillar = fireState.pillars.find((p) => p.id === line.pillarId);
                 const color =
                   FIRE_PILLAR_COLOR_META[pillar?.colorToken ?? 'cobalt'];
+                const beforeDrift = driftBeforeById.get(line.pillarId) ?? 0;
+                const afterDrift = driftAfterById.get(line.pillarId) ?? 0;
+
                 return (
                   <div
                     key={line.pillarId}
                     data-testid={`fire-preview-line-${line.ticker.toLowerCase()}`}
                     className="py-2 flex items-center justify-between gap-2 text-xs"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${color.barClass}`}
-                      />
-                      <span className="font-bold text-[var(--text-primary)]">
-                        {line.ticker}
-                      </span>
-                      <span className="text-[var(--text-secondary)] tabular-nums">
-                        {formatBpsLabel(line.targetWeightBps)}
-                      </span>
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${color.barClass}`}
+                        />
+                        <span className="font-bold text-[var(--text-primary)]">
+                          {line.ticker}
+                        </span>
+                        <span className="text-[var(--text-secondary)] tabular-nums">
+                          {formatBpsLabel(line.targetWeightBps)}
+                        </span>
+                      </div>
+                      {parsedAmountCents > 0 && (
+                        <p className="text-[10px] text-[var(--text-secondary)] tabular-nums pl-4">
+                          Desvio: {formatSignedBpsPoints(beforeDrift)} →{' '}
+                          <strong className="text-[var(--text-primary)]">
+                            {formatSignedBpsPoints(afterDrift)}
+                          </strong>
+                        </p>
+                      )}
                     </div>
 
                     <div className="text-right tabular-nums shrink-0">
@@ -380,7 +532,7 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
           <p className="text-[11px] text-[var(--text-secondary)] flex items-start gap-1.5">
             <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>
-              Aporte inteligente para reduzir desvios sem vender nada (Zero-IR) chega na etapa V2-30.
+              Zero-IR compra primeiro quem ficou atrás do alvo para reequilibrar sem vender ativos. Conteúdo educativo (CVM).
             </span>
           </p>
 

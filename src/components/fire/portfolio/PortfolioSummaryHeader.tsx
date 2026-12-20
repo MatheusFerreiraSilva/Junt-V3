@@ -168,12 +168,14 @@ export const PortfolioSummaryHeader: React.FC<PortfolioSummaryHeaderProps> = ({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--text-secondary)]">
             <span>Distribuição alvo</span>
-            <span className="tabular-nums">45% · 25% · 15% · 15%</span>
+            <span className="tabular-nums">
+              {view.items.map((row) => formatBpsLabel(row.targetWeightBps)).join(' · ')}
+            </span>
           </div>
           <div
             data-testid="fire-allocation-bar"
             role="img"
-            aria-label="Alocação alvo: WRLD11 45%, IMAB11 25%, B5P211 15%, DIVO11 15%"
+            aria-label={`Alocação alvo: ${view.items.map((r) => `${r.pillar.ticker} ${formatBpsLabel(r.targetWeightBps)}`).join(', ')}`}
             className="h-3.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-[var(--bg-surface-elevated)]"
           >
             {view.items.map((row) => (

@@ -1,8 +1,8 @@
 # 13_FIRE_INDEPENDENCE_PROTOCOL — Protocolo de Independência Financeira (Liberdade)
 
-> **Versão:** 1.2 (Etapa V2-29 concluída em `2026-12-20`)  
-> **Escopo:** Contrato conceitual, glossário humanizado, especificação matemática em `src/domain/fireIndependenceEngine.ts` (**Suíte #33**), UI Simples P13 em `src/components/fire/freedom/` (**Suíte #36**), mais marcos cinematográficos (para `V2-32`).  
-> **Status atual:** **Esqueleto + Motor Matemático Puro + UI Simples P13 concluídos** (`FireFreedomEntryView.tsx`, `FreedomHeroCard`, `FreedomMilestonesLadder`, `HorizonGoalsSheet` e pílula opt-in no `CockpitScreen`). UI avançada (curva 10–30a, degraus, saque único e sandbox `__fire_whatif_`) entra em `V2-31`.
+> **Versão:** 1.3 (Etapa V2-31 concluída em `2026-12-20`)  
+> **Escopo:** Contrato conceitual, glossário humanizado, especificação matemática em `src/domain/fireIndependenceEngine.ts` (**Suíte #33**), UI Simples P13 em `src/components/fire/freedom/` (**Suíte #36**), Sandbox `"E se? FIRE"` isolado em `src/components/fire/whatif/` (**Suíte #38**), mais marcos cinematográficos (para `V2-32`).  
+> **Status atual:** **100% concluído (Esqueleto + Motor Puro + UI Simples + Sandbox `E se? FIRE`)** (`FireFreedomEntryView.tsx`, `FreedomHeroCard`, `FreedomMilestonesLadder`, `HorizonGoalsSheet`, `FireWhatIfView`, `useFireWhatIfSandbox.ts` e pílula opt-in no `CockpitScreen`).
 
 ---
 
@@ -27,7 +27,7 @@ O módulo **Liberdade** do **Juntô** transforma a pergunta *"quando posso escol
 | `extraBufferCents` | **Folga Extra** | Margem adicional opcional reservada para tranquilidade no pós-independência |
 | `oneOffWithdrawal` | **Retirada Grande Única** | Saque pontual planejado (ex.: imóvel, ano sabático ou projeto de vida) |
 | `FireAnnualSnapshot` | **Foto Anual** | Registro consolidado do patrimônio real ao final de cada ano-calendário |
-| `FIRE_WHATIF_ID_PREFIX` | **Simular Liberdade (10–30 anos)** | Sandbox isolado (`__fire_whatif_`) exclusivo de Patrimônio (entra na `V2-31`) |
+| `FIRE_WHATIF_ID_PREFIX` | **E se? FIRE (10–30 anos)** | Sandbox isolado (`__fire_whatif_` em `junto_fire_whatif_v1`) exclusivo de Patrimônio (`V2-31` ✅) |
 
 ---
 
@@ -90,7 +90,7 @@ O módulo **Liberdade** do **Juntô** transforma a pergunta *"quando posso escol
 | Prefixo Reservado | Domínio | Horizonte | Etapa |
 | :--- | :--- | :--- | :--- |
 | **`__whatif_`** | `Casal → E Se?` (fluxo mensal, plantões, parcelas, rateio) | 1 a 12 meses | `V2-23` ✅ |
-| **`__fire_whatif_`** | `Patrimônio → Simular Liberdade` (SWR, retorno real, aportes em 3 degraus, retirada grande) | **10 a 30 anos (até 100a)** | `V2-31` |
+| **`__fire_whatif_`** | `Patrimônio → Liberdade → E se? FIRE` (`junto_fire_whatif_v1`, até 4 degraus agnósticos, 3 saques futuros, Folga Extra) | **10 a 30 anos (teto 100a)** | `V2-31` ✅ |
 
 Ambos são **estritamente proibidos** em registros persistidos reais (**Lei #16** para `__whatif_` e **Lei #26** para `__fire_whatif_`).
 

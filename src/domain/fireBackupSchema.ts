@@ -263,6 +263,13 @@ function parsePillar(raw: unknown): FireAssetPillar | null {
     pillar.lastUnitPriceCents = raw.lastUnitPriceCents;
   }
 
+  if (raw.driftBandBps !== undefined) {
+    if (!isStrictNonNegativeBps(raw.driftBandBps) || raw.driftBandBps < 100 || raw.driftBandBps > 2000) {
+      return null;
+    }
+    pillar.driftBandBps = raw.driftBandBps;
+  }
+
   return pillar;
 }
 

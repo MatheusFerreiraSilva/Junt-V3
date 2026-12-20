@@ -91,7 +91,7 @@ export const FreedomMilestonesLadder: React.FC<FreedomMilestonesLadderProps> = (
       <p className="text-[11px] text-[var(--text-secondary)] flex items-start gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
         <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
         <span>
-          Em breve (V2-31 e V2-32): curva interativa de evolução, degraus de carreira e simulação de grandes saques.
+          Para simular degraus de aporte, folga extra e saques futuros, abra a aba E se? FIRE acima; gráficos interativos chegam na V2-34.
         </span>
       </p>
     </BentoCard>

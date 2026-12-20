@@ -136,8 +136,7 @@ export const WhatIfEntryView: React.FC<WhatIfEntryViewProps> = ({
               Simulação isolada · nada mexe no seu dinheiro real
             </p>
             <p className="text-[11px] text-[var(--text-secondary)]">
-              Este é o E Se? do mês. O Simular liberdade (10–30 anos) chega em
-              Patrimônio na V2-31.
+              Este é o E Se? do mês. Para simular 10–30 anos, use Patrimônio → Liberdade → E se? FIRE.
             </p>
           </div>
         </div>

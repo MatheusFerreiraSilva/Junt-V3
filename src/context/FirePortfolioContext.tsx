@@ -9,12 +9,17 @@ import React, {
 import {
   applyContributionToPortfolioState,
   planFireContribution,
+  type FireContributionMode,
 } from '../domain/contributionAllocationEngine';
 import {
   exportFirePortfolioSnapshotCsv,
   exportFirePortfolioToJson,
   validateAndParseFirePortfolioJson,
 } from '../domain/fireBackupSchema';
+import {
+  createOwnerScopedPillars,
+  validateAndBuildPillarConfigPatch,
+} from '../domain/fireExecutionViewHelpers';
 import {
   createDefaultFirePortfolioState,
   isValidFireWeightSum,
@@ -46,6 +51,18 @@ export interface RecordStandardContributionInput {
   note?: string;
 }
 
+export interface RecordAdvancedContributionInput
+  extends RecordStandardContributionInput {
+  mode: FireContributionMode;
+  maxOrders?: number;
+}
+
+export interface UpdatePillarTargetsAndCadenceInput {
+  targetsById: Readonly<Record<string, Bps>>;
+  driftBandBps: Bps;
+  checkInCadenceMonths: number;
+}
+
 export interface FirePortfolioContextValue {
   fireState: FirePortfolioState;
   isFireEnabled: boolean;
@@ -66,6 +83,12 @@ export interface FirePortfolioContextValue {
   recordStandardContribution: (
     input: RecordStandardContributionInput,
   ) => { ok: true; record: FireContributionRecord } | { ok: false; error: string };
+  recordAdvancedContribution: (
+    input: RecordAdvancedContributionInput,
+  ) => { ok: true; record: FireContributionRecord } | { ok: false; error: string };
+  updatePillarTargetsAndCadence: (
+    input: UpdatePillarTargetsAndCadenceInput,
+  ) => { ok: true } | { ok: false; error: string };
   updatePillarBalancesBatch: (
     input: ManualBalanceUpdateInput,
   ) => { ok: true } | { ok: false; error: string };
@@ -165,9 +188,9 @@ export const FirePortfolioProvider: React.FC<{ children: React.ReactNode }> = ({
     [updateFireSettings],
   );
 
-  const recordStandardContribution = useCallback(
+  const recordAdvancedContribution = useCallback(
     (
-      input: RecordStandardContributionInput,
+      input: RecordAdvancedContributionInput,
     ): { ok: true; record: FireContributionRecord } | { ok: false; error: string } => {
       if (!Number.isInteger(input.totalAmountCents) || input.totalAmountCents <= 0) {
         return { ok: false, error: 'Informe um valor maior que R$ 0,00.' };
@@ -175,12 +198,14 @@ export const FirePortfolioProvider: React.FC<{ children: React.ReactNode }> = ({
       const occurredAtIso = input.occurredAtIso.trim() || new Date().toISOString();
       const scope = input.ownerScope ?? 'joint';
       try {
+        const scopedPillars = createOwnerScopedPillars(fireState.pillars, scope);
         const plan = planFireContribution({
-          pillars: fireState.pillars,
+          pillars: scopedPillars,
           totalAmountCents: input.totalAmountCents,
-          mode: 'standard_hamilton',
+          mode: input.mode,
           toleranceBps: fireState.settings.rebalanceBandBps,
           unitPricesByPillarId: input.unitPricesByPillarId,
+          maxOrders: input.maxOrders ?? 2,
           ownerScope: scope,
         });
         if (!plan.invariantOk) {
@@ -203,6 +228,36 @@ export const FirePortfolioProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     },
     [fireState],
+  );
+
+  const recordStandardContribution = useCallback(
+    (
+      input: RecordStandardContributionInput,
+    ): { ok: true; record: FireContributionRecord } | { ok: false; error: string } =>
+      recordAdvancedContribution({ ...input, mode: 'standard_hamilton' }),
+    [recordAdvancedContribution],
+  );
+
+  const updatePillarTargetsAndCadence = useCallback(
+    (input: UpdatePillarTargetsAndCadenceInput): { ok: true } | { ok: false; error: string } => {
+      const validation = validateAndBuildPillarConfigPatch(
+        fireState.pillars,
+        input.targetsById,
+        input.driftBandBps,
+        input.checkInCadenceMonths,
+        fireState.settings,
+      );
+      if (!validation.ok) return validation;
+      const nowIso = new Date().toISOString();
+      setFireState((prev) => ({
+        ...prev,
+        pillars: validation.nextPillars.map((p) => ({ ...p, updatedAt: nowIso })),
+        settings: { ...prev.settings, ...validation.settingsPatch },
+        updatedAt: nowIso,
+      }));
+      return { ok: true };
+    },
+    [fireState.pillars, fireState.settings],
   );
 
   const updatePillarBalancesBatch = useCallback(
@@ -319,6 +374,8 @@ export const FirePortfolioProvider: React.FC<{ children: React.ReactNode }> = ({
       setModeView,
       setShowCockpitFreedomPill,
       recordStandardContribution,
+      recordAdvancedContribution,
+      updatePillarTargetsAndCadence,
       updatePillarBalancesBatch,
       captureAnnualSnapshotNow,
       importFirePortfolioJson,
@@ -341,6 +398,8 @@ export const FirePortfolioProvider: React.FC<{ children: React.ReactNode }> = ({
       setModeView,
       setShowCockpitFreedomPill,
       recordStandardContribution,
+      recordAdvancedContribution,
+      updatePillarTargetsAndCadence,
       updatePillarBalancesBatch,
       captureAnnualSnapshotNow,
       importFirePortfolioJson,

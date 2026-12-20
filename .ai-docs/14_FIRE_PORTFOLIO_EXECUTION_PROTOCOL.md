@@ -1,8 +1,8 @@
 # 14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL — Protocolo de Execução da Carteira (4 ETFs & Fiscal Brasil 2026)
 
-> **Versão:** 1.2 (Etapa V2-28 concluída em `2026-12-20`)  
-> **Escopo:** Preset oficial dos 4 ETFs brasileiros, esquema tributário extensível (`taxRegime`), motores puros (`contributionAllocationEngine.ts`, `fireWithdrawalEngine.ts`, **Suíte #34**), UI Simples P14 em `src/components/fire/portfolio/` (**Suíte #35**), `fireBackupSchema.ts` com roundtrip integral (Auditoria #1) e aviso educacional.  
-> **Status atual:** **Esqueleto + Motores Matemáticos Puros + UI Simples P14 concluídos** (`PortfolioSummaryHeader`, `PortfolioPillarsGrid`, `RecordContributionDrawer`, `UpdateBalancesDrawer`). Aporte Zero-IR / Radar ±5 p.p. / Aba `Saques` entram em `V2-30`.
+> **Versão:** 1.3 (Etapa V2-30 concluída em `2026-12-20`)  
+> **Escopo:** Preset oficial dos 4 ETFs brasileiros, esquema tributário extensível (`taxRegime`), motores puros (`contributionAllocationEngine.ts`, `fireWithdrawalEngine.ts`, **Suíte #34**), UI Simples & Avançada P14 em `src/components/fire/portfolio/` (`DriftRadarCard`, `EditPillarsDrawer`, `RecordContributionDrawer` Zero-IR/Menos ordens + `Copiar 4 ordens`, `WithdrawalSimulatorPanel`, **Suítes #35 & #37**) e `fireBackupSchema.ts` com roundtrip integral.  
+> **Status atual:** **100% concluído (Esqueleto + Motores Puros + UI Simples + Execução Avançada & Saques)** (`FirePortfolioEntryView.tsx` com sub-abas `Carteira | Saques`).
 
 ---
 

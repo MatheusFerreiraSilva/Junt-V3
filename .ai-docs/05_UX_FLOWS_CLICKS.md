@@ -212,3 +212,11 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - **`Patrimônio → Liberdade`:** Hero com `Renda já desbloqueada`, switches `4,0% | 3,5%` e `Real | Nominal`, 3 métricas calmas (`Tempo estimado`, `Margem real Δ`, `Piloto automático`), Escada dos 5 Marcos, `Ajustar metas` (`HorizonGoalsSheet`), `Registrar Aporte` em 1 toque, `Ver Carteira` e toggle discreto `Mostrar resumo discreto no Cockpit`.
 - **`Cockpit`:** Pílula silenciosa opcional (`Liberdade · X% · R$ Y/mês`) exibida **apenas** quando ativada em `Liberdade`, navegando direto para `Patrimônio → Liberdade`.
 
+## Adendo V2-30 & V2-31 — Fluxos Avançados de `Carteira`, `Saques` & Sandbox `E se? FIRE`
+- **`Patrimônio → Carteira` (`Carteira | Saques`):**
+  - **Sub-aba `Carteira`:** `DriftRadarCard` mostra cada ETF centrado em `0 p.p.` dentro da banda configurada (`±5 p.p.` padrão), com atalho `Editar Pilares (100%)` (`EditPillarsDrawer` valida soma exata `100,0%`, botão `Voltar para 45 / 25 / 15 / 15`, banda `±1..20 p.p.` e cadência Zen `1–24m`) e atalho `Fazer aporte zero-IR`.
+  - **`Registrar Aporte`:** Seletor `Alvo fixo | Zero-IR | Menos ordens`, prévia de desvio *Antes → Depois*, cotas inteiras opcionais e botão `Copiar 4 ordens` para copiar a lista limpa ao home broker.
+  - **Sub-aba `Saques` (`WithdrawalSimulatorPanel`):** Switch `Mercado normal | Escudo Amarelo (B5P211)`, escopo de titularidade, tabela `Antes → Vender → Depois`, indicador de autonomia pós-IR de `B5P211`, alerta automático de `DARF 6015` (emissão `>= R$ 10` / acúmulo `< R$ 10`) vs. `Retido na fonte` e guia expansível de regras Dez/2026 — sem alterar nenhum saldo real.
+- **`Patrimônio → Liberdade` (`Visão geral | E se? FIRE`):**
+  - **Sub-aba `E se? FIRE`:** Parede de vidro (`junto_fire_whatif_v1`), até 4 degraus de aporte (100% agnósticos a profissão), até 3 saques únicos futuros, `Folga extra mensal`, horizonte `10–30 anos`, toggle `Real | Nominal` (Fisher), comparação *Plano atual vs. Simulação* nos 5 marcos, cenários salvos (máx. 5) e confirmação em 2 passos `Aplicar só as metas na Liberdade`.
+

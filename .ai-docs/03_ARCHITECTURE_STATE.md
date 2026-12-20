@@ -1105,4 +1105,14 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Congelamento respeitado (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `firestore.rules` (`8.275 B`), `firebaseAdapter.ts` (`14.054 B`).
 - **Diagnóstico:** `SettingsScreen.tsx` atualizado para **`36/36 · 26/26`** com **Suíte #35** e **Suíte #36** registradas em `runAllSelfTests.ts`.
 
+## Adendo V2-30 & V2-31 — Execução Avançada, Saques & Sandbox `E se? FIRE` (`38/38` Suítes · `26/26` Leis)
+- **Schema & Backup (`src/types/fire.ts` + `src/domain/fireBackupSchema.ts`):** Campo opcional `driftBandBps?: Bps` adicionado em `FireAssetPillar` com validação `[100..2000]` e preservação integral em backup JSON.
+- **Helpers puros (`src/domain/fireExecutionViewHelpers.ts` & `src/domain/fireWhatIfSandboxHelpers.ts`):**
+  - `V2-30`: `buildDriftRadarView`, `getRemainingBpsTo100`, `validateAndBuildPillarConfigPatch`, `buildAdvancedContributionPreview`, `formatContributionOrdersClipboardText` e `buildWithdrawalSimulatorView` (zero mutação de carteira).
+  - `V2-31`: `createDefaultWhatIfScenario`, `simulateFireWhatIfScenario`, `compareBaseVsWhatIf` e persistência isolada em **`junto_fire_whatif_v1`** (prefixo obrigatório `__fire_whatif_`, máx. `5` cenários, anti-prototype-pollution).
+- **Estado & Hook isolados:** `FirePortfolioContext.tsx` (`< 14 KB`, zero estado do sandbox) recebeu apenas `recordAdvancedContribution` (3 modos + `ownerScope`) e `updatePillarTargetsAndCadence` (soma exata `10.000 bps`). `src/hooks/useFireWhatIfSandbox.ts` lê o snapshot real em modo somente leitura e oferece ponte em 2 passos `applyOnlyGoalsToFreedom`.
+- **Modularização & Orçamento:** `FirePortfolioEntryView.tsx` (`< 8 KB`) com sub-abas `Carteira | Saques` (`DriftRadarCard`, `EditPillarsDrawer`, `PortfolioHistoryAndBackupCard`, `RecordContributionDrawer` avançado, `WithdrawalSimulatorPanel`). `FireFreedomEntryView.tsx` (`< 6 KB`) com sub-abas `Visão geral | E se? FIRE` (`src/components/fire/whatif/*`).
+- **Congelamento respeitado (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `firestore.rules` (`8.275 B`), `firebaseAdapter.ts` (`14.054 B`).
+- **Diagnóstico:** `SettingsScreen.tsx` atualizado para **`38/38 · 26/26`** com **Suíte #37** e **Suíte #38** registradas em `runAllSelfTests.ts`.
+
 
