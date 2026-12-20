@@ -1115,4 +1115,16 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Congelamento respeitado (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `firestore.rules` (`8.275 B`), `firebaseAdapter.ts` (`14.054 B`).
 - **Diagnóstico:** `SettingsScreen.tsx` atualizado para **`38/38 · 26/26`** com **Suíte #37** e **Suíte #38** registradas em `runAllSelfTests.ts`.
 
+## Adendo V2-32 & V2-33 — Cutscenes Tier 3 / Sala de Cinema & Primitivas SVG de Fluxo (`40/40` Suítes · `26/26` Leis)
+- **V2-32 (`Cutscenes Tier 3 & Sala de Cinema`):**
+  - Cofre 100% isolado em **`junto_cinema_vault_v1`** (`src/domain/cinemaVaultHelpers.ts` + `src/hooks/useCinemaVault.ts`), catálogo de 7 marcos raros (`first_serene_closing`, `shield_full`, `fire_one_million`, `fire_coast`, `fire_essential`, `fire_target`, `fire_comfort`), detecção FIRE em 1 disparo por sessão sem loop no `F5`.
+  - Áudio procedural `playMaj9CinemaChord` em `src/services/softFoleyAudio.ts` (`maj9_warm`, `maj9_bright`, `maj9_deep`, zero `.mp3`).
+  - `CinemaCutsceneOverlay.tsx` (letterbox via `transform: scaleY`, `Press & Hold` para pausar, `Space` Pausar/Retomar, `Esc` Fechar, fallback estático `prefers-reduced-motion`) e `CinemaRoomDrawer.tsx` (`Reassistir`, bloqueados calmos e prévia explícita `"Prévia — não desbloqueia conquista real"`).
+- **V2-33 (`Primitivas SVG Puras & 3 Gráficos Interativos de Fluxo`):**
+  - Helpers puros `src/domain/flowChartsViewHelpers.ts` (zero recálculo contábil, zero libs externas em `package.json`).
+  - Primitivas reutilizáveis para `V2-34` em `src/components/charts/` (`ChartTooltipPill`, `SvgAreaTrendChart` com linha tracejada `R$ 0` e navegação `←`/`→`, `SvgHorizontalComparisonBars` sem truncar rótulos em `390px`).
+  - Integração nos 3 painéis de `Fluxo`: `CashflowCalendarForecast.tsx` (`Curva de Caixa Projetado`), `CategoryBudgetsPanel.tsx` (`Comparativo Orçado vs. Realizado`) e `ElasticityRolloverPanel.tsx` (equilíbrio `60/30/10`).
+- **Congelamento respeitado (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `FirePortfolioContext.tsx` (`12.358 B`), `firestore.rules` (`8.275 B`), `firebaseAdapter.ts` (`14.054 B`), `package.json` (`920 B`).
+- **Diagnóstico:** `SettingsScreen.tsx` atualizado para **`40/40 · 26/26`** com **Suíte #39** e **Suíte #40** registradas em `runAllSelfTests.ts`.
+
 

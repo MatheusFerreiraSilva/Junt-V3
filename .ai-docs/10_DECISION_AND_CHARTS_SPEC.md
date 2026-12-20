@@ -102,3 +102,14 @@ Todos os gráficos do Juntô são construídos em **SVG puro** (zero bibliotecas
 | **9** | `HospitalPayoutAndGlosaMatrix` | `Operações` (`Plantões`) | Dispersão/barras `D+X` prazo de repasse × taxa de glosa por hospital | Filtra plantões da unidade clicada e destaca regime PF/PJ |
 | **10** | `MedicalRbt12AndTaxBracketGauge` | `Estratégia` (`Oráculo Fiscal`) | Arco progressivo `RBT12` com marcadores de faixas do Simples / Fator R `28%` | Simula mudança de regime (`PF` ↔ `PJ Anexo III/V`) |
 | **11** | `DecisionAndClosingWaterfall` | `Estratégia` (`DECISÃO`) & `Ritual` (`FECHAMENTO`) | Cascata (*Waterfall*) de alocação `Renda -> Investimentos -> Essenciais -> Variáveis Carimbadas` | Abre ajuste direto no slider da etapa/caminho correspondente |
+
+---
+
+## 3. Implementação Entregue em `V2-33` (Primitivas SVG Puras & Lote 1 — Fluxo)
+
+- **Helpers puros (`src/domain/flowChartsViewHelpers.ts`):** `computeLinearScale`, `buildNiceTicks` (`<= 3` marcas), `buildSmoothLinePath` (Catmull-Rom), `buildAreaPath`, `formatCompactBrlAxis` (sem `-R$ 0`) e adaptadores de Fluxo sem recálculo contábil.
+- **Primitivas reutilizáveis (`src/components/charts/`):**
+  - `ChartTooltipPill.tsx` — tooltip WCAG AA ajustável em `390px` (hover, toque e teclado).
+  - `SvgAreaTrendChart.tsx` — curva contínua responsiva com linha `R$ 0` tracejada para vales e setas `←`/`→`.
+  - `SvgHorizontalComparisonBars.tsx` — barras horizontais comparativas sem truncar rótulos no mobile `390px` e zonas semânticas `calm` / `watch` / `over`.
+- **Telas integradas em `Fluxo`:** `CashflowCalendarForecast.tsx`, `CategoryBudgetsPanel.tsx` e `ElasticityRolloverPanel.tsx` (gráficos de `Patrimônio` / `FIRE` permanecem reservados para `V2-34`).

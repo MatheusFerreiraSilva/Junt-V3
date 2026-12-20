@@ -48,17 +48,17 @@
 
 ---
 
-## 5. Storyboards Reservados para V2-32 (Cutscenes Tier 3 & Sala de Cinema)
+## 5. Cutscenes Tier 3 & Sala de Cinema (Entregue em `V2-32`)
 
-Os seguintes eventos já retornam `tier: 3, channel: 'cinema_reserved'` (hoje exibem badge editorial `"Marco salvo · Cinema na V2-32"`):
-1. `MONTHLY_CLOSING_COMPLETED` — Encerramento do Ritual do Café.
-2. `SHIELD_MONTHS_UNLOCKED` — Patamares do Escudo (1m, 3m, 6m, 12m).
-3. `POT_GOAL_REACHED` — Conclusão de meta em Sonhos ou Liberdade.
-4. `FIRE_MILESTONE_REACHED` — **4 marcos FIRE reservados (implementação matemática em V2-25..V2-28):** *Coast FIRE*, *Barista FIRE*, *Lean FIRE*, *Full FIRE*.
+- **Cofre isolado (`junto_cinema_vault_v1`):** Gerenciado por `src/domain/cinemaVaultHelpers.ts` + `src/hooks/useCinemaVault.ts`, mantendo `FinanceContext.tsx` e `firestore.rules` com `+0 B`.
+- **Catálogo canônico dos 7 marcos raros:** `first_serene_closing`, `shield_full`, `fire_one_million`, `fire_coast`, `fire_essential`, `fire_target` e `fire_comfort`.
+- **Acorde cinematográfico (`playMaj9CinemaChord` em `softFoleyAudio.ts`):** 3 voicings (`maj9_warm`, `maj9_bright`, `maj9_deep`) em Web Audio API pura (sem `.mp3`).
+- **Overlay & Sala (`src/components/dopamine/cinema/`):** `CinemaCutsceneOverlay.tsx` (letterbox via `transform: scaleY`, `Press & Hold` para pausar, `Space` Pausar/Retomar, `Esc` Fechar, fallback estático `prefers-reduced-motion`) e `CinemaRoomDrawer.tsx` (`Reassistir` com `seenCount` e botão `"Prévia da Sala (Maj9)"` marcado `"Prévia — não desbloqueia conquista real"`).
 
 ---
 
 ## 6. Bancada de Simulação & Controles Reais
 
-- `SystemDiagnosticsModal.tsx` expõe a aba **`Dopamina`** (`Diretor (Dev)`), totalmente isolada em memória, com `Disparar preview visual no palco` e `Simular +48h nos itens pausados`.
-- `SettingsScreen.tsx` expõe `Testar som` (`previewSound('seal')`), detecção de `prefers-reduced-motion` e o painel **Seu Ritmo Positivo** (`Cadência semanal`, `Protegido de impulsos` via `AnimatedNumberRoll` e `Marcos conquistados`).
+- `SystemDiagnosticsModal.tsx` expõe a aba **`Dopamina`** (`Diretor (Dev)`), totalmente isolada em memória, com `Disparar preview visual no palco`, `Simular +48h nos itens pausados` e `Abrir Sala de Cinema`.
+- `SettingsScreen.tsx` expõe `Testar som` (`previewSound('seal')`), `Abrir Sala de Cinema`, detecção de `prefers-reduced-motion` e o painel **Seu Ritmo Positivo**.
+- `FireFreedomEntryView.tsx` executa detecção em 1 disparo por sessão dos marcos FIRE inéditos, gravando antes no cofre para evitar qualquer loop no `F5`.

@@ -14,6 +14,12 @@ import {
   useFinanceUI,
 } from '../../context/FinanceContext';
 import {
+  buildCutscenePayload,
+  type CinemaMilestoneId,
+  type CinemaVaultState,
+  type CutsceneStagePayload,
+} from '../../domain/cinemaVaultHelpers';
+import {
   coalesceStageQueue,
   type DopamineStageItem,
 } from '../../domain/dopamineMotionHelpers';
@@ -21,6 +27,7 @@ import {
   normalizeDopamineProfile,
   resolveAmbientMood,
 } from '../../domain/dopamineDirector';
+import { useCinemaVault } from '../../hooks/useCinemaVault';
 import {
   playDopamineSound,
   triggerHaptic,
@@ -36,6 +43,8 @@ import type {
 } from '../../types/dopamine';
 import { JuntoMascot } from '../shared/JuntoMascot';
 import { LivingMeshCanvas } from './LivingMeshCanvas';
+import { CinemaCutsceneOverlay } from './cinema/CinemaCutsceneOverlay';
+import { CinemaRoomDrawer } from './cinema/CinemaRoomDrawer';
 
 export interface DopamineStageContextValue {
   emitEvent: (
@@ -57,6 +66,14 @@ export interface DopamineStageContextValue {
   isReducedMotion: boolean;
   activeBanner: DopamineStageItem | null;
   dismissActiveBanner: () => void;
+  cinemaVault: CinemaVaultState;
+  openCinemaRoom: () => void;
+  closeCinemaRoom: () => void;
+  playCinemaPreview: () => void;
+  triggerRareCinemaMilestone: (
+    milestoneId: CinemaMilestoneId,
+    options?: { highlightValueCents?: number; autoOpenOverlay?: boolean },
+  ) => boolean;
 }
 
 const DopamineStageContext = createContext<DopamineStageContextValue | null>(
@@ -70,12 +87,34 @@ function detectReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function resolveCinemaIdFromEvent(
+  event: DopamineEventType,
+  milestoneKey?: string,
+): CinemaMilestoneId | null {
+  if (event === 'MONTHLY_CLOSING_COMPLETED') {
+    return 'first_serene_closing';
+  }
+  if (event === 'SHIELD_MONTHS_UNLOCKED') {
+    return 'shield_full';
+  }
+  if (event === 'FIRE_MILESTONE_REACHED' && milestoneKey) {
+    if (milestoneKey.includes('one_million')) return 'fire_one_million';
+    if (milestoneKey.includes('coast')) return 'fire_coast';
+    if (milestoneKey.includes('essential')) return 'fire_essential';
+    if (milestoneKey.includes('comfort')) return 'fire_comfort';
+    if (milestoneKey.includes('target')) return 'fire_target';
+  }
+  return null;
+}
+
 export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const { state, snapshot, scenarioKey } = useFinanceData();
   const { resolvedTheme } = useFinanceUI();
-  const { recordDopamineEvent } = useFinanceActions();
+  const { recordDopamineEvent, updateDopaminePreferences } = useFinanceActions();
+  const { vault: cinemaVault, unlockMilestone, registerReplay } =
+    useCinemaVault();
 
   const [isReducedMotion, setIsReducedMotion] = useState<boolean>(
     detectReducedMotion,
@@ -85,6 +124,9 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
   const [tempMascotMood, setTempMascotMood] = useState<MascotMood | null>(null);
   const [ambientMoodOverride, setAmbientMoodOverride] =
     useState<AmbientMoodKey | null>(null);
+  const [activeCutscene, setActiveCutscene] =
+    useState<CutsceneStagePayload | null>(null);
+  const [isCinemaRoomOpen, setIsCinemaRoomOpen] = useState(false);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -181,6 +223,68 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
+  const openCinemaRoom = useCallback(() => {
+    setIsCinemaRoomOpen(true);
+  }, []);
+
+  const closeCinemaRoom = useCallback(() => {
+    setIsCinemaRoomOpen(false);
+  }, []);
+
+  const playCinemaPreview = useCallback(() => {
+    setActiveCutscene(
+      buildCutscenePayload('first_serene_closing', {
+        highlightValueCents: 185_000,
+        isPreview: true,
+      }),
+    );
+  }, []);
+
+  const replayCinemaMilestone = useCallback(
+    (milestoneId: CinemaMilestoneId) => {
+      const entry = cinemaVault.unlocked[milestoneId];
+      if (!entry) return;
+      registerReplay(milestoneId);
+      setActiveCutscene(
+        buildCutscenePayload(milestoneId, {
+          highlightValueCents: entry.highlightValueCents,
+          isPreview: false,
+        }),
+      );
+    },
+    [cinemaVault.unlocked, registerReplay],
+  );
+
+  const triggerRareCinemaMilestone = useCallback(
+    (
+      milestoneId: CinemaMilestoneId,
+      options?: { highlightValueCents?: number; autoOpenOverlay?: boolean },
+    ): boolean => {
+      const shouldOpenOverlay =
+        options?.autoOpenOverlay !== false &&
+        dopamineProfile.intensity === 'cinematic';
+      const { wasNewlyUnlocked } = unlockMilestone(milestoneId, {
+        highlightValueCents: options?.highlightValueCents,
+        markPlayed: shouldOpenOverlay,
+      });
+
+      if (!wasNewlyUnlocked) {
+        return false;
+      }
+
+      if (shouldOpenOverlay) {
+        setActiveCutscene(
+          buildCutscenePayload(milestoneId, {
+            highlightValueCents: options?.highlightValueCents,
+            isPreview: false,
+          }),
+        );
+      }
+      return true;
+    },
+    [dopamineProfile.intensity, unlockMilestone],
+  );
+
   const emitEvent = useCallback(
     (
       event: DopamineEventType,
@@ -188,7 +292,19 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
     ): DopamineDecision | null => {
       const decision = recordDopamineEvent(event, contextOverrides);
 
-      if (decision.soundKey !== 'none') {
+      const cinemaId = resolveCinemaIdFromEvent(
+        event,
+        contextOverrides?.milestoneKey,
+      );
+      let openedCutscene = false;
+      if (cinemaId && decision.tier >= 2) {
+        openedCutscene = triggerRareCinemaMilestone(cinemaId, {
+          highlightValueCents: contextOverrides?.amountCents,
+          autoOpenOverlay: decision.tier === 3,
+        });
+      }
+
+      if (decision.soundKey !== 'none' && !openedCutscene) {
         playDopamineSound(decision.soundKey, {
           soundEnabled: dopamineProfile.soundEnabled,
         });
@@ -197,14 +313,15 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
         triggerHaptic(decision.hapticPattern, dopamineProfile.hapticsEnabled);
       }
 
-      if (decision.tier >= 1) {
-        const isMilestone = decision.tier === 3 || decision.channel === 'cinema_reserved';
+      if (decision.tier >= 1 && !openedCutscene) {
+        const isMilestone =
+          decision.tier === 3 || decision.channel === 'cinema_reserved';
         pushStageItem({
           id: `stage_${event}_${Date.now()}`,
           tier: decision.tier,
           title: decision.copyTitle,
           subtitle: isMilestone
-            ? `${decision.copySubtitle} Marco salvo · Cinema na V2-32.`
+            ? `${decision.copySubtitle} Salvo na Sala de Cinema.`
             : decision.copySubtitle,
           mascotMood: decision.mascotMood,
           ambientMood: decision.ambientMood,
@@ -221,6 +338,7 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
       dopamineProfile.soundEnabled,
       pushStageItem,
       recordDopamineEvent,
+      triggerRareCinemaMilestone,
     ],
   );
 
@@ -246,7 +364,7 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
         tier,
         title,
         subtitle: isMilestoneSeal
-          ? `${subtitle} (Marco salvo · Cinema na V2-32)`
+          ? `${subtitle} (Salvo na Sala de Cinema)`
           : subtitle,
         mascotMood,
         ambientMood: 'milestone_bloom',
@@ -283,17 +401,27 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
       isReducedMotion,
       activeBanner,
       dismissActiveBanner,
+      cinemaVault,
+      openCinemaRoom,
+      closeCinemaRoom,
+      playCinemaPreview,
+      triggerRareCinemaMilestone,
     }),
     [
       activeBanner,
+      cinemaVault,
+      closeCinemaRoom,
       currentAmbientMood,
       currentMascotMood,
       dismissActiveBanner,
       emitEvent,
       isReducedMotion,
+      openCinemaRoom,
+      playCinemaPreview,
       previewSound,
       previewVisualStage,
       setAmbientMoodOverride,
+      triggerRareCinemaMilestone,
     ],
   );
 
@@ -360,7 +488,7 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
               {activeBanner.isMilestoneSeal && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F9C846]/18 border border-[#F9C846]/45 text-[10px] font-bold text-[#F9C846]">
                   <Award className="w-3 h-3" />
-                  <span>Marco salvo · Cinema na V2-32</span>
+                  <span>Salvo na Sala de Cinema</span>
                 </span>
               )}
               <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold leading-snug text-white">
@@ -380,6 +508,28 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
           </button>
         </div>
       )}
+
+      {/* Camada Tier 3 — Sala de Cinema & Overlay Full-Screen Letterbox */}
+      <CinemaRoomDrawer
+        isOpen={isCinemaRoomOpen}
+        suspendEscape={Boolean(activeCutscene)}
+        vault={cinemaVault}
+        onClose={closeCinemaRoom}
+        onReplayMilestone={replayCinemaMilestone}
+        onPreviewRoom={playCinemaPreview}
+      />
+
+      <CinemaCutsceneOverlay
+        payload={activeCutscene}
+        isReducedMotion={isReducedMotion}
+        soundEnabled={dopamineProfile.soundEnabled}
+        onToggleSound={() =>
+          updateDopaminePreferences({
+            soundEnabled: !dopamineProfile.soundEnabled,
+          })
+        }
+        onClose={() => setActiveCutscene(null)}
+      />
     </DopamineStageContext.Provider>
   );
 };

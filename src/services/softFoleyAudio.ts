@@ -204,6 +204,119 @@ export function playDopamineSound(
   }
 }
 
+export type Maj9CinemaPreset = 'maj9_warm' | 'maj9_bright' | 'maj9_deep';
+
+export interface Maj9CinemaChordOptions {
+  enabled?: boolean;
+  previewBypass?: boolean;
+  durationSec?: number;
+}
+
+const MAJ9_CHORD_VOICINGS: Readonly<
+  Record<
+    Maj9CinemaPreset,
+    {
+      cutoffHz: number;
+      notes: ReadonlyArray<{
+        freqHz: number;
+        delaySec: number;
+        gain: number;
+        wave: 'sine' | 'triangle';
+      }>;
+    }
+  >
+> = {
+  maj9_warm: {
+    cutoffHz: 1050,
+    notes: [
+      { freqHz: 130.81, delaySec: 0.0, gain: 0.028, wave: 'sine' }, // C3
+      { freqHz: 196.0, delaySec: 0.03, gain: 0.024, wave: 'sine' }, // G3
+      { freqHz: 329.63, delaySec: 0.06, gain: 0.022, wave: 'sine' }, // E4
+      { freqHz: 493.88, delaySec: 0.1, gain: 0.02, wave: 'sine' }, // B4
+      { freqHz: 587.33, delaySec: 0.14, gain: 0.018, wave: 'triangle' }, // D5
+    ],
+  },
+  maj9_bright: {
+    cutoffHz: 1220,
+    notes: [
+      { freqHz: 174.61, delaySec: 0.0, gain: 0.026, wave: 'sine' }, // F3
+      { freqHz: 261.63, delaySec: 0.035, gain: 0.022, wave: 'sine' }, // C4
+      { freqHz: 329.63, delaySec: 0.07, gain: 0.022, wave: 'sine' }, // E4
+      { freqHz: 392.0, delaySec: 0.105, gain: 0.02, wave: 'sine' }, // G4
+      { freqHz: 440.0, delaySec: 0.14, gain: 0.018, wave: 'triangle' }, // A4
+    ],
+  },
+  maj9_deep: {
+    cutoffHz: 860,
+    notes: [
+      { freqHz: 146.83, delaySec: 0.0, gain: 0.03, wave: 'sine' }, // D3
+      { freqHz: 196.0, delaySec: 0.04, gain: 0.024, wave: 'sine' }, // G3
+      { freqHz: 246.94, delaySec: 0.08, gain: 0.022, wave: 'sine' }, // B3
+      { freqHz: 369.99, delaySec: 0.12, gain: 0.018, wave: 'sine' }, // F#4
+      { freqHz: 440.0, delaySec: 0.16, gain: 0.016, wave: 'triangle' }, // A4
+    ],
+  },
+};
+
+/**
+ * Toca um acorde cinematográfico Maj9 via Web Audio API (zero .mp3).
+ * Silencioso quando áudio não foi habilitado, em Node ou sem AudioContext.
+ */
+export function playMaj9CinemaChord(
+  preset: Maj9CinemaPreset = 'maj9_warm',
+  options: Maj9CinemaChordOptions = {},
+): boolean {
+  if (!options.enabled && !options.previewBypass) return false;
+
+  const ctx = unlockAudioContextFromGesture();
+  if (!ctx) return false;
+
+  try {
+    const voicing = MAJ9_CHORD_VOICINGS[preset] ?? MAJ9_CHORD_VOICINGS.maj9_warm;
+    const totalDurSec =
+      typeof options.durationSec === 'number' &&
+      Number.isFinite(options.durationSec)
+        ? Math.min(4.2, Math.max(1.0, options.durationSec))
+        : 2.2;
+    const startTime = ctx.currentTime + 0.01;
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.065, startTime);
+    masterGain.connect(ctx.destination);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(voicing.cutoffHz, startTime);
+    filter.Q.setValueAtTime(0.65, startTime);
+    filter.connect(masterGain);
+
+    for (const note of voicing.notes) {
+      const osc = ctx.createOscillator();
+      const noteGain = ctx.createGain();
+      const noteStart = startTime + note.delaySec;
+      const noteDur = Math.max(0.6, totalDurSec - note.delaySec);
+      const attackSec = Math.min(0.24, noteDur * 0.2);
+
+      osc.type = note.wave;
+      osc.frequency.setValueAtTime(note.freqHz, noteStart);
+
+      noteGain.gain.setValueAtTime(0.0001, noteStart);
+      noteGain.gain.linearRampToValueAtTime(note.gain, noteStart + attackSec);
+      noteGain.gain.exponentialRampToValueAtTime(0.0001, noteStart + noteDur);
+
+      osc.connect(noteGain);
+      noteGain.connect(filter);
+
+      osc.start(noteStart);
+      osc.stop(noteStart + noteDur + 0.04);
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Pulso háptico opcional protegido contra ambientes sem suporte a Vibration API.
  */

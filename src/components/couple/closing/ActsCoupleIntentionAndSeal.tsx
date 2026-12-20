@@ -341,7 +341,7 @@ export const ActsCoupleIntentionAndSeal: React.FC<
           {(isSealed || wasPreviewRun || isAlreadyClosed) && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-[11px] font-bold text-[var(--text-emerald)]">
               <Award className="w-3.5 h-3.5" />
-              <span>Marco salvo · Cinema na V2-32</span>
+              <span>Salvo na Sala de Cinema</span>
             </span>
           )}
         </div>

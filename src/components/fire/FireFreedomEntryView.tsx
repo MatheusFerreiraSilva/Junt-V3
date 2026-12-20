@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
-import { Info } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Film, Info } from 'lucide-react';
 import { useFinanceData } from '../../context/FinanceContext';
 import { useFirePortfolio } from '../../context/FirePortfolioContext';
+import { detectNewlyUnlockedFireMilestones } from '../../domain/cinemaVaultHelpers';
 import { buildFreedomScreenViewModel } from '../../domain/fireFreedomViewHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import { FreedomHeroCard } from './freedom/FreedomHeroCard';
 import { FreedomMilestonesLadder } from './freedom/FreedomMilestonesLadder';
 import { HorizonGoalsSheet } from './freedom/HorizonGoalsSheet';
@@ -27,10 +29,13 @@ export const FireFreedomEntryView: React.FC<FireFreedomEntryViewProps> = ({
     setShowCockpitFreedomPill,
     saveHorizonGoals,
   } = useFirePortfolio();
+  const { cinemaVault, openCinemaRoom, triggerRareCinemaMilestone } =
+    useDopamineStage();
 
   const [subTab, setSubTab] = useState<'overview' | 'whatif'>('overview');
   const [goalsOpen, setGoalsOpen] = useState(false);
   const [contributionOpen, setContributionOpen] = useState(false);
+  const sessionCheckDoneRef = useRef(false);
 
   const isSolo = state.household.profileMode === 'individual_solo';
   const { partnerA, partnerB } = useMemo(
@@ -44,6 +49,35 @@ export const FireFreedomEntryView: React.FC<FireFreedomEntryViewProps> = ({
     () => buildFreedomScreenViewModel(fireState, new Date().toISOString()),
     [fireState],
   );
+
+  // Checagem única por sessão (máx. 1 cutscene; grava antes para jamais entrar em loop no F5)
+  useEffect(() => {
+    if (sessionCheckDoneRef.current) return;
+    if (!isFireEnabled || viewModel.currentBalanceCents <= 0) return;
+
+    sessionCheckDoneRef.current = true;
+    const newly = detectNewlyUnlockedFireMilestones({
+      isFireEnabled,
+      currentBalanceCents: viewModel.currentBalanceCents,
+      milestones: viewModel.milestones,
+      vault: cinemaVault,
+    });
+
+    if (newly.length === 0) return;
+
+    newly.forEach((item, index) => {
+      triggerRareCinemaMilestone(item.milestoneId, {
+        highlightValueCents: item.targetCents,
+        autoOpenOverlay: index === 0,
+      });
+    });
+  }, [
+    cinemaVault,
+    isFireEnabled,
+    triggerRareCinemaMilestone,
+    viewModel.currentBalanceCents,
+    viewModel.milestones,
+  ]);
 
   return (
     <div
@@ -82,6 +116,16 @@ export const FireFreedomEntryView: React.FC<FireFreedomEntryViewProps> = ({
             );
           })}
         </div>
+
+        <button
+          type="button"
+          onClick={openCinemaRoom}
+          data-testid="fire-open-cinema-room-btn"
+          className="min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <Film className="w-3.5 h-3.5 text-[var(--pop-violet)]" />
+          <span>Sala de Cinema</span>
+        </button>
       </div>
 
       {subTab === 'whatif' ? (

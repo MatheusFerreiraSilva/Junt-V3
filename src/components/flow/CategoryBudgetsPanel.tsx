@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowRightLeft,
+  BarChart3,
   Car,
   Check,
   CheckCircle2,
   GraduationCap,
   HeartPulse,
   Home,
+  LayoutGrid,
   Pencil,
   ShieldAlert,
   Sparkles,
@@ -20,8 +22,10 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { buildCategoryBudgetBarsData } from '../../domain/flowChartsViewHelpers';
 import type { CategoryBudgetStatus } from '../../types/finance';
 import { formatBRL, parseBRLInput } from '../../utils/currency';
+import { SvgHorizontalComparisonBars } from '../charts/SvgHorizontalComparisonBars';
 import { BentoCard } from '../shared/BentoCard';
 import { StatPill } from '../shared/StatPill';
 import { QuickRebalanceModal } from './QuickRebalanceModal';
@@ -63,6 +67,12 @@ export const CategoryBudgetsPanel: React.FC = () => {
   const [editingLimitText, setEditingLimitText] = useState('');
   const [rebalanceTarget, setRebalanceTarget] =
     useState<CategoryBudgetStatus | null>(null);
+  const [viewMode, setViewMode] = useState<'both' | 'chart' | 'list'>('both');
+
+  const barsData = useMemo(
+    () => buildCategoryBudgetBarsData(statuses),
+    [statuses],
+  );
 
   const startEditLimit = (st: CategoryBudgetStatus) => {
     setEditingCategoryId(st.categoryId);
@@ -128,8 +138,66 @@ export const CategoryBudgetsPanel: React.FC = () => {
         </div>
       </BentoCard>
 
+      {/* Comparativo Visual Orçado vs. Realizado (Etapa V2-33) */}
+      <BentoCard
+        title="Comparativo Orçado vs. Realizado"
+        subtitle={
+          barsData.isEmpty
+            ? 'Nenhuma categoria configurada ainda neste ciclo'
+            : `${barsData.items.length} categorias · ${barsData.attentionCount === 0 ? 'todas sob controle' : `${barsData.attentionCount} exigem atenção`}`
+        }
+        rightAction={
+          <div className="inline-flex items-center p-1 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={() => setViewMode(viewMode === 'chart' ? 'both' : 'chart')}
+              aria-pressed={viewMode !== 'list'}
+              data-testid="budgets-view-chart-btn"
+              className={`min-h-[32px] px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                viewMode !== 'list'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                  : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              <BarChart3 className="w-3 h-3" />
+              <span>Gráfico</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode(viewMode === 'list' ? 'both' : 'list')}
+              aria-pressed={viewMode !== 'chart'}
+              data-testid="budgets-view-list-btn"
+              className={`min-h-[32px] px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                viewMode !== 'chart'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                  : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              <LayoutGrid className="w-3 h-3" />
+              <span>Lista</span>
+            </button>
+          </div>
+        }
+      >
+        {viewMode !== 'list' ? (
+          <SvgHorizontalComparisonBars
+            ariaLabel="Comparativo entre gasto realizado e teto efetivo por categoria"
+            items={barsData.items}
+            actualCaption="Realizado"
+            targetCaption="Teto"
+            emptyTitle="Sem orçamentos neste ciclo"
+            emptyDescription="Carregue um cenário ou defina tetos mensais para comparar o avanço por categoria."
+            testId="budgets-comparison-bars"
+          />
+        ) : (
+          <p className="text-xs text-[var(--text-secondary)]">
+            Exibindo apenas os cards de edição abaixo. Toque em Gráfico para comparar lado a lado.
+          </p>
+        )}
+      </BentoCard>
+
       {/* Grid de Categorias */}
-      {statuses.length === 0 ? (
+      {viewMode === 'chart' ? null : statuses.length === 0 ? (
         <BentoCard className="py-8 text-center space-y-2">
           <p className="text-sm font-semibold text-[var(--text-primary)]">
             Nenhuma categoria disponível no ciclo.

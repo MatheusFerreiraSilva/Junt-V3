@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AlertCircle, ArrowRightLeft, Layers, ShieldCheck, Sparkles } from 'lucide-react';
 import {
   useFinanceActions,
   useFinanceData,
 } from '../../context/FinanceContext';
+import { buildElasticityBalanceSummary } from '../../domain/flowChartsViewHelpers';
 import type {
   BudgetElasticityMode,
   CategoryRolloverPolicy,
 } from '../../types/finance';
 import { formatBRL, formatPercent, sanitizeNumber } from '../../utils/currency';
+import { SvgHorizontalComparisonBars } from '../charts/SvgHorizontalComparisonBars';
 import { BentoCard } from '../shared/BentoCard';
 import { StatPill } from '../shared/StatPill';
 
@@ -35,6 +37,11 @@ export const ElasticityRolloverPanel: React.FC = () => {
     totalCarriedOverCents,
     totalSweptToWealthCents,
   } = rolloverSummary;
+
+  const balanceChart = useMemo(
+    () => buildElasticityBalanceSummary(rolloverSummary),
+    [rolloverSummary],
+  );
 
   const cfg = state.household.settings.elasticityConfig;
   const essentialCeiling = cfg?.essentialCeilingPercent ?? elasticity.essentialCeilingPercent;
@@ -111,6 +118,17 @@ export const ElasticityRolloverPanel: React.FC = () => {
             tone={elasticity.defensiveCompressionActive ? 'marigold' : 'emerald'}
           />
         </div>
+
+        {/* Leitura Visual do Equilíbrio 60/30/10 (Etapa V2-33) */}
+        <SvgHorizontalComparisonBars
+          ariaLabel="Equilíbrio visual entre essenciais, dia a dia e investir"
+          items={balanceChart.isEmpty ? [] : balanceChart.items}
+          actualCaption="Efetivo"
+          targetCaption="Teto / Piso"
+          emptyTitle="Sem renda ou gastos registrados neste ciclo"
+          emptyDescription="Quando houver renda planejada ou despesas lançadas, a divisão visual aparece aqui."
+          testId="elasticity-balance-chart"
+        />
 
         {/* Diagnóstico do Motor + Compressão Defensiva */}
         <div

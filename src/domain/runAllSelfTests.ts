@@ -1,6 +1,7 @@
 import { runSecurityResilienceSelfTests } from '../services/securityResilience.test';
 import { runCurrencySelfTests } from '../utils/currency.test';
 import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
+import { runCinemaVaultAndTier3SelfTests } from './cinemaVaultAndTier3.selftest';
 import { runCockpitFluxoScenariosSelfTests } from './cockpitFluxoScenarios.selftest';
 import { runCoffeeRitualSelfTests } from './coffeeRitual.selftest';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
@@ -8,6 +9,7 @@ import { runDecisionArenaAndQuarantineSelfTests } from './decisionArenaAndQuaran
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
 import { runDopamineAudioAndVisualContractsSelfTests } from './dopamineAudioAndVisualContracts.selftest';
 import { runDopamineDirectorSelfTests } from './dopamineDirector.selftest';
+import { runFlowChartsViewHelpersSelfTests } from './flowChartsViewHelpers.selftest';
 import { runFireExecutionAndWithdrawalUiSelfTests } from './fireExecutionAndWithdrawalUi.selftest';
 import { runFireFreedomUiHelpersSelfTests } from './fireFreedomUiHelpers.selftest';
 import { runFireIndependenceEngineSelfTests } from './fireIndependenceEngine.selftest';
@@ -62,7 +64,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 38 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-31)
+ * Executa todas as 40 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-33)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -110,6 +112,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-29 — UI Simples P13 Liberdade (Hero FIRE, SWR/Fisher, 5 Marcos, Metas & Pílula Cockpit)', run: runFireFreedomUiHelpersSelfTests },
     { name: 'Etapa V2-30 — UI Avançada P14 (Radar ±5 p.p., Pilares 100%, Aporte Zero-IR/Menos Ordens & Saques DARF 6015)', run: runFireExecutionAndWithdrawalUiSelfTests },
     { name: 'Etapa V2-31 — Sandbox "E se? FIRE" (__fire_whatif_ Isolado, Degraus, Saque Único & Folga Extra)', run: runFireWhatIfSandboxSelfTests },
+    { name: 'Etapa V2-32 — Cutscenes Tier 3 & Sala de Cinema (Acorde Maj9, Press & Hold, Cofre Isolado & Anti-Loop F5)', run: runCinemaVaultAndTier3SelfTests },
+    { name: 'Etapa V2-33 — Primitivas SVG Puras & 3 Gráficos Interativos de Fluxo (Zero Libs, Toque/Teclado WCAG AA)', run: runFlowChartsViewHelpersSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

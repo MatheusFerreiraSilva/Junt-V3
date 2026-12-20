@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Cloud,
   Database,
+  Film,
   HardDrive,
   Keyboard,
   Landmark,
@@ -135,7 +136,7 @@ export const SettingsScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SettingsTabId>('household');
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
 
-  const { previewSound, isReducedMotion } = useDopamineStage();
+  const { previewSound, isReducedMotion, openCinemaRoom } = useDopamineStage();
   const [soundPreviewNotice, setSoundPreviewNotice] = useState<string | null>(null);
 
   const dopaminePrefs = useMemo(
@@ -232,7 +233,7 @@ export const SettingsScreen: React.FC = () => {
             className="px-3 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-xs font-bold text-[#047857] dark:text-[#34D399] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Integridade · 38/38 · 26/26</span>
+            <span>Integridade · 40/40 · 26/26</span>
           </button>
         </div>
       </div>
@@ -448,6 +449,16 @@ export const SettingsScreen: React.FC = () => {
                     <span>Testar som</span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={openCinemaRoom}
+                    data-testid="settings-open-cinema-btn"
+                    className="min-h-[38px] px-4 rounded-full bg-[var(--pop-violet)]/15 border border-[var(--pop-violet)]/40 text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:brightness-105 cursor-pointer"
+                  >
+                    <Film className="w-3.5 h-3.5 text-[var(--pop-violet)]" />
+                    <span>Abrir Sala de Cinema</span>
+                  </button>
+
                   {isReducedMotion && (
                     <span className="px-2.5 py-1 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)]">
                       Movimento reduzido ativo no sistema
@@ -659,7 +670,7 @@ export const SettingsScreen: React.FC = () => {
                       Contas exatas em centavos
                     </p>
                     <p className="text-[var(--text-secondary)]">
-                      Confere em 1 toque os 38 testes automáticos e as 26 regras
+                      Confere em 1 toque os 40 testes automáticos e as 26 regras
                       que mantêm seu saldo real.
                     </p>
                   </div>
@@ -672,7 +683,7 @@ export const SettingsScreen: React.FC = () => {
                   className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:brightness-95 cursor-pointer"
                 >
                   <Activity className="w-4 h-4" />
-                  <span>Rodar checagem (38/38 · 26/26)</span>
+                  <span>Rodar checagem (40/40 · 26/26)</span>
                 </button>
               </div>
             </BentoCard>

@@ -2,12 +2,16 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CalendarDays,
+  ChevronDown,
+  ChevronUp,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import { useFinanceData, useFinanceUI } from '../../context/FinanceContext';
+import { buildCashflowChartSeries } from '../../domain/flowChartsViewHelpers';
 import { detectInstallmentDropMonths } from '../../domain/flowLedgerHelpers';
 import { formatBRL, formatCompactBRL } from '../../utils/currency';
+import { SvgAreaTrendChart } from '../charts/SvgAreaTrendChart';
 import { BentoCard } from '../shared/BentoCard';
 import { StatPill } from '../shared/StatPill';
 
@@ -32,11 +36,18 @@ export const CashflowCalendarForecast: React.FC = () => {
     return firstEvent?.dayOfMonth ?? 1;
   });
 
+  const [showTrendChart, setShowTrendChart] = useState(true);
+
   const activeDayPoint = useMemo(
     () =>
       calendarCashflow.days.find((d) => d.dayOfMonth === selectedDay) ??
       calendarCashflow.days[0],
     [calendarCashflow.days, selectedDay],
+  );
+
+  const cashflowSeries = useMemo(
+    () => buildCashflowChartSeries(calendarCashflow),
+    [calendarCashflow],
   );
 
   const installmentDropMonths = useMemo(
@@ -122,6 +133,51 @@ export const CashflowCalendarForecast: React.FC = () => {
             )}
             tone={calendarCashflow.hasCashValley ? 'coral' : 'emerald'}
           />
+        </div>
+
+        {/* Curva Interativa de Caixa Projetado (Etapa V2-33) */}
+        <div className="mb-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                Curva de Caixa Projetado
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                Menor ponto: {formatBRL(cashflowSeries.lowestProjectedBalanceCents)} · Fechamento: {formatBRL(cashflowSeries.closingProjectedBalanceCents)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowTrendChart((v) => !v)}
+              aria-expanded={showTrendChart}
+              data-testid="cashflow-chart-toggle-btn"
+              className="min-h-[36px] px-3 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>{showTrendChart ? 'Ocultar curva' : 'Ver curva'}</span>
+              {showTrendChart ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+
+          {showTrendChart && (
+            <SvgAreaTrendChart
+              ariaLabel={`Curva diária do saldo projetado em ${targetMonth}`}
+              points={cashflowSeries.points}
+              initialActiveIndex={
+                cashflowSeries.hasCashValley
+                  ? cashflowSeries.lowestIndex
+                  : cashflowSeries.closingIndex
+              }
+              onSelectPoint={(_pt, idx) => {
+                const targetDay = calendarCashflow.days[idx]?.dayOfMonth;
+                if (targetDay) setSelectedDay(targetDay);
+              }}
+              testId="cashflow-projected-curve-chart"
+            />
+          )}
         </div>
 
         {/* Grade de Dias 1..daysInMonth */}

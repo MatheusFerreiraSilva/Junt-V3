@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Clock, Coffee, RotateCcw, Sparkles, Zap } from 'lucide-react';
+import { Clock, Coffee, Film, RotateCcw, Sparkles, Zap } from 'lucide-react';
 import {
   createDefaultDopamineProfile,
   evaluateDopamineEvent,
@@ -40,7 +40,7 @@ const BASE_SIM_CLOCK_MS = Date.parse('2026-12-19T15:00:00Z');
 export const DopamineSimulationWorkbench: React.FC = () => {
   const { state } = useFinanceData();
   const { updateWishQuarantineStatus } = useFinanceActions();
-  const { previewVisualStage } = useDopamineStage();
+  const { previewVisualStage, openCinemaRoom } = useDopamineStage();
 
   const [simProfile, setSimProfile] = useState<DopamineProfile>(() =>
     createDefaultDopamineProfile('2026-12-19'),
@@ -327,6 +327,16 @@ export const DopamineSimulationWorkbench: React.FC = () => {
           >
             <Coffee className="w-3.5 h-3.5 text-[var(--text-marigold)]" />
             <span>Abrir prévia guiada dos 7 atos</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openCinemaRoom}
+            data-testid="dopamine-wb-open-cinema-btn"
+            className="min-h-[36px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Film className="w-3.5 h-3.5 text-[var(--pop-violet)]" />
+            <span>Abrir Sala de Cinema</span>
           </button>
 
           {diagnosticNote && (
