@@ -17,6 +17,11 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { useFirePortfolio } from '../../context/FirePortfolioContext';
+import {
+  buildCockpitFreedomPillText,
+  buildFreedomScreenViewModel,
+} from '../../domain/fireFreedomViewHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import type { SubModuleId, SuperTabId } from '../../types/finance';
 import { formatBRL, formatPercent } from '../../utils/currency';
@@ -49,8 +54,16 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
     setClosingRitualOpen,
   } = useFinanceUI();
   const { toggleFixedBillStatus, switchScenario } = useFinanceActions();
+  const { fireState, isFireEnabled } = useFirePortfolio();
 
   const navigateSub = onNavigateSubModule ?? openSubModule;
+
+  const cockpitFreedomPillText = useMemo(() => {
+    if (!isFireEnabled || fireState.settings.showCockpitFreedomPill !== true) {
+      return null;
+    }
+    return buildCockpitFreedomPillText(buildFreedomScreenViewModel(fireState));
+  }, [fireState, isFireEnabled]);
 
   const { partnerA, partnerB } = useMemo(
     () => resolveHouseholdPartners(state.household),
@@ -208,6 +221,19 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
           </div>
         )}
       </div>
+
+      {/* Pílula opcional e silenciosa de Liberdade (V2-29, opt-in) */}
+      {cockpitFreedomPillText && (
+        <button
+          type="button"
+          data-testid="cockpit-freedom-pill"
+          onClick={() => navigateSub('wealth', 'fire_freedom')}
+          className="min-h-[36px] max-w-full px-3.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors cursor-pointer tabular-nums"
+        >
+          <span className="truncate">{cockpitFreedomPillText}</span>
+          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+        </button>
+      )}
 
       {/* Estado Vazio (Clean Slate) */}
       {!hasMonthActivity ? (

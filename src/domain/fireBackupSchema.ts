@@ -226,7 +226,7 @@ function parsePillar(raw: unknown): FireAssetPillar | null {
   const taxRegime = parseTaxRegime(raw.taxRegime);
   if (!taxRegime) return null;
 
-  return {
+  const pillar: FireAssetPillar = {
     id: raw.id,
     ticker: raw.ticker.trim().toUpperCase(),
     displayName: raw.displayName,
@@ -242,6 +242,28 @@ function parsePillar(raw: unknown): FireAssetPillar | null {
     isActive: raw.isActive,
     updatedAt: raw.updatedAt,
   };
+
+  if (raw.ownerBalances !== undefined) {
+    if (!isPlainRecord(raw.ownerBalances)) return null;
+    const ownerBalances: Partial<Record<FireAssetOwnerScope, number>> = {};
+    for (const key of Object.getOwnPropertyNames(raw.ownerBalances)) {
+      if (!VALID_OWNER_SCOPES.has(key as FireAssetOwnerScope)) {
+        return null;
+      }
+      const val = raw.ownerBalances[key];
+      if (val === undefined) continue;
+      if (!isStrictNonNegativeInt(val)) return null;
+      ownerBalances[key as FireAssetOwnerScope] = val;
+    }
+    pillar.ownerBalances = ownerBalances;
+  }
+
+  if (raw.lastUnitPriceCents !== undefined) {
+    if (!isStrictNonNegativeInt(raw.lastUnitPriceCents)) return null;
+    pillar.lastUnitPriceCents = raw.lastUnitPriceCents;
+  }
+
+  return pillar;
 }
 
 function parseSettings(raw: unknown): FireHorizonSettings | null {
@@ -278,6 +300,54 @@ function parseSettings(raw: unknown): FireHorizonSettings | null {
     }
     settings.currentAgeYears = raw.currentAgeYears;
   }
+  if (raw.essentialMonthlySpendCents !== undefined) {
+    if (!isStrictNonNegativeInt(raw.essentialMonthlySpendCents)) return null;
+    settings.essentialMonthlySpendCents = raw.essentialMonthlySpendCents;
+  }
+  if (raw.comfortMonthlySpendCents !== undefined) {
+    if (!isStrictNonNegativeInt(raw.comfortMonthlySpendCents)) return null;
+    settings.comfortMonthlySpendCents = raw.comfortMonthlySpendCents;
+  }
+  if (raw.monthlyPlannedContributionCents !== undefined) {
+    if (!isStrictNonNegativeInt(raw.monthlyPlannedContributionCents)) return null;
+    settings.monthlyPlannedContributionCents = raw.monthlyPlannedContributionCents;
+  }
+  if (raw.showCockpitFreedomPill !== undefined) {
+    if (typeof raw.showCockpitFreedomPill !== 'boolean') return null;
+    settings.showCockpitFreedomPill = raw.showCockpitFreedomPill;
+  }
+  if (raw.coastYearsToRetirement !== undefined) {
+    if (
+      !isStrictNonNegativeInt(raw.coastYearsToRetirement) ||
+      raw.coastYearsToRetirement < 1 ||
+      raw.coastYearsToRetirement > 60
+    ) {
+      return null;
+    }
+    settings.coastYearsToRetirement = raw.coastYearsToRetirement;
+  }
+  if (raw.modeView !== undefined) {
+    if (raw.modeView !== 'real' && raw.modeView !== 'nominal') return null;
+    settings.modeView = raw.modeView;
+  }
+  if (raw.checkInCadenceMonths !== undefined) {
+    if (
+      !isStrictNonNegativeInt(raw.checkInCadenceMonths) ||
+      raw.checkInCadenceMonths < 1 ||
+      raw.checkInCadenceMonths > 24
+    ) {
+      return null;
+    }
+    settings.checkInCadenceMonths = raw.checkInCadenceMonths;
+  }
+  if (raw.lastCheckInAtIso !== undefined) {
+    if (typeof raw.lastCheckInAtIso !== 'string') return null;
+    settings.lastCheckInAtIso = raw.lastCheckInAtIso;
+  }
+  if (raw.nextCheckInAtIso !== undefined) {
+    if (typeof raw.nextCheckInAtIso !== 'string') return null;
+    settings.nextCheckInAtIso = raw.nextCheckInAtIso;
+  }
   return settings;
 }
 
@@ -305,11 +375,28 @@ function parseContributions(raw: unknown): FireContributionRecord[] | null {
       ) {
         return null;
       }
-      lines.push({
+      const parsedLine: FireContributionRecord['lines'][number] = {
         pillarId: line.pillarId,
         ticker: line.ticker,
         amountCents: line.amountCents,
-      });
+      };
+      if (line.plannedAmountCents !== undefined) {
+        if (!isStrictNonNegativeInt(line.plannedAmountCents)) return null;
+        parsedLine.plannedAmountCents = line.plannedAmountCents;
+      }
+      if (line.shares !== undefined) {
+        if (!isStrictNonNegativeInt(line.shares)) return null;
+        parsedLine.shares = line.shares;
+      }
+      if (line.unitPriceCents !== undefined) {
+        if (!isStrictNonNegativeInt(line.unitPriceCents)) return null;
+        parsedLine.unitPriceCents = line.unitPriceCents;
+      }
+      if (line.residualCents !== undefined) {
+        if (!isStrictNonNegativeInt(line.residualCents)) return null;
+        parsedLine.residualCents = line.residualCents;
+      }
+      lines.push(parsedLine);
     }
     const record: FireContributionRecord = {
       id: item.id,
@@ -318,6 +405,19 @@ function parseContributions(raw: unknown): FireContributionRecord[] | null {
       lines,
       createdAt: item.createdAt,
     };
+    if (item.residualTotalCents !== undefined) {
+      if (!isStrictNonNegativeInt(item.residualTotalCents)) return null;
+      record.residualTotalCents = item.residualTotalCents;
+    }
+    if (item.ownerScope !== undefined) {
+      if (
+        typeof item.ownerScope !== 'string' ||
+        !VALID_OWNER_SCOPES.has(item.ownerScope as FireAssetOwnerScope)
+      ) {
+        return null;
+      }
+      record.ownerScope = item.ownerScope as FireAssetOwnerScope;
+    }
     if (typeof item.note === 'string') record.note = item.note;
     out.push(record);
   }
@@ -354,14 +454,27 @@ function parseWithdrawals(raw: unknown): FireWithdrawalRecord[] | null {
       ) {
         return null;
       }
-      lines.push({
+      const parsedLine: FireWithdrawalRecord['lines'][number] = {
         pillarId: line.pillarId,
         ticker: line.ticker,
         grossAmountCents: line.grossAmountCents,
         estimatedTaxCents: line.estimatedTaxCents,
         netAmountCents: line.netAmountCents,
         collectionMode: line.collectionMode as FireTaxCollectionMode,
-      });
+      };
+      if (line.costBasisReducedCents !== undefined) {
+        if (!isStrictNonNegativeInt(line.costBasisReducedCents)) return null;
+        parsedLine.costBasisReducedCents = line.costBasisReducedCents;
+      }
+      if (line.gainCents !== undefined) {
+        if (!isStrictNonNegativeInt(line.gainCents)) return null;
+        parsedLine.gainCents = line.gainCents;
+      }
+      if (line.lossCents !== undefined) {
+        if (!isStrictNonNegativeInt(line.lossCents)) return null;
+        parsedLine.lossCents = line.lossCents;
+      }
+      lines.push(parsedLine);
     }
     const record: FireWithdrawalRecord = {
       id: item.id,
@@ -372,6 +485,23 @@ function parseWithdrawals(raw: unknown): FireWithdrawalRecord[] | null {
       lines,
       createdAt: item.createdAt,
     };
+    if (item.darfGeneratedCents !== undefined) {
+      if (!isStrictNonNegativeInt(item.darfGeneratedCents)) return null;
+      record.darfGeneratedCents = item.darfGeneratedCents;
+    }
+    if (item.darfPayableNowCents !== undefined) {
+      if (!isStrictNonNegativeInt(item.darfPayableNowCents)) return null;
+      record.darfPayableNowCents = item.darfPayableNowCents;
+    }
+    if (item.ownerScope !== undefined) {
+      if (
+        typeof item.ownerScope !== 'string' ||
+        !VALID_OWNER_SCOPES.has(item.ownerScope as FireAssetOwnerScope)
+      ) {
+        return null;
+      }
+      record.ownerScope = item.ownerScope as FireAssetOwnerScope;
+    }
     if (typeof item.note === 'string') record.note = item.note;
     out.push(record);
   }
@@ -535,18 +665,38 @@ export function validateAndParseFirePortfolioJson(
     };
   }
 
+  const parsedState: FirePortfolioState = {
+    schemaVersion: FIRE_SCHEMA_VERSION,
+    isEnabled: candidate.isEnabled,
+    settings,
+    pillars,
+    contributions,
+    withdrawals,
+    annualSnapshots,
+    updatedAt: candidate.updatedAt,
+  };
+  if (candidate.accumulatedLossOffsetCents !== undefined) {
+    if (!isStrictNonNegativeInt(candidate.accumulatedLossOffsetCents)) {
+      return {
+        ok: false,
+        error: 'Saldo acumulado de prejuízo fiscal inválido.',
+      };
+    }
+    parsedState.accumulatedLossOffsetCents = candidate.accumulatedLossOffsetCents;
+  }
+  if (candidate.accumulatedPendingDarfCents !== undefined) {
+    if (!isStrictNonNegativeInt(candidate.accumulatedPendingDarfCents)) {
+      return {
+        ok: false,
+        error: 'Saldo acumulado de DARF pendente inválido.',
+      };
+    }
+    parsedState.accumulatedPendingDarfCents = candidate.accumulatedPendingDarfCents;
+  }
+
   return {
     ok: true,
-    state: {
-      schemaVersion: FIRE_SCHEMA_VERSION,
-      isEnabled: candidate.isEnabled,
-      settings,
-      pillars,
-      contributions,
-      withdrawals,
-      annualSnapshots,
-      updatedAt: candidate.updatedAt,
-    },
+    state: parsedState,
   };
 }
 

@@ -207,3 +207,8 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - **`Carteira` (`FirePortfolioEntryView.tsx`):** Barra estática `45/25/15/15`, 4 cards de ETFs (`DARF 6015` / `Retido na fonte`, IRPF `Grupo 07 · Cód. 09 / 08`), botões reais `Exportar JSON`, `Exportar CSV`, `Importar backup` e `Restaurar preset` em 2 passos.
 - **Sinônimos `⌘K`:** `wrld11`, `imab11`, `b5p211`, `divo11`, `darf 6015`, `swr`, `coast fire`, `fechamento mensal` e `26 leis`.
 
+## Adendo V2-28 & V2-29 — Fluxos Reais de `Carteira` & `Liberdade`
+- **`Patrimônio → Carteira`:** Filtro `Casal / Membro 1 / Membro 2`, `"Total que você pôs"` vs. Valor Atual + Resultado, barras Alvo vs. Atual, Contador Zen, `Registrar Aporte` (Hamilton + toggle opcional de cotas/troco, feedback Tier 1 suave), `Atualizar Saldos` (batch + `Guardar foto anual` + check-in), histórico/backup recolhíveis e atalho `Ver Liberdade`.
+- **`Patrimônio → Liberdade`:** Hero com `Renda já desbloqueada`, switches `4,0% | 3,5%` e `Real | Nominal`, 3 métricas calmas (`Tempo estimado`, `Margem real Δ`, `Piloto automático`), Escada dos 5 Marcos, `Ajustar metas` (`HorizonGoalsSheet`), `Registrar Aporte` em 1 toque, `Ver Carteira` e toggle discreto `Mostrar resumo discreto no Cockpit`.
+- **`Cockpit`:** Pílula silenciosa opcional (`Liberdade · X% · R$ Y/mês`) exibida **apenas** quando ativada em `Liberdade`, navegando direto para `Patrimônio → Liberdade`.
+

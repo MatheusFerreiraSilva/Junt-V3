@@ -135,6 +135,13 @@ export interface FireHorizonSettings {
   rebalanceBandBps: Bps;
   targetAgeYears?: number;
   currentAgeYears?: number;
+  monthlyPlannedContributionCents?: Cents;
+  showCockpitFreedomPill?: boolean;
+  coastYearsToRetirement?: number;
+  modeView?: 'real' | 'nominal';
+  checkInCadenceMonths?: number;
+  lastCheckInAtIso?: string;
+  nextCheckInAtIso?: string;
 }
 
 export interface FirePortfolioState {

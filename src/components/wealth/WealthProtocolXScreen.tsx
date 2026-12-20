@@ -356,7 +356,9 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
           )}
 
           {resolvedSubModule === 'fire_portfolio' && (
-            <FirePortfolioEntryView />
+            <FirePortfolioEntryView
+              onOpenFreedom={() => openSubModule('wealth', 'fire_freedom')}
+            />
           )}
         </>
       )}

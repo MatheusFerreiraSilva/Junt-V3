@@ -8,8 +8,10 @@ import { runDecisionArenaAndQuarantineSelfTests } from './decisionArenaAndQuaran
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
 import { runDopamineAudioAndVisualContractsSelfTests } from './dopamineAudioAndVisualContracts.selftest';
 import { runDopamineDirectorSelfTests } from './dopamineDirector.selftest';
+import { runFireFreedomUiHelpersSelfTests } from './fireFreedomUiHelpers.selftest';
 import { runFireIndependenceEngineSelfTests } from './fireIndependenceEngine.selftest';
 import { runFirePortfolioEnginesSelfTests } from './firePortfolioEngines.selftest';
+import { runFirePortfolioUiHelpersSelfTests } from './firePortfolioUiHelpers.selftest';
 import { runFireSkeletonAndInvariantsSelfTests } from './fireSkeletonAndInvariants.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
@@ -58,7 +60,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 34 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-27)
+ * Executa todas as 36 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-29)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -102,6 +104,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-25 — Esqueleto FIRE & Carteira (4 ETFs, Backup Seguro, Leis #21–#26 & ⌘K)', run: runFireSkeletonAndInvariantsSelfTests },
     { name: 'Etapa V2-26 — Motor P13 Liberdade (SWR, Fisher, Coast FIRE, 3 Degraus, Saque Único & 5 Marcos)', run: runFireIndependenceEngineSelfTests },
     { name: 'Etapa V2-27 — Motores P14 Carteira (Hamilton, Zero-IR, Radar ±5pp, Gross-Up, Escudo Amarelo & DARF 6015)', run: runFirePortfolioEnginesSelfTests },
+    { name: 'Etapa V2-28 — UI Simples P14 Carteira (Filtro Titularidade, Contador Zen, Cotas/Troco, Snapshots & Auditoria #1)', run: runFirePortfolioUiHelpersSelfTests },
+    { name: 'Etapa V2-29 — UI Simples P13 Liberdade (Hero FIRE, SWR/Fisher, 5 Marcos, Metas & Pílula Cockpit)', run: runFireFreedomUiHelpersSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

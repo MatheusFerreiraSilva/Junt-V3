@@ -1,8 +1,8 @@
 # 13_FIRE_INDEPENDENCE_PROTOCOL — Protocolo de Independência Financeira (Liberdade)
 
-> **Versão:** 1.1 (Etapa V2-26 concluída em `2026-12-20`)  
-> **Escopo:** Contrato conceitual, glossário humanizado, especificação matemática e API pura implementada em `src/domain/fireIndependenceEngine.ts` (**Suíte #33**), mais marcos cinematográficos (para `V2-32`).  
-> **Status atual:** **Esqueleto + Motor Matemático Puro concluídos** (`fireIndependenceEngine.ts` + `fireIndependenceEngine.selftest.ts`). UI completa entra em `V2-28..V2-31`.
+> **Versão:** 1.2 (Etapa V2-29 concluída em `2026-12-20`)  
+> **Escopo:** Contrato conceitual, glossário humanizado, especificação matemática em `src/domain/fireIndependenceEngine.ts` (**Suíte #33**), UI Simples P13 em `src/components/fire/freedom/` (**Suíte #36**), mais marcos cinematográficos (para `V2-32`).  
+> **Status atual:** **Esqueleto + Motor Matemático Puro + UI Simples P13 concluídos** (`FireFreedomEntryView.tsx`, `FreedomHeroCard`, `FreedomMilestonesLadder`, `HorizonGoalsSheet` e pílula opt-in no `CockpitScreen`). UI avançada (curva 10–30a, degraus, saque único e sandbox `__fire_whatif_`) entra em `V2-31`.
 
 ---
 
