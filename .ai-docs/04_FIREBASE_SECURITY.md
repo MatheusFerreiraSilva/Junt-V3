@@ -261,3 +261,8 @@ service cloud.firestore {
 ## Adendo V2-23 & V2-24 — Auditoria de Sync & Rascunhos Locais Isolados
 - **Auditoria #2 (`firebaseAdapter.ts`):** `buildFirestoreHouseholdPayload` executa `migrateSnapshotToV2` (invocando `normalizeDopamineProfile`) + `stripUndefinedDeep`; `dopamineProfile` e `monthlyClosings` (incl. `intentionNote` sanitizado e `elasticityMode`) sincronizam dentro de `households/{householdId}.snapshotPayload` sem nova coleção e com `/firestore.rules` intacto.
 - **Rascunhos `"E Se?"` (`junto_whatif_drafts_v1`):** Mantidos **100% locais no aparelho** (`localStorage`), no máximo 3 entradas, nunca enviados para `transactions`, `accounts` ou Firestore.
+
+## Adendo V2-25 — `junto_fire_portfolio_v1` Local-Only
+- O estado do módulo `Liberdade & Carteira` é persistido exclusivamente na chave local **`junto_fire_portfolio_v1`** (`src/services/fireStoragePersistence.ts`), com validador estrito zero-throw (`fireBackupSchema.ts`) contra *prototype pollution*, `-0`, inteiros inválidos e IDs `__fire_whatif_`.
+- **`firestore.rules` permanece 100% intacto (`8.275 B`).** A função pura `sanitizeFireStateForCloud` já prepara a sanitização `stripUndefinedDeep`, ficando o sync em nuvem e a revisão de regras agendados exclusivamente para a **Etapa V2-38**.
+

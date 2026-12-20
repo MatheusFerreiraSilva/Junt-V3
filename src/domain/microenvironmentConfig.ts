@@ -199,11 +199,11 @@ export function getSuperTabMeta(
       return {
         id: 'wealth',
         label: 'Patrimônio',
-        sidebarSubtitle: 'Escudo, 3 potes, juros e sobras',
+        sidebarSubtitle: 'Escudo, 3 potes, liberdade e carteira',
         hubEyebrow: 'Reserva & Futuro',
         hubTitle: 'Patrimônio',
         hubSubtitle:
-          'Escudo de emergência, seus 3 potes, juros reais e para onde vai o extra.',
+          'Escudo de emergência, seus 3 potes, plano de liberdade e carteira de ETFs.',
         accentColor: 'amber',
         iconName: 'Vault',
         shortcutKey: '3',
@@ -337,15 +337,6 @@ export function buildMicroenvironmentsMap(
   const shieldedMonthsLabel = `${shieldStatus.shieldedMonths
     .toFixed(1)
     .replace('.', ',')} meses`;
-
-  const projected12mRealCents =
-    snapshot.wealthProjections?.totalProjected12mRealCents ??
-    shieldStatus.totalWealthCents;
-
-  const windfallBaseCents =
-    snapshot.rolloverSummary?.elasticity.structuralSlackCents > 0
-      ? snapshot.rolloverSummary.elasticity.structuralSlackCents
-      : Math.max(0, safeToSpend.safeToSpendCents);
 
   const quarantineWaitingCount = (state.wishQuarantine ?? []).filter(
     (w) => w.status === 'cooling_off' || w.status === 'ready_to_decide',
@@ -547,27 +538,27 @@ export function buildMicroenvironmentsMap(
           hidden: false,
         },
         {
-          id: 'projections',
+          id: 'fire_freedom',
           superTab: 'wealth',
-          label: 'Juros & Projeção',
-          shortLabel: 'Projeção',
-          description: 'Quanto cresce no papel e no poder real de compra.',
+          label: 'Liberdade',
+          shortLabel: 'Liberdade',
+          description: 'Horizonte real, taxa de retirada e 5 marcos da jornada.',
           accentColor: 'sky',
-          iconName: 'TrendingUp',
-          badgeText: `${formatBRL(projected12mRealCents)} · 12m`,
-          badgeTone: 'positive',
+          iconName: 'Compass',
+          badgeText: 'SWR 4,0%',
+          badgeTone: 'neutral',
           hidden: false,
         },
         {
-          id: 'windfall',
+          id: 'fire_portfolio',
           superTab: 'wealth',
-          label: 'Para onde vai',
-          shortLabel: 'Sobras',
-          description: 'Divide sobras do mês, bônus e 13º entre seus potes.',
-          accentColor: 'lime',
-          iconName: 'Sparkles',
-          badgeText: formatBRL(windfallBaseCents),
-          badgeTone: windfallBaseCents > 0 ? 'positive' : 'neutral',
+          label: 'Carteira',
+          shortLabel: 'Carteira',
+          description: 'Alocação 45/25/15/15, impostos de ETFs e backup seguro.',
+          accentColor: 'cobalt',
+          iconName: 'PieChart',
+          badgeText: '4 ETFs',
+          badgeTone: 'neutral',
           hidden: false,
         },
       ],

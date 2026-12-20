@@ -280,4 +280,28 @@ As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva para 
 20. **Lei #20 — Idempotência do Ritual de Fechamento (`FECHAMENTO`):**
     - Executar ou reabrir o **Ritual do Café em 7 Atos** para um `targetMonthKey` já selado em `monthlyClosings` ativa obrigatoriamente o **Modo de Recalibração**: ajusta parâmetros no `MonthlyClosingRecord` existente sem jamais duplicar aportes nos Potes, movimentos de carryover, lançamentos de equalização ou regras recorrentes.
 
+---
+
+## 6. Expansão Onda C (Etapa V2-25) — Leis Invioláveis #21 a #26 (`FIRE` & `CARTEIRA`)
+
+21. **Lei #21 — Soma Exata de Pesos da Carteira (`10.000 bps`):**
+    - A soma de `targetWeightBps` de todos os `FireAssetPillar` ativos deve ser **exatamente `10.000 bps` (`100,00%`)**, com pesos individuais inteiros finitos e não negativos (`13_FIRE_INDEPENDENCE_PROTOCOL.md`, `14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL.md`).
+    - Preset oficial: `WRLD11` (`4500`) + `IMAB11` (`2500`) + `B5P211` (`1500`) + `DIVO11` (`1500`) = `10000 bps`.
+
+22. **Lei #22 — Centavos Inteiros & Não-Negatividade Estrita no Módulo FIRE:**
+    - Todos os saldos (`currentBalanceCents`), custos médios (`costBasisCents`), taxas (`adminFeeBps`, `swrBps`, `realReturnBps`, `inflationBps`, `rebalanceBandBps`), aportes, retiradas e fotos anuais devem ser inteiros finitos `>= 0` (proibido `-0`, `NaN`, `Infinity` ou fração).
+
+23. **Lei #23 — Isolamento FIRE × Caixa Mensal (`SafeToSpend`):**
+    - O módulo `Liberdade & Carteira` vive em contexto e persistência isolados (`FirePortfolioContext` / `junto_fire_portfolio_v1`). Nenhum pilar (`fire_pillar_*`) ou registro sintético (`__fire_whatif_*`) pode vazar para `accounts`, `transactions` ou `pots` do snapshot operacional mensal.
+
+24. **Lei #24 — Conservação de Aportes & Retiradas FIRE:**
+    - Em todo `FireContributionRecord`, `sum(lines.amountCents) === totalAmountCents`.
+    - Em todo `FireWithdrawalRecord`, cada linha satisfaz `grossAmountCents - estimatedTaxCents === netAmountCents`, e a soma das linhas fecha exatamente com `totalGrossCents`, `totalEstimatedTaxCents` e `totalNetCents`.
+
+25. **Lei #25 — Validade de Regime Tributário & Revisão Fiscal:**
+    - Todo pilar referencia um `FireTaxRegime` válido (`collectionMode` em `['darf_6015', 'withheld_irrf', 'exempt']`, `gainTaxBps` inteiro em `0..10000`, `irpfGroupCode`/`irpfItemCode` preenchidos e `taxNotesLastReviewedYear >= 2026`).
+
+26. **Lei #26 — Isolamento Estrito do Sandbox `__fire_whatif_`:**
+    - Nenhum registro persistido real (`pillars`, `contributions`, `withdrawals`, `annualSnapshots` ou `taxRegime.id`) pode iniciar com o prefixo reservado `__fire_whatif_`.
+
 

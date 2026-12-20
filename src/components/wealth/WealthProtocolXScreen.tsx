@@ -9,6 +9,8 @@ import type { Cents, PotMovementType, SubModuleId } from '../../types/finance';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
+import { FireFreedomEntryView } from '../fire/FireFreedomEntryView';
+import { FirePortfolioEntryView } from '../fire/FirePortfolioEntryView';
 import { PotMovementModal } from './PotMovementModal';
 import { ShieldDetailView } from './ShieldDetailView';
 import { ThreePotsGrid } from './ThreePotsGrid';
@@ -85,12 +87,39 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
       ? rolloverSummary.elasticity.structuralSlackCents
       : Math.max(0, snapshot.cockpit.safeToSpend.safeToSpendCents);
 
-  const resolvedSubModule =
-    subModule === 'pots' ||
-    subModule === 'projections' ||
-    subModule === 'windfall'
+  const [potsInternalTab, setPotsInternalTab] = useState<
+    'overview' | 'projections' | 'windfall'
+  >(() =>
+    subModule === 'projections'
+      ? 'projections'
+      : subModule === 'windfall'
+        ? 'windfall'
+        : 'overview',
+  );
+
+  const resolvedSubModule:
+    | 'shield'
+    | 'pots'
+    | 'fire_freedom'
+    | 'fire_portfolio' =
+    subModule === 'fire_freedom' || subModule === 'fire_portfolio'
       ? subModule
-      : 'shield';
+      : subModule === 'pots' ||
+          subModule === 'projections' ||
+          subModule === 'windfall'
+        ? 'pots'
+        : 'shield';
+
+  const activePotsTab: 'overview' | 'projections' | 'windfall' =
+    subModule === 'projections'
+      ? 'projections'
+      : subModule === 'windfall'
+        ? 'windfall'
+        : potsInternalTab;
+
+  const isFireTab =
+    resolvedSubModule === 'fire_freedom' ||
+    resolvedSubModule === 'fire_portfolio';
 
   return (
     <div data-testid="wealth-screen" className="space-y-5">
@@ -98,15 +127,22 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h1 className="font-editorial text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
-            Patrimônio &amp; Protocolo X
+            {resolvedSubModule === 'fire_freedom'
+              ? 'Liberdade'
+              : resolvedSubModule === 'fire_portfolio'
+                ? 'Carteira de ETFs'
+                : 'Patrimônio & Seus 3 Potes'}
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-            Reserva de emergência D+0, 3 Potes com juros reais (IPCA + IR) e
-            roteador de sobras
+            {resolvedSubModule === 'fire_freedom'
+              ? 'Planejamento de longo prazo em valores reais, separado do caixa do mês'
+              : resolvedSubModule === 'fire_portfolio'
+                ? 'Preset 45/25/15/15 com tributação brasileira 2026 e backup seguro'
+                : 'Reserva de emergência, 3 Potes com juros reais (IPCA + IR) e destino das sobras'}
           </p>
         </div>
 
-        {shieldPot && (
+        {!isFireTab && shieldPot && (
           <button
             type="button"
             onClick={() => openPotModal(shieldPot.id, 'contribution')}
@@ -119,7 +155,8 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
         )}
       </div>
 
-      {/* Faixa Superior de Verdade Patrimonial */}
+      {/* Faixa Superior de Verdade Patrimonial (apenas em Escudo & 3 Potes) */}
+      {!isFireTab && (
       <div
         data-testid="wealth-truth-strip"
         className="grid grid-cols-1 sm:grid-cols-3 gap-3"
@@ -182,6 +219,7 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
           <Lock className="w-5 h-5 text-[var(--text-secondary)] shrink-0" />
         </div>
       </div>
+      )}
 
       {!hasAnyWealth && resolvedSubModule === 'shield' ? (
         <BentoCard className="py-8 px-6 text-center space-y-5">
@@ -234,39 +272,91 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
           )}
 
           {resolvedSubModule === 'pots' && (
-            <ThreePotsGrid
-              pots={wealth.pots}
-              potMovements={wealth.potMovements}
-              shieldStatus={wealth.shieldStatus}
-              referenceDate={referenceDate}
-              onOpenPotModal={(id, type) => openPotModal(id, type)}
-              onAddDreamGoal={addDreamGoal}
-              onAllocateToDreamGoal={allocateToDreamGoal}
-              onUpdatePotConfig={updateWealthPotConfig}
+            <div className="space-y-4">
+              <div
+                role="tablist"
+                aria-label="Seções de 3 Potes"
+                className="flex flex-wrap items-center gap-2"
+              >
+                {(
+                  [
+                    { id: 'overview', label: 'Potes' },
+                    { id: 'projections', label: 'Projeções' },
+                    { id: 'windfall', label: 'Sobras' },
+                  ] as const
+                ).map((tab) => {
+                  const active = activePotsTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      data-testid={`pots-inner-tab-${tab.id}`}
+                      onClick={() => {
+                        setPotsInternalTab(tab.id);
+                        if (subModule !== 'pots') {
+                          openSubModule('wealth', 'pots');
+                        }
+                      }}
+                      className={`min-h-[38px] px-4 rounded-full border text-xs font-bold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--pop-lime)] border-transparent text-[#141518]'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activePotsTab === 'overview' && (
+                <ThreePotsGrid
+                  pots={wealth.pots}
+                  potMovements={wealth.potMovements}
+                  shieldStatus={wealth.shieldStatus}
+                  referenceDate={referenceDate}
+                  onOpenPotModal={(id, type) => openPotModal(id, type)}
+                  onAddDreamGoal={addDreamGoal}
+                  onAllocateToDreamGoal={allocateToDreamGoal}
+                  onUpdatePotConfig={updateWealthPotConfig}
+                />
+              )}
+
+              {activePotsTab === 'projections' && (
+                <WealthProjectionsView
+                  pots={wealth.pots}
+                  shieldStatus={wealth.shieldStatus}
+                  wealthProjections={wealthProjections}
+                  targetMonth={targetMonth}
+                  onUpdatePotConfig={updateWealthPotConfig}
+                />
+              )}
+
+              {activePotsTab === 'windfall' && (
+                <WindfallRouterView
+                  shieldStatus={wealth.shieldStatus}
+                  profileMode={state.household.profileMode}
+                  suggestedWindfallCents={suggestedWindfallCents}
+                  onExecuteWindfallSplit={executeWindfallSplit}
+                  onOpenPrefilledPot1Deposit={(amountCents) =>
+                    shieldPot &&
+                    openPotModal(shieldPot.id, 'contribution', amountCents)
+                  }
+                />
+              )}
+            </div>
+          )}
+
+          {resolvedSubModule === 'fire_freedom' && (
+            <FireFreedomEntryView
+              onOpenPortfolio={() => openSubModule('wealth', 'fire_portfolio')}
             />
           )}
 
-          {resolvedSubModule === 'projections' && (
-            <WealthProjectionsView
-              pots={wealth.pots}
-              shieldStatus={wealth.shieldStatus}
-              wealthProjections={wealthProjections}
-              targetMonth={targetMonth}
-              onUpdatePotConfig={updateWealthPotConfig}
-            />
-          )}
-
-          {resolvedSubModule === 'windfall' && (
-            <WindfallRouterView
-              shieldStatus={wealth.shieldStatus}
-              profileMode={state.household.profileMode}
-              suggestedWindfallCents={suggestedWindfallCents}
-              onExecuteWindfallSplit={executeWindfallSplit}
-              onOpenPrefilledPot1Deposit={(amountCents) =>
-                shieldPot &&
-                openPotModal(shieldPot.id, 'contribution', amountCents)
-              }
-            />
+          {resolvedSubModule === 'fire_portfolio' && (
+            <FirePortfolioEntryView />
           )}
         </>
       )}

@@ -984,6 +984,8 @@ export type OperationsSubModuleId =
 export type WealthSubModuleId =
   | 'shield'
   | 'pots'
+  | 'fire_freedom'
+  | 'fire_portfolio'
   | 'projections'
   | 'windfall';
 

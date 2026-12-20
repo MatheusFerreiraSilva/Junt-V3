@@ -1,8 +1,8 @@
 # 06_ROADMAP_V2_MASTER — Documento Mestre do Roadmap V2 (Protocolos 1–14, Etapas V2-01 a V2-39)
 
-> **Versão:** V2.4 (Atualizado em `2026-12-20` após conclusão das Etapas **V2-23** e **V2-24**)  
+> **Versão:** V2.5 (Atualizado em `2026-12-20` após conclusão da Etapa **V2-25**)  
 > **Grafia Oficial:** **Juntô** (sempre com acento circunflexo).  
-> **Referência Base:** `00_MASTER_INDEX.md` · `01_DESIGN_SYSTEM.md` · `02_MATH_INVARIANTS.md` (Leis #1–#20) · `03_ARCHITECTURE_STATE.md` · `04_FIREBASE_SECURITY.md` · `05_UX_FLOWS_CLICKS.md` · `07_CADENCE_AND_BILLING_SPEC.md` · `08_LASTRO_AND_ORACLE_MATH.md` · `09_ROLLOVER_AND_CLOSING_SPEC.md` · `10_DECISION_AND_CHARTS_SPEC.md` · `11_DOPAMINE_PROTOCOL_SPEC.md` · `12_REFINO_NAMING_PROTOCOL.md`.
+> **Referência Base:** `00_MASTER_INDEX.md` · `01_DESIGN_SYSTEM.md` · `02_MATH_INVARIANTS.md` (Leis #1–#26) · `03_ARCHITECTURE_STATE.md` · `04_FIREBASE_SECURITY.md` · `05_UX_FLOWS_CLICKS.md` · `07_CADENCE_AND_BILLING_SPEC.md` · `08_LASTRO_AND_ORACLE_MATH.md` · `09_ROLLOVER_AND_CLOSING_SPEC.md` · `10_DECISION_AND_CHARTS_SPEC.md` · `11_DOPAMINE_PROTOCOL_SPEC.md` · `12_REFINO_NAMING_PROTOCOL.md` · `13_FIRE_INDEPENDENCE_PROTOCOL.md` · `14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL.md`.
 
 ---
 
@@ -24,8 +24,8 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 | **10** | **FECHAMENTO** | Ritual do Café em 7 Atos e selo mensal idempotente | **#20** | **Concluído (`V2-12`, `V2-24`)** |
 | **11** | **REFINO** | Voz Oficial Juntô (Apple + Gen Z leve), Dicionário dupla camada, orçamento mobile `390px` | — | **Concluído (`V2-19`)** |
 | **12** | **DOPAMINA** | 5 Leis Éticas, Tiers 0–3, Cooldown 24h, Grace Window, Soft Foley Web Audio, Living Mesh, 6 humores do mascote | — | **Núcleo & Tiers 0–2 concluídos (`V2-20`, `V2-21`) · Tier 3 Cinema (`V2-32`)** |
-| **13** | **FIRE** | Independência Financeira (*Coast*, *Barista*, *Lean*, *Full FIRE*) e taxa segura de retirada | **#21–#23** *(a especificar)* | Planejado (`V2-25..V2-28`) |
-| **14** | **CARTEIRA** | Alocação alvo e rebalanceamento (`WRLD11`, `IMAB11`, `B5P211`, `DIVO11`, reserva `D+0`) | **#24–#26** *(a especificar)* | Planejado (`V2-29..V2-31`) |
+| **13** | **FIRE** | Independência Financeira (*Liberdade*, `SWR 4,0%/3,5%`, `Coast`, retirada grande) | **#21–#26** | **Esqueleto concluído (`V2-25`) · Motor (`V2-26`)** |
+| **14** | **CARTEIRA** | Preset 4 ETFs (`WRLD11`, `IMAB11`, `B5P211`, `DIVO11`), Fiscal BR 2026 & Backup JSON/CSV | **#21–#26** | **Esqueleto concluído (`V2-25`) · Motores (`V2-27`)** |
 
 ---
 
@@ -84,11 +84,11 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 - [x] **V2-23 — Simulador `"E Se?"` do Mês & Casal (`ORÁCULO`, `2026-12-20`):** `src/domain/whatIfWorkbenchHelpers.ts` (prefixo `__whatif_`, **Lei #16**, dedução fiscal em `medical_shift`, presets blindados, até 3 rascunhos em `junto_whatif_drafts_v1`). `WhatIfEntryView.tsx` (**`7.083 B`**) modularizado em `src/components/couple/whatif/` com comparação *Hoje vs. No cenário* e pontes conscientes. **Suíte #30** (`src/domain/whatIfWorkbench.selftest.ts`).
 - [x] **V2-24 — Ritual do Café em 7 Atos (`FECHAMENTO`, `2026-12-20`):** `src/domain/coffeeRitualHelpers.ts` sobre `monthlyClosingEngine.ts` (zero reescrita de fórmula), UI modular em `src/components/couple/closing/`, janela dias `25–5` + **`Modo Prévia`** fora da janela, clima quente `coffee_ritual`, intenção sanitizada (`<= 140` chars), selo idempotente **Lei #20** (`MONTHLY_CLOSING_COMPLETED`), carta pro WhatsApp em 1 toque, histórico de temporadas, prévia diagnóstica e correções pós-auditoria (`ToastFeedback` sem colisão com `SealToast`, `FixedCommitmentsView` emitindo `'BILL_PAID'`). **Suíte #31** (`src/domain/coffeeRitual.selftest.ts`) → **31/31 suítes, 261 asserções, 20/20 Leis em todos os 4 seeds**.
 
-### Onda B — Protocolo 13: Independência Financeira `FIRE` (`V2-25` a `V2-28`)
-- [ ] **V2-25 — Spec & Leis Invioláveis `#21–#23` (FIRE):** Taxa real pós-IPCA, regra dos 4% adaptada ao Brasil (`SWR` configurável em `bps`) e cenários *Coast*, *Barista*, *Lean* e *Full FIRE*.
-- [ ] **V2-26 — Motor Puro `fireEngine.ts` & Auto-Testes:** Cálculo de número FIRE, anos restantes por faixa, sensibilidade a aporte/taxa real e integração com `FIRE_MILESTONE_REACHED`.
-- [ ] **V2-27 — Interface `Patrimônio → Independência (FIRE)`:** Termômetro dos 4 marcos, simulador de idade/renda desejada e conexão com `Pote 3`.
-- [ ] **V2-28 — Auditoria Runtime Leis `#21–#23` & Seeds FIRE.**
+### Onda B/C — Protocolos 13 & 14: Independência Financeira (`FIRE`) & `CARTEIRA` (`V2-25` a `V2-31`)
+- [x] **V2-25 — Esqueleto Estrutural FIRE & Carteira (`2026-12-20`):** Docs `13_FIRE_INDEPENDENCE_PROTOCOL.md` e `14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL.md`, `src/types/fire.ts` (`Cents`/`Bps`, `taxRegime` extensível), `firePortfolioDefaults.ts` (preset 4 ETFs `45/25/15/15` zerado, fiscal BR dez/2026 pós-MP 1.303/2025), `fireBackupSchema.ts` (JSON anti-`__proto__` zero-throw + CSV anti-injection), `fireStoragePersistence.ts` (`junto_fire_portfolio_v1`), `FirePortfolioContext.tsx` isolado (`+0 B` em `FinanceContext.tsx`), Hub `Patrimônio` `2×2` (`Escudo · 3 Potes · Liberdade · Carteira`, `Projeções`/`Sobras` como abas internas de `3 Potes`), `FireFreedomEntryView`, `FirePortfolioEntryView`, sinônimos `⌘K`, **Leis #21–#26** (`26/26`) & **Suíte #32** (`32/32`).
+- [ ] **V2-26 — Motor Puro `fireIndependenceEngine.ts` & Auto-Testes:** `fiNumber`, `SWR 4,0%/3,5%`, retorno real `5,0%`, 3 degraus de aporte (teto `1200m`), *Coast FIRE*, retirada grande única e integração com `FIRE_MILESTONE_REACHED`.
+- [ ] **V2-27 — Motores Puros `contributionAllocationEngine.ts` & `fireWithdrawalEngine.ts`.**
+- [ ] **V2-28 — UI de Aportes, Atualização de Saldo & Foto Anual (`FireAnnualSnapshot`).**
 
 ### Onda C — Protocolo 14: `CARTEIRA` & Rebalanceamento (`V2-29` a `V2-31`)
 - [ ] **V2-29 — Spec & Leis Invioláveis `#24–#26` (Carteira):** Buckets macro (`Reserva D+0`, `WRLD11`, `IMAB11`, `B5P211`, `DIVO11`), bandas de rebalanceamento sem venda forçada (aporte direcionado) e compatibilidade com `Cents`.
@@ -113,4 +113,4 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 1. `02_MATH_INVARIANTS.md` e os motores matemáticos `*Engine.ts` nunca são alterados por etapas visuais ou de copy.
 2. `firestore.rules` permanece intacto enquanto `dopamineProfile` e novos dados continuarem residindo dentro de `households/{householdId}.snapshotPayload` sanitizado por `migrateSnapshotToV2` + `stripUndefinedDeep`.
 3. `src/context/FinanceContext.tsx` deve permanecer `< 104 KB` (zero áudio, zero timers e zero animações dentro do contexto financeiro).
-4. Toda etapa concluída exige: `tsc --noEmit` limpo, `runAllJuntoSelfTests()` 100% verde, `auditSnapshotInvariants()` `20/20` em todos os 4 seeds e verificação real no navegador em Desktop/Tablet/Mobile.
+4. Toda etapa concluída exige: `tsc --noEmit` limpo, `runAllJuntoSelfTests()` 100% verde (`32/32`), `auditSnapshotInvariants()` `26/26` em todos os 4 seeds e verificação real no navegador em Desktop/Tablet/Mobile.

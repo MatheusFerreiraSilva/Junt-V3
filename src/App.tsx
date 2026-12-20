@@ -26,6 +26,7 @@ import {
   useFinanceData,
   useFinanceUI,
 } from './context/FinanceContext';
+import { FirePortfolioProvider } from './context/FirePortfolioContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
 const LazyOmniInputDrawer = lazy(() =>
@@ -170,9 +171,11 @@ const JuntoWorkspace: React.FC = () => {
 export default function App() {
   return (
     <FinanceProvider>
-      <DopamineStageProvider>
-        <JuntoWorkspace />
-      </DopamineStageProvider>
+      <FirePortfolioProvider>
+        <DopamineStageProvider>
+          <JuntoWorkspace />
+        </DopamineStageProvider>
+      </FirePortfolioProvider>
     </FinanceProvider>
   );
 }

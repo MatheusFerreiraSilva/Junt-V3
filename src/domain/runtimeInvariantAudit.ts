@@ -3,8 +3,18 @@ import type {
   FullAppDomainSnapshot,
   TransactionType,
 } from '../types/finance';
+import {
+  BPS_TOTAL,
+  FIRE_WHATIF_ID_PREFIX,
+  type FirePortfolioState,
+  type FireTaxCollectionMode,
+} from '../types/fire';
 import { safeAdd, safeSub } from '../utils/currency';
 import { selectCockpitData } from './domainSelectors';
+import {
+  createDefaultFirePortfolioState,
+  sumPillarTargetWeightsBps,
+} from './firePortfolioDefaults';
 import { resolveHouseholdPartners } from './unifiedLedger';
 import { auditShieldLiquidityGuard } from './wealthProjectionEngine';
 
@@ -41,12 +51,13 @@ function isFiniteInt(value: number | undefined): boolean {
 }
 
 /**
- * Auditor em tempo real das 20 Leis Invioláveis do Juntô (.ai-docs/02_MATH_INVARIANTS.md)
- * sobre o estado ativo e seu snapshot derivado.
+ * Auditor em tempo real das 26 Leis Invioláveis do Juntô (.ai-docs/02_MATH_INVARIANTS.md)
+ * sobre o estado ativo, seu snapshot derivado e o módulo isolado FIRE & Carteira.
  */
 export function auditSnapshotInvariants(
   state: DomainSnapshotInput,
   snapshot: FullAppDomainSnapshot,
+  firePortfolioState?: FirePortfolioState,
 ): RuntimeInvariantAuditReport {
   const { safeToSpend } = snapshot.cockpit;
   const { tripartiteSummary } = snapshot.credit;
@@ -496,6 +507,196 @@ export function auditSnapshotInvariants(
       detail: `${closings.length} selo(s) de fechamento único(s) por mês-alvo.`,
     },
   ];
+
+  // =========================================================================
+  // LEIS #21–#26 — MÓDULO FIRE & CARTEIRA (ETAPA V2-25 / PROTOCOLOS 13 & 14)
+  // =========================================================================
+  const fire = firePortfolioState ?? createDefaultFirePortfolioState();
+  const activeFirePillars = fire.pillars.filter((p) => p.isActive);
+  const fireWeightSum = sumPillarTargetWeightsBps(fire.pillars);
+
+  const isStrictNonNegInt = (v: number | undefined): boolean => {
+    if (v === undefined) return true;
+    return (
+      typeof v === 'number' &&
+      Number.isFinite(v) &&
+      Number.isInteger(v) &&
+      !Object.is(v, -0) &&
+      v >= 0
+    );
+  };
+
+  // Lei 21: Soma Exata de Pesos FIRE === 10.000 bps (100,00%)
+  const law21Passed =
+    activeFirePillars.length > 0 &&
+    activeFirePillars.every((p) => isStrictNonNegInt(p.targetWeightBps)) &&
+    fireWeightSum === BPS_TOTAL;
+
+  // Lei 22: Centavos Inteiros & Não-Negatividade Estrita no Módulo FIRE
+  const settingsIntsOk =
+    isStrictNonNegInt(fire.settings.monthlyTargetSpendCents) &&
+    isStrictNonNegInt(fire.settings.extraBufferCents) &&
+    isStrictNonNegInt(fire.settings.swrBps) &&
+    isStrictNonNegInt(fire.settings.realReturnBps) &&
+    isStrictNonNegInt(fire.settings.inflationBps) &&
+    isStrictNonNegInt(fire.settings.rebalanceBandBps);
+  const pillarsIntsOk = fire.pillars.every(
+    (p) =>
+      isStrictNonNegInt(p.currentBalanceCents) &&
+      isStrictNonNegInt(p.costBasisCents) &&
+      isStrictNonNegInt(p.adminFeeBps) &&
+      isStrictNonNegInt(p.targetWeightBps),
+  );
+  const snapshotsIntsOk = fire.annualSnapshots.every(
+    (snap) =>
+      isStrictNonNegInt(snap.totalBalanceCents) &&
+      isStrictNonNegInt(snap.totalCostBasisCents) &&
+      isStrictNonNegInt(snap.inflationBpsUsed) &&
+      snap.pillarBalances.every(
+        (pb) =>
+          isStrictNonNegInt(pb.balanceCents) &&
+          isStrictNonNegInt(pb.costBasisCents),
+      ),
+  );
+  const law22Passed = settingsIntsOk && pillarsIntsOk && snapshotsIntsOk;
+
+  // Lei 23: Isolamento FIRE × Caixa Mensal (`SafeToSpend` sem vazamento de pilares)
+  const hasFireLeakInSnapshot =
+    state.accounts.some(
+      (a) =>
+        a.id.startsWith('fire_pillar_') ||
+        a.id.startsWith(FIRE_WHATIF_ID_PREFIX),
+    ) ||
+    state.transactions.some(
+      (t) =>
+        t.id.startsWith('fire_pillar_') ||
+        t.id.startsWith(FIRE_WHATIF_ID_PREFIX),
+    ) ||
+    state.pots.some(
+      (p) =>
+        p.id.startsWith('fire_pillar_') ||
+        p.id.startsWith(FIRE_WHATIF_ID_PREFIX),
+    );
+  const law23Passed = !hasFireLeakInSnapshot && safeToSpend.safeToSpendCents >= 0;
+
+  // Lei 24: Conservação de Aportes & Retiradas FIRE
+  const contributionsBalanced = fire.contributions.every((c) => {
+    if (!isStrictNonNegInt(c.totalAmountCents)) return false;
+    const lineSum = c.lines.reduce(
+      (acc, l) =>
+        isStrictNonNegInt(l.amountCents) ? acc + l.amountCents : Number.NaN,
+      0,
+    );
+    return Number.isFinite(lineSum) && lineSum === c.totalAmountCents;
+  });
+  const withdrawalsBalanced = fire.withdrawals.every((w) => {
+    if (
+      !isStrictNonNegInt(w.totalGrossCents) ||
+      !isStrictNonNegInt(w.totalEstimatedTaxCents) ||
+      !isStrictNonNegInt(w.totalNetCents)
+    ) {
+      return false;
+    }
+    if (w.totalGrossCents - w.totalEstimatedTaxCents !== w.totalNetCents) {
+      return false;
+    }
+    let grossSum = 0;
+    let taxSum = 0;
+    let netSum = 0;
+    for (const line of w.lines) {
+      if (
+        !isStrictNonNegInt(line.grossAmountCents) ||
+        !isStrictNonNegInt(line.estimatedTaxCents) ||
+        !isStrictNonNegInt(line.netAmountCents) ||
+        line.grossAmountCents - line.estimatedTaxCents !== line.netAmountCents
+      ) {
+        return false;
+      }
+      grossSum += line.grossAmountCents;
+      taxSum += line.estimatedTaxCents;
+      netSum += line.netAmountCents;
+    }
+    return (
+      grossSum === w.totalGrossCents &&
+      taxSum === w.totalEstimatedTaxCents &&
+      netSum === w.totalNetCents
+    );
+  });
+  const law24Passed = contributionsBalanced && withdrawalsBalanced;
+
+  // Lei 25: Validade de Regime Tributário & Revisão Fiscal (`taxNotesLastReviewedYear >= 2026`)
+  const validTaxModes: ReadonlySet<FireTaxCollectionMode> = new Set([
+    'darf_6015',
+    'withheld_irrf',
+    'exempt',
+  ]);
+  const law25Passed = fire.pillars.every(
+    (p) =>
+      validTaxModes.has(p.taxRegime.collectionMode) &&
+      isStrictNonNegInt(p.taxRegime.gainTaxBps) &&
+      p.taxRegime.gainTaxBps <= BPS_TOTAL &&
+      p.taxRegime.irpfGroupCode.trim().length > 0 &&
+      p.taxRegime.irpfItemCode.trim().length > 0 &&
+      Number.isInteger(p.taxRegime.taxNotesLastReviewedYear) &&
+      p.taxRegime.taxNotesLastReviewedYear >= 2026,
+  );
+
+  // Lei 26: Isolamento Estrito do Sandbox `__fire_whatif_`
+  const hasFireWhatIfLeak =
+    fire.pillars.some(
+      (p) =>
+        p.id.startsWith(FIRE_WHATIF_ID_PREFIX) ||
+        p.taxRegime.id.startsWith(FIRE_WHATIF_ID_PREFIX),
+    ) ||
+    fire.contributions.some((c) => c.id.startsWith(FIRE_WHATIF_ID_PREFIX)) ||
+    fire.withdrawals.some((w) => w.id.startsWith(FIRE_WHATIF_ID_PREFIX)) ||
+    fire.annualSnapshots.some((s) => s.id.startsWith(FIRE_WHATIF_ID_PREFIX));
+  const law26Passed = !hasFireWhatIfLeak;
+
+  laws.push(
+    {
+      lawNumber: 21,
+      title: 'Lei #21 — Soma Exata de Pesos FIRE (10.000 bps)',
+      passed: law21Passed,
+      detail: `${activeFirePillars.length} pilar(es) ativo(s) somando ${fireWeightSum} bps (exigido: ${BPS_TOTAL} bps).`,
+    },
+    {
+      lawNumber: 22,
+      title: 'Lei #22 — Centavos Inteiros & Não-Negatividade FIRE',
+      passed: law22Passed,
+      detail: law22Passed
+        ? 'Saldos, custos médios, taxas e fotos anuais em inteiros finitos >= 0.'
+        : 'Detectado valor negativo, -0 ou não inteiro no estado FIRE.',
+    },
+    {
+      lawNumber: 23,
+      title: 'Lei #23 — Isolamento FIRE × Caixa Mensal',
+      passed: law23Passed,
+      detail: law23Passed
+        ? 'Carteira FIRE totalmente desacoplada do Livre para Gastar mensal.'
+        : 'Detectado vazamento de pilar FIRE no snapshot operacional mensal.',
+    },
+    {
+      lawNumber: 24,
+      title: 'Lei #24 — Conservação de Aportes & Retiradas FIRE',
+      passed: law24Passed,
+      detail: `${fire.contributions.length} aporte(s) e ${fire.withdrawals.length} retirada(s) com soma e líquido exatos.`,
+    },
+    {
+      lawNumber: 25,
+      title: 'Lei #25 — Validade Tributária & Revisão Fiscal FIRE',
+      passed: law25Passed,
+      detail: `${fire.pillars.length} pilar(es) com regime fiscal válido e revisão >= 2026.`,
+    },
+    {
+      lawNumber: 26,
+      title: 'Lei #26 — Isolamento do Sandbox __fire_whatif_',
+      passed: law26Passed,
+      detail: law26Passed
+        ? 'Zero registros sintéticos (__fire_whatif_) persistidos na carteira real.'
+        : 'Detectado registro sintético __fire_whatif_ vazado na carteira real.',
+    },
+  );
 
   const passedCount = laws.filter((item) => item.passed).length;
 

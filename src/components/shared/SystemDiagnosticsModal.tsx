@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useFinanceData } from '../../context/FinanceContext';
+import { useFirePortfolio } from '../../context/FirePortfolioContext';
 import { runAllJuntoSelfTests } from '../../domain/runAllSelfTests';
 import { auditSnapshotInvariants } from '../../domain/runtimeInvariantAudit';
 import { SNAPSHOT_SCHEMA_VERSION } from '../../services/storagePersistence';
@@ -46,6 +47,7 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
   onClose,
 }) => {
   const { state, snapshot, syncStatus } = useFinanceData();
+  const { fireState } = useFirePortfolio();
   const [activeTab, setActiveTab] = useState<'integrity' | 'dopamine'>('integrity');
   const [runCounter, setRunCounter] = useState(0);
   const [showLawsList, setShowLawsList] = useState(true);
@@ -68,7 +70,7 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
   const diagnostics = useMemo(() => {
     if (!isOpen) return null;
     const testsReport = runAllJuntoSelfTests();
-    const lawsReport = auditSnapshotInvariants(state, snapshot);
+    const lawsReport = auditSnapshotInvariants(state, snapshot, fireState);
     const storageKB = measureJuntoLocalStorageKB();
     return {
       testsReport,
@@ -76,7 +78,7 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
       storageKB,
       runIndex: runCounter,
     };
-  }, [isOpen, runCounter, snapshot, state]);
+  }, [fireState, isOpen, runCounter, snapshot, state]);
 
   if (!isOpen || !diagnostics) return null;
 

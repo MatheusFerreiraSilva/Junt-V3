@@ -200,3 +200,10 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - **`Casal → E Se?` (`WhatIfEntryView.tsx`):** Parede de vidro (`Simulação isolada · nada mexe no seu dinheiro real`), 4 presets em 1 toque blindados por perfil (`+2 plantões` só em `medical_shift` / `Renda extra` nos demais), painel `Hoje vs. No cenário` com `<AnimatedNumberRoll />`, até 3 rascunhos locais (`junto_whatif_drafts_v1`) e pontes conscientes (`Mandar pro Escudo` → `<PotMovementModal />`, `Agendar plantão`, `Anotar entrada`, `Ajustar metas`). Nota honesta de desambiguação para `Simular liberdade (10–30 anos)` (`V2-31`).
 - **`Ritual do Café` (`CoffeeRitualView.tsx`):** Acessível por `Casal`, `⌘K` (`"ritual do café"`), `Sidebar`, `What-If` e `Diagnóstico → Dopamina`. Janela oficial dias `25–5`; fora dela exibe badge **`Modo Prévia`** (`Testar fechamento (sem salvar)`). Navegação `ArrowLeft`/`ArrowRight`/`Esc`, barra `1/7..7/7`, intenção sanitizada (`<= 140` chars), selo idempotente (`MONTHLY_CLOSING_COMPLETED`), `Carta do Café` pro WhatsApp (`Copiar carta` / `Compartilhar`) e gaveta `Histórico` de temporadas fechadas.
 - **`Diagnóstico → Dopamina`:** Novos controles `Simular janela do Café (25–5)` (apenas em memória) e `Abrir prévia guiada dos 7 atos`.
+
+## Adendo V2-25 — `Patrimônio` 2×2, `Liberdade`, `Carteira` & `⌘K`
+- **`Patrimônio`:** 4 blocos (`Escudo`, `3 Potes`, `Liberdade`, `Carteira`). Dentro de `3 Potes`, pílulas internas `Potes | Projeções | Sobras` preservam acesso completo às telas existentes sem órfãos.
+- **`Liberdade` (`FireFreedomEntryView.tsx`):** Onboarding de 1 clique (`Ativar Liberdade`) sem alterar `Cockpit → Livre Hoje` nem o `Escudo`, exibindo `R$ 0,00`, `SWR 4,0% | 3,5%`, retorno real `5,0%` e prévia dos 5 marcos.
+- **`Carteira` (`FirePortfolioEntryView.tsx`):** Barra estática `45/25/15/15`, 4 cards de ETFs (`DARF 6015` / `Retido na fonte`, IRPF `Grupo 07 · Cód. 09 / 08`), botões reais `Exportar JSON`, `Exportar CSV`, `Importar backup` e `Restaurar preset` em 2 passos.
+- **Sinônimos `⌘K`:** `wrld11`, `imab11`, `b5p211`, `divo11`, `darf 6015`, `swr`, `coast fire`, `fechamento mensal` e `26 leis`.
+

@@ -1,0 +1,610 @@
+import {
+  BPS_TOTAL,
+  FIRE_SCHEMA_VERSION,
+  FIRE_WHATIF_ID_PREFIX,
+  type FireAssetOwnerScope,
+  type FireAssetPillar,
+  type FireBackupEnvelope,
+  type FireContributionRecord,
+  type FireHorizonSettings,
+  type FirePillarCategory,
+  type FirePillarColorToken,
+  type FirePortfolioState,
+  type FireTaxCollectionMode,
+  type FireTaxRegime,
+  type FireWithdrawalRecord,
+  type FireAnnualSnapshot,
+} from '../types/fire';
+import { formatBRL } from '../utils/currency';
+import { sumPillarTargetWeightsBps } from './firePortfolioDefaults';
+
+const DANGEROUS_KEYS: ReadonlySet<string> = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+]);
+
+const VALID_COLLECTION_MODES: ReadonlySet<FireTaxCollectionMode> = new Set([
+  'darf_6015',
+  'withheld_irrf',
+  'exempt',
+]);
+
+const VALID_OWNER_SCOPES: ReadonlySet<FireAssetOwnerScope> = new Set([
+  'joint',
+  'partnerA',
+  'partnerB',
+]);
+
+const VALID_CATEGORIES: ReadonlySet<FirePillarCategory> = new Set([
+  'equity_global',
+  'fixed_income_inflation',
+  'fixed_income_short_inflation',
+  'equity_brazil_dividends',
+]);
+
+const VALID_COLOR_TOKENS: ReadonlySet<FirePillarColorToken> = new Set([
+  'cobalt',
+  'emerald',
+  'amber',
+  'coral',
+]);
+
+export type FireJsonParseResult =
+  | { ok: true; state: FirePortfolioState }
+  | { ok: false; error: string };
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStrictNonNegativeInt(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    Number.isInteger(value) &&
+    !Object.is(value, -0) &&
+    value >= 0
+  );
+}
+
+function isStrictNonNegativeBps(value: unknown): value is number {
+  return isStrictNonNegativeInt(value) && value <= BPS_TOTAL;
+}
+
+function isValidStringId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.trim().length > 0 &&
+    !value.startsWith(FIRE_WHATIF_ID_PREFIX)
+  );
+}
+
+/**
+ * Varre profundamente o JSON bruto (e seu texto) em busca de chaves perigosas
+ * para bloquear ataques de prototype pollution.
+ */
+function hasDangerousObjectKeys(rawJson: string, parsed: unknown): boolean {
+  if (/"(__proto__|constructor|prototype)"\s*:/.test(rawJson)) {
+    return true;
+  }
+
+  const stack: unknown[] = [parsed];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (Array.isArray(current)) {
+      for (const item of current) stack.push(item);
+      continue;
+    }
+    if (isPlainRecord(current)) {
+      for (const key of Object.getOwnPropertyNames(current)) {
+        if (DANGEROUS_KEYS.has(key)) return true;
+        stack.push(current[key]);
+      }
+    }
+  }
+  return false;
+}
+
+function parseTaxRegime(raw: unknown): FireTaxRegime | null {
+  if (!isPlainRecord(raw)) return null;
+  if (!isValidStringId(raw.id)) return null;
+  if (typeof raw.label !== 'string' || typeof raw.shortBadge !== 'string') {
+    return null;
+  }
+  if (
+    typeof raw.collectionMode !== 'string' ||
+    !VALID_COLLECTION_MODES.has(raw.collectionMode as FireTaxCollectionMode)
+  ) {
+    return null;
+  }
+  if (!isStrictNonNegativeBps(raw.gainTaxBps)) return null;
+  if (
+    raw.dayTradeTaxBps !== undefined &&
+    !isStrictNonNegativeBps(raw.dayTradeTaxBps)
+  ) {
+    return null;
+  }
+  if (
+    typeof raw.has20kMonthlyExemption !== 'boolean' ||
+    typeof raw.hasComeCotas !== 'boolean' ||
+    typeof raw.hasIof !== 'boolean'
+  ) {
+    return null;
+  }
+  if (
+    typeof raw.irpfGroupCode !== 'string' ||
+    typeof raw.irpfItemCode !== 'string'
+  ) {
+    return null;
+  }
+  if (
+    raw.darfCode !== undefined &&
+    typeof raw.darfCode !== 'string'
+  ) {
+    return null;
+  }
+  if (
+    raw.darfMinimumCents !== undefined &&
+    !isStrictNonNegativeInt(raw.darfMinimumCents)
+  ) {
+    return null;
+  }
+  if (
+    typeof raw.taxNotesLastReviewedYear !== 'number' ||
+    !Number.isInteger(raw.taxNotesLastReviewedYear) ||
+    raw.taxNotesLastReviewedYear < 2020 ||
+    raw.taxNotesLastReviewedYear > 2100
+  ) {
+    return null;
+  }
+
+  const regime: FireTaxRegime = {
+    id: raw.id,
+    label: raw.label,
+    shortBadge: raw.shortBadge,
+    collectionMode: raw.collectionMode as FireTaxCollectionMode,
+    gainTaxBps: raw.gainTaxBps,
+    has20kMonthlyExemption: raw.has20kMonthlyExemption,
+    hasComeCotas: raw.hasComeCotas,
+    hasIof: raw.hasIof,
+    irpfGroupCode: raw.irpfGroupCode,
+    irpfItemCode: raw.irpfItemCode,
+    taxNotesLastReviewedYear: raw.taxNotesLastReviewedYear,
+  };
+  if (raw.dayTradeTaxBps !== undefined) {
+    regime.dayTradeTaxBps = raw.dayTradeTaxBps;
+  }
+  if (raw.darfCode !== undefined) {
+    regime.darfCode = raw.darfCode;
+  }
+  if (raw.darfMinimumCents !== undefined) {
+    regime.darfMinimumCents = raw.darfMinimumCents;
+  }
+  return regime;
+}
+
+function parsePillar(raw: unknown): FireAssetPillar | null {
+  if (!isPlainRecord(raw)) return null;
+  if (!isValidStringId(raw.id)) return null;
+  if (
+    typeof raw.ticker !== 'string' ||
+    raw.ticker.trim().length === 0 ||
+    typeof raw.displayName !== 'string' ||
+    typeof raw.roleLabel !== 'string' ||
+    typeof raw.updatedAt !== 'string' ||
+    typeof raw.isActive !== 'boolean'
+  ) {
+    return null;
+  }
+  if (
+    typeof raw.category !== 'string' ||
+    !VALID_CATEGORIES.has(raw.category as FirePillarCategory)
+  ) {
+    return null;
+  }
+  if (
+    typeof raw.colorToken !== 'string' ||
+    !VALID_COLOR_TOKENS.has(raw.colorToken as FirePillarColorToken)
+  ) {
+    return null;
+  }
+  if (
+    typeof raw.ownerScope !== 'string' ||
+    !VALID_OWNER_SCOPES.has(raw.ownerScope as FireAssetOwnerScope)
+  ) {
+    return null;
+  }
+  if (
+    !isStrictNonNegativeBps(raw.targetWeightBps) ||
+    !isStrictNonNegativeBps(raw.adminFeeBps) ||
+    !isStrictNonNegativeInt(raw.currentBalanceCents) ||
+    !isStrictNonNegativeInt(raw.costBasisCents)
+  ) {
+    return null;
+  }
+  const taxRegime = parseTaxRegime(raw.taxRegime);
+  if (!taxRegime) return null;
+
+  return {
+    id: raw.id,
+    ticker: raw.ticker.trim().toUpperCase(),
+    displayName: raw.displayName,
+    roleLabel: raw.roleLabel,
+    category: raw.category as FirePillarCategory,
+    colorToken: raw.colorToken as FirePillarColorToken,
+    targetWeightBps: raw.targetWeightBps,
+    adminFeeBps: raw.adminFeeBps,
+    currentBalanceCents: raw.currentBalanceCents,
+    costBasisCents: raw.costBasisCents,
+    ownerScope: raw.ownerScope as FireAssetOwnerScope,
+    taxRegime,
+    isActive: raw.isActive,
+    updatedAt: raw.updatedAt,
+  };
+}
+
+function parseSettings(raw: unknown): FireHorizonSettings | null {
+  if (!isPlainRecord(raw)) return null;
+  if (
+    !isStrictNonNegativeInt(raw.monthlyTargetSpendCents) ||
+    !isStrictNonNegativeInt(raw.extraBufferCents) ||
+    !isStrictNonNegativeBps(raw.swrBps) ||
+    raw.swrBps < 100 ||
+    raw.swrBps > 1000 ||
+    !isStrictNonNegativeBps(raw.realReturnBps) ||
+    !isStrictNonNegativeBps(raw.inflationBps) ||
+    !isStrictNonNegativeBps(raw.rebalanceBandBps)
+  ) {
+    return null;
+  }
+  const settings: FireHorizonSettings = {
+    monthlyTargetSpendCents: raw.monthlyTargetSpendCents,
+    extraBufferCents: raw.extraBufferCents,
+    swrBps: raw.swrBps,
+    realReturnBps: raw.realReturnBps,
+    inflationBps: raw.inflationBps,
+    rebalanceBandBps: raw.rebalanceBandBps,
+  };
+  if (raw.targetAgeYears !== undefined) {
+    if (!isStrictNonNegativeInt(raw.targetAgeYears) || raw.targetAgeYears > 120) {
+      return null;
+    }
+    settings.targetAgeYears = raw.targetAgeYears;
+  }
+  if (raw.currentAgeYears !== undefined) {
+    if (!isStrictNonNegativeInt(raw.currentAgeYears) || raw.currentAgeYears > 120) {
+      return null;
+    }
+    settings.currentAgeYears = raw.currentAgeYears;
+  }
+  return settings;
+}
+
+function parseContributions(raw: unknown): FireContributionRecord[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: FireContributionRecord[] = [];
+  for (const item of raw) {
+    if (!isPlainRecord(item)) return null;
+    if (
+      !isValidStringId(item.id) ||
+      typeof item.date !== 'string' ||
+      typeof item.createdAt !== 'string' ||
+      !isStrictNonNegativeInt(item.totalAmountCents) ||
+      !Array.isArray(item.lines)
+    ) {
+      return null;
+    }
+    const lines: FireContributionRecord['lines'] = [];
+    for (const line of item.lines) {
+      if (!isPlainRecord(line)) return null;
+      if (
+        !isValidStringId(line.pillarId) ||
+        typeof line.ticker !== 'string' ||
+        !isStrictNonNegativeInt(line.amountCents)
+      ) {
+        return null;
+      }
+      lines.push({
+        pillarId: line.pillarId,
+        ticker: line.ticker,
+        amountCents: line.amountCents,
+      });
+    }
+    const record: FireContributionRecord = {
+      id: item.id,
+      date: item.date,
+      totalAmountCents: item.totalAmountCents,
+      lines,
+      createdAt: item.createdAt,
+    };
+    if (typeof item.note === 'string') record.note = item.note;
+    out.push(record);
+  }
+  return out;
+}
+
+function parseWithdrawals(raw: unknown): FireWithdrawalRecord[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: FireWithdrawalRecord[] = [];
+  for (const item of raw) {
+    if (!isPlainRecord(item)) return null;
+    if (
+      !isValidStringId(item.id) ||
+      typeof item.date !== 'string' ||
+      typeof item.createdAt !== 'string' ||
+      !isStrictNonNegativeInt(item.totalGrossCents) ||
+      !isStrictNonNegativeInt(item.totalEstimatedTaxCents) ||
+      !isStrictNonNegativeInt(item.totalNetCents) ||
+      !Array.isArray(item.lines)
+    ) {
+      return null;
+    }
+    const lines: FireWithdrawalRecord['lines'] = [];
+    for (const line of item.lines) {
+      if (!isPlainRecord(line)) return null;
+      if (
+        !isValidStringId(line.pillarId) ||
+        typeof line.ticker !== 'string' ||
+        !isStrictNonNegativeInt(line.grossAmountCents) ||
+        !isStrictNonNegativeInt(line.estimatedTaxCents) ||
+        !isStrictNonNegativeInt(line.netAmountCents) ||
+        typeof line.collectionMode !== 'string' ||
+        !VALID_COLLECTION_MODES.has(line.collectionMode as FireTaxCollectionMode)
+      ) {
+        return null;
+      }
+      lines.push({
+        pillarId: line.pillarId,
+        ticker: line.ticker,
+        grossAmountCents: line.grossAmountCents,
+        estimatedTaxCents: line.estimatedTaxCents,
+        netAmountCents: line.netAmountCents,
+        collectionMode: line.collectionMode as FireTaxCollectionMode,
+      });
+    }
+    const record: FireWithdrawalRecord = {
+      id: item.id,
+      date: item.date,
+      totalGrossCents: item.totalGrossCents,
+      totalEstimatedTaxCents: item.totalEstimatedTaxCents,
+      totalNetCents: item.totalNetCents,
+      lines,
+      createdAt: item.createdAt,
+    };
+    if (typeof item.note === 'string') record.note = item.note;
+    out.push(record);
+  }
+  return out;
+}
+
+function parseAnnualSnapshots(raw: unknown): FireAnnualSnapshot[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: FireAnnualSnapshot[] = [];
+  for (const item of raw) {
+    if (!isPlainRecord(item)) return null;
+    if (
+      !isValidStringId(item.id) ||
+      typeof item.year !== 'number' ||
+      !Number.isInteger(item.year) ||
+      item.year < 1990 ||
+      item.year > 2200 ||
+      typeof item.recordedAt !== 'string' ||
+      !isStrictNonNegativeInt(item.totalBalanceCents) ||
+      !isStrictNonNegativeInt(item.totalCostBasisCents) ||
+      !isStrictNonNegativeBps(item.inflationBpsUsed) ||
+      !Array.isArray(item.pillarBalances)
+    ) {
+      return null;
+    }
+    const pillarBalances: FireAnnualSnapshot['pillarBalances'] = [];
+    for (const pb of item.pillarBalances) {
+      if (!isPlainRecord(pb)) return null;
+      if (
+        !isValidStringId(pb.pillarId) ||
+        typeof pb.ticker !== 'string' ||
+        !isStrictNonNegativeInt(pb.balanceCents) ||
+        !isStrictNonNegativeInt(pb.costBasisCents)
+      ) {
+        return null;
+      }
+      pillarBalances.push({
+        pillarId: pb.pillarId,
+        ticker: pb.ticker,
+        balanceCents: pb.balanceCents,
+        costBasisCents: pb.costBasisCents,
+      });
+    }
+    out.push({
+      id: item.id,
+      year: item.year,
+      recordedAt: item.recordedAt,
+      totalBalanceCents: item.totalBalanceCents,
+      totalCostBasisCents: item.totalCostBasisCents,
+      inflationBpsUsed: item.inflationBpsUsed,
+      pillarBalances,
+    });
+  }
+  return out;
+}
+
+/**
+ * Serializa o estado da Carteira & Liberdade em envelope JSON versionado.
+ */
+export function exportFirePortfolioToJson(state: FirePortfolioState): string {
+  const envelope: FireBackupEnvelope = {
+    app: 'Juntô',
+    module: 'fire_portfolio',
+    schemaVersion: FIRE_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    payload: state,
+  };
+  return JSON.stringify(envelope, null, 2);
+}
+
+/**
+ * Valida e interpreta um backup JSON da Carteira & Liberdade.
+ * Nunca lança exceção; retorna `{ ok: false, error }` para qualquer violação.
+ */
+export function validateAndParseFirePortfolioJson(
+  rawJson: string,
+): FireJsonParseResult {
+  if (typeof rawJson !== 'string' || rawJson.trim().length === 0) {
+    return { ok: false, error: 'Arquivo JSON vazio ou ilegível.' };
+  }
+
+  // Rejeita `-0` explícito em campos numéricos antes do JSON.parse
+  if (/:\s*-0(?:\s*[,}\]]|$)/.test(rawJson)) {
+    return { ok: false, error: 'Detectado valor monetário inválido (-0).' };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return { ok: false, error: 'Formato JSON inválido ou corrompido.' };
+  }
+
+  if (!isPlainRecord(parsed)) {
+    return { ok: false, error: 'Estrutura raiz do backup deve ser um objeto.' };
+  }
+
+  if (hasDangerousObjectKeys(rawJson, parsed)) {
+    return {
+      ok: false,
+      error: 'Backup rejeitado por conter chaves não permitidas.',
+    };
+  }
+
+  if (parsed.schemaVersion !== FIRE_SCHEMA_VERSION) {
+    return {
+      ok: false,
+      error: `Versão de schema não suportada (esperada v${FIRE_SCHEMA_VERSION}).`,
+    };
+  }
+
+  const candidate = isPlainRecord(parsed.payload) ? parsed.payload : parsed;
+  if (candidate.schemaVersion !== FIRE_SCHEMA_VERSION) {
+    return {
+      ok: false,
+      error: `Versão interna do estado inválida (esperada v${FIRE_SCHEMA_VERSION}).`,
+    };
+  }
+
+  if (typeof candidate.isEnabled !== 'boolean' || typeof candidate.updatedAt !== 'string') {
+    return { ok: false, error: 'Metadados obrigatórios ausentes no backup.' };
+  }
+
+  const settings = parseSettings(candidate.settings);
+  if (!settings) {
+    return { ok: false, error: 'Configurações de horizonte ou taxas inválidas.' };
+  }
+
+  if (!Array.isArray(candidate.pillars) || candidate.pillars.length === 0) {
+    return { ok: false, error: 'O backup precisa conter ao menos 1 pilar ativo.' };
+  }
+
+  const pillars: FireAssetPillar[] = [];
+  for (const rawPillar of candidate.pillars) {
+    const parsedPillar = parsePillar(rawPillar);
+    if (!parsedPillar) {
+      return {
+        ok: false,
+        error:
+          'Um ou mais pilares possuem valores inválidos, modo fiscal desconhecido ou ID reservado.',
+      };
+    }
+    pillars.push(parsedPillar);
+  }
+
+  const weightSum = sumPillarTargetWeightsBps(pillars);
+  if (weightSum !== BPS_TOTAL) {
+    return {
+      ok: false,
+      error: `A soma dos pesos ativos deve ser exatamente 100% (10.000 bps). Recebido: ${weightSum} bps.`,
+    };
+  }
+
+  const contributions = parseContributions(candidate.contributions);
+  const withdrawals = parseWithdrawals(candidate.withdrawals);
+  const annualSnapshots = parseAnnualSnapshots(candidate.annualSnapshots);
+  if (!contributions || !withdrawals || !annualSnapshots) {
+    return {
+      ok: false,
+      error: 'Histórico de aportes, retiradas ou fotos anuais contém dados inválidos.',
+    };
+  }
+
+  return {
+    ok: true,
+    state: {
+      schemaVersion: FIRE_SCHEMA_VERSION,
+      isEnabled: candidate.isEnabled,
+      settings,
+      pillars,
+      contributions,
+      withdrawals,
+      annualSnapshots,
+      updatedAt: candidate.updatedAt,
+    },
+  };
+}
+
+/**
+ * Escapa uma célula CSV prevenindo CSV Formula Injection (OWASP).
+ */
+export function escapeCsvCell(value: string | number): string {
+  const str = String(value);
+  const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  const escaped = neutralized.replace(/"/g, '""');
+  return `"${escaped}"`;
+}
+
+/**
+ * Exporta um snapshot CSV seguro da Carteira de ETFs com proteção contra formula injection.
+ */
+export function exportFirePortfolioSnapshotCsv(
+  state: FirePortfolioState,
+): string {
+  const header = [
+    'ticker',
+    'nome',
+    'papel',
+    'categoria',
+    'peso_alvo_bps',
+    'taxa_adm_bps',
+    'saldo_centavos',
+    'saldo_brl',
+    'custo_medio_centavos',
+    'custo_medio_brl',
+    'regime_fiscal',
+    'irpf_grupo',
+    'irpf_codigo',
+    'ano_revisao_fiscal',
+  ]
+    .map(escapeCsvCell)
+    .join(',');
+
+  const rows = state.pillars.map((pillar) =>
+    [
+      pillar.ticker,
+      pillar.displayName,
+      pillar.roleLabel,
+      pillar.category,
+      pillar.targetWeightBps,
+      pillar.adminFeeBps,
+      pillar.currentBalanceCents,
+      formatBRL(pillar.currentBalanceCents),
+      pillar.costBasisCents,
+      formatBRL(pillar.costBasisCents),
+      pillar.taxRegime.shortBadge,
+      pillar.taxRegime.irpfGroupCode,
+      pillar.taxRegime.irpfItemCode,
+      pillar.taxRegime.taxNotesLastReviewedYear,
+    ]
+      .map(escapeCsvCell)
+      .join(','),
+  );
+
+  return [header, ...rows].join('\n');
+}

@@ -8,6 +8,7 @@ import { runDecisionArenaAndQuarantineSelfTests } from './decisionArenaAndQuaran
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
 import { runDopamineAudioAndVisualContractsSelfTests } from './dopamineAudioAndVisualContracts.selftest';
 import { runDopamineDirectorSelfTests } from './dopamineDirector.selftest';
+import { runFireSkeletonAndInvariantsSelfTests } from './fireSkeletonAndInvariants.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
 import { runMonthlyClosingEngineSelfTests } from './monthlyClosingEngine.selftest';
@@ -55,7 +56,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 31 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-24)
+ * Executa todas as 32 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-25)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -96,6 +97,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-22 — Arena Decisão (3 Caminhos) & Ciclo Completo Pausa de 48h Idempotente', run: runDecisionArenaAndQuarantineSelfTests },
     { name: 'Etapa V2-23 — Simulador "E Se?" do Mês & Casal (Isolamento __whatif_, Presets & Rascunhos)', run: runWhatIfWorkbenchSelfTests },
     { name: 'Etapa V2-24 — Ritual do Café em 7 Atos (Prévia/Oficial, Idempotência & Carta WhatsApp)', run: runCoffeeRitualSelfTests },
+    { name: 'Etapa V2-25 — Esqueleto FIRE & Carteira (4 ETFs, Backup Seguro, Leis #21–#26 & ⌘K)', run: runFireSkeletonAndInvariantsSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

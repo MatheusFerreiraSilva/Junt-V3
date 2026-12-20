@@ -92,14 +92,14 @@ export function runMicroenvironmentConfigSelfTests(): {
   );
   results.push('Adaptação por ProfileMode (medical_shift 16 blocos vs couple_standard 15 ativos) validada');
 
-  // 3. Patrimônio desacoplado (Escudo D+0, 3 Potes, Juros & Sobras) + KPIs vivos
+  // 3. Patrimônio desacoplado (Escudo, 3 Potes, Liberdade & Carteira) + KPIs vivos
   const wealthIds = medMap.wealth.subModules.map((s) => s.id);
   assert(
     wealthIds.includes('shield') &&
       wealthIds.includes('pots') &&
-      wealthIds.includes('projections') &&
-      wealthIds.includes('windfall'),
-    'Super-Aba Patrimônio deve conter shield, pots, projections e windfall.',
+      wealthIds.includes('fire_freedom') &&
+      wealthIds.includes('fire_portfolio'),
+    'Super-Aba Patrimônio deve conter shield, pots, fire_freedom e fire_portfolio.',
   );
   const potsBadge = medMap.wealth.subModules.find((s) => s.id === 'pots')?.badgeText ?? '';
   const shieldBadge = medMap.wealth.subModules.find((s) => s.id === 'shield')?.badgeText ?? '';
@@ -107,7 +107,7 @@ export function runMicroenvironmentConfigSelfTests(): {
     potsBadge.includes('R$') && shieldBadge.includes('meses') && shieldBadge.includes(','),
     `KPIs do Patrimônio devem formatar BRL e meses com vírgula (obtido: ${potsBadge} | ${shieldBadge}).`,
   );
-  results.push('Patrimônio em 4 blocos (Escudo, 3 Potes, Juros & Sobras) com KPIs vivos validado');
+  results.push('Patrimônio em 4 blocos (Escudo, 3 Potes, Liberdade & Carteira) com KPIs vivos validado');
 
   // 4. Conversão retrocompatível de rotas legadas da V1
   const legacyRoutes: LegacyNavDestination[] = [
