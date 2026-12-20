@@ -8,6 +8,8 @@ import { runDecisionArenaAndQuarantineSelfTests } from './decisionArenaAndQuaran
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
 import { runDopamineAudioAndVisualContractsSelfTests } from './dopamineAudioAndVisualContracts.selftest';
 import { runDopamineDirectorSelfTests } from './dopamineDirector.selftest';
+import { runFireIndependenceEngineSelfTests } from './fireIndependenceEngine.selftest';
+import { runFirePortfolioEnginesSelfTests } from './firePortfolioEngines.selftest';
 import { runFireSkeletonAndInvariantsSelfTests } from './fireSkeletonAndInvariants.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
@@ -56,7 +58,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 32 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-25)
+ * Executa todas as 34 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-27)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -98,6 +100,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-23 — Simulador "E Se?" do Mês & Casal (Isolamento __whatif_, Presets & Rascunhos)', run: runWhatIfWorkbenchSelfTests },
     { name: 'Etapa V2-24 — Ritual do Café em 7 Atos (Prévia/Oficial, Idempotência & Carta WhatsApp)', run: runCoffeeRitualSelfTests },
     { name: 'Etapa V2-25 — Esqueleto FIRE & Carteira (4 ETFs, Backup Seguro, Leis #21–#26 & ⌘K)', run: runFireSkeletonAndInvariantsSelfTests },
+    { name: 'Etapa V2-26 — Motor P13 Liberdade (SWR, Fisher, Coast FIRE, 3 Degraus, Saque Único & 5 Marcos)', run: runFireIndependenceEngineSelfTests },
+    { name: 'Etapa V2-27 — Motores P14 Carteira (Hamilton, Zero-IR, Radar ±5pp, Gross-Up, Escudo Amarelo & DARF 6015)', run: runFirePortfolioEnginesSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

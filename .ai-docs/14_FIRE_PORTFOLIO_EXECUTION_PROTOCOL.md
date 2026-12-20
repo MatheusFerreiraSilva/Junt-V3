@@ -1,8 +1,8 @@
 # 14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL — Protocolo de Execução da Carteira (4 ETFs & Fiscal Brasil 2026)
 
-> **Versão:** 1.0 (Etapa V2-25 — Abertura da Onda C em `2026-12-20`)  
-> **Escopo:** Preset oficial dos 4 ETFs brasileiros, esquema tributário extensível (`taxRegime`), contratos de alocação/rebalanceamento/retirada (para `V2-27`), segurança de backup JSON/CSV e aviso educacional.  
-> **Status nesta etapa:** **Esqueleto Estrutural** — preset zerado (`R$ 0,00`), visualização estática `45/25/15/15`, export/import seguro e auditoria das **Leis #21–#26**. Motores `contributionAllocationEngine.ts` e `fireWithdrawalEngine.ts` entram exclusivamente na **Etapa V2-27**.
+> **Versão:** 1.1 (Etapa V2-27 concluída em `2026-12-20`)  
+> **Escopo:** Preset oficial dos 4 ETFs brasileiros, esquema tributário extensível (`taxRegime`), motores puros implementados em `src/domain/contributionAllocationEngine.ts` e `src/domain/fireWithdrawalEngine.ts` (**Suíte #34**), segurança de backup JSON/CSV e aviso educacional.  
+> **Status atual:** **Esqueleto + Motores Matemáticos Puros concluídos**. UI completa de aportes/saques/rebalanceamento entra em `V2-28..V2-31`.
 
 ---
 
@@ -20,11 +20,13 @@ O **Juntô** adota uma filosofia de execução calma e baseada em índices amplo
 
 | Ticker | Papel na Carteira | Categoria | Peso (`Bps`) | Peso (`%`) | Taxa Adm. Ref. (`Bps`) | Cor WCAG AA | Tributação no Resgate/Venda |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- | :--- |
-| **`WRLD11`** | Crescimento Global (ações mundiais) | `equity_global` | `4500` | **45%** | `30` (`0,30%`) | `cobalt` | **DARF 6015** (15% sobre ganho) |
+| **`WRLD11`** | Crescimento Global (ações mundiais) | `equity_global` | `4500` | **45%** | `30` (ref. mercado `0,36%`) | `cobalt` | **DARF 6015** (15% sobre ganho) |
 | **`IMAB11`** | Proteção Inflação Longa (NTN-B) | `fixed_income_inflation` | `2500` | **25%** | `25` (`0,25%`) | `emerald` | **Retido na fonte** (15% IRRF) |
 | **`B5P211`** | Amortecedor Inflação Curta (até 5 anos) | `fixed_income_short_inflation` | `1500` | **15%** | `20` (`0,20%`) | `amber` | **Retido na fonte** (15% IRRF) |
 | **`DIVO11`** | Ações Brasil Dividendos (IDIV) | `equity_brazil_dividends` | `1500` | **15%** | `50` (`0,50%`) | `coral` | **DARF 6015** (15% sobre ganho) |
 | **Total** | — | — | **`10000`** | **`100%`** | — | — | — |
+
+> **Nota sobre Taxas de Administração (Dez/2026):** Taxas oficiais de referência: `WRLD11 0,36%` (incluindo fundo subjacente; `firePortfolioDefaults.ts` preserva `30 bps` por retrocompatibilidade da Suíte #32), `IMAB11 0,25%`, `B5P211 0,20%`, `DIVO11 0,50%`.
 
 > **Invariante (Lei #21):** A soma de `targetWeightBps` dos pilares ativos deve ser **exatamente `10.000 bps`**. Qualquer desvio bloqueia salvamento ou importação de backup.
 
@@ -38,7 +40,9 @@ O **Juntô** adota uma filosofia de execução calma e baseada em índices amplo
 - **Alíquota operação comum (swing trade):** **`15%` (`1500 bps`)** sobre o ganho líquido de capital.
 - **Alíquota day trade:** **`20%` (`2000 bps`)** sobre o ganho líquido.
 - **Isenção de R$ 20.000/mês:** **NÃO se aplica a ETFs** (apenas a ações à vista). Qualquer venda com lucro gera imposto devido.
-- **Recolhimento:** **`DARF código 6015`** pago pelo investidor até o último dia útil do mês seguinte ao da venda (valor mínimo de guia: **`R$ 10,00`** / `1000` cents; valores abaixo acumulam para os próximos meses).
+- **Recolhimento:** **`DARF código 6015`** pago pelo investidor até o último dia útil do mês seguinte ao da venda (valor mínimo de guia: **`R$ 10,00`** / `1000` cents pela Lei 9.430/1996, art. 68; valores abaixo acumulam para os próximos meses).
+- **IRRF "dedo-duro" (`0,005%`):** Exposto apenas como estimativa informativa (`irrfDedoDuroEstimateCents`) nas vendas de `darf_6015`.
+- **Compensação de prejuízo:** Exclusiva entre ativos **`darf_6015`** (nunca compensa IRRF retido na fonte de `IMAB11`/`B5P211`).
 - **Declaração IRPF:** Ficha *Bens e Direitos* → **Grupo `07` (Fundos), Código `09` (Demais Fundos de Índice de Mercado)**.
 
 ### 3.2. ETFs de Renda Fixa (`IMAB11`, `B5P211`) — Regime `etf_rf_br_2026`
@@ -103,8 +107,21 @@ Se uma nova lei entrar em vigor no futuro, basta registrar um novo `FireTaxRegim
 
 ---
 
-## 6. Escopo de Persistência na `V2-25`
+## 6. API Exportada (`V2-27`) & Persistência Local
 
 - **Chave local isolada:** `junto_fire_portfolio_v1` (`src/services/fireStoragePersistence.ts`).
 - **Zero alterações** em `src/context/FinanceContext.tsx` e `firestore.rules`.
 - **Sincronização Firestore:** prevista exclusivamente para a **Etapa V2-38**.
+- **`src/domain/contributionAllocationEngine.ts`:**
+  - `allocateByHamilton(totalCents, weights)` (Maiores Restos exato em `BigInt`, desempate: resto → peso → menor índice)
+  - `computePortfolioDriftRadar(pillars, toleranceBps = 500)` (`balanced | overweight | underweight`, alerta em `absDriftBps >= toleranceBps`)
+  - `planFireContribution(input)` (`standard_hamilton | zero_ir_deficit | zero_ir_min_orders`, `requiresSell: false`, cotas inteiras + troco)
+  - `applyContributionToPortfolioState(state, plan, meta)` (rejeita `__fire_whatif_` — Lei #26; grava `totalAmountCents` executado + `residualTotalCents` — Lei #24)
+  - `formatContributionOrdersText(plan)`
+- **`src/domain/fireWithdrawalEngine.ts`:**
+  - `computeSinglePillarSaleTax(pillar, grossSaleCents)` (lê exclusivamente `pillar.taxRegime.gainTaxBps` e `collectionMode`)
+  - `computeGrossUpForNetTarget(pillar, netTargetCents)` (menor bruto inteiro via busca binária)
+  - `evaluateDarf6015Rule(input)` (compensação exclusiva RV + acúmulo `< R$ 10,00`)
+  - `computeYellowShieldAutonomy(pillars, monthlyTargetExpenseCents)` (`category === 'fixed_income_short_inflation'`, autonomia pós-IR)
+  - `planFireWithdrawal(input)` (water-filling ponto fixo `<= 30` ciclos + `proportional_fallback` + modo crise `yellow_shield_crisis` com overflow opcional)
+  - `applyWithdrawalToPortfolioState(state, plan, meta)` (rejeita `__fire_whatif_` — Lei #26; preserva `gross - tax === net` — Lei #24)

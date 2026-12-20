@@ -1,8 +1,8 @@
 # 13_FIRE_INDEPENDENCE_PROTOCOL — Protocolo de Independência Financeira (Liberdade)
 
-> **Versão:** 1.0 (Etapa V2-25 — Abertura da Onda C em `2026-12-20`)  
-> **Escopo:** Contrato conceitual, glossário humanizado, especificação matemática de referência (para implementação em `V2-26`) e marcos cinematográficos (para `V2-32`).  
-> **Status nesta etapa:** **Esqueleto Estrutural** — schema, persistência local isolada, backup/restore seguro, onboarding de 1 clique e invariantes (`Leis #21–#26`). O motor `fireIndependenceEngine.ts` entra exclusivamente na **Etapa V2-26**.
+> **Versão:** 1.1 (Etapa V2-26 concluída em `2026-12-20`)  
+> **Escopo:** Contrato conceitual, glossário humanizado, especificação matemática e API pura implementada em `src/domain/fireIndependenceEngine.ts` (**Suíte #33**), mais marcos cinematográficos (para `V2-32`).  
+> **Status atual:** **Esqueleto + Motor Matemático Puro concluídos** (`fireIndependenceEngine.ts` + `fireIndependenceEngine.selftest.ts`). UI completa entra em `V2-28..V2-31`.
 
 ---
 
@@ -102,8 +102,19 @@ Na Etapa `V2-32` (Tier 3 — Sala de Cinema), os marcos atingidos da escada acim
 
 ---
 
-## 7. Escopo de Persistência na `V2-25`
+## 7. Escopo de Persistência & API Exportada (`V2-26`)
 
 - **Chave local isolada:** `junto_fire_portfolio_v1` (`src/services/fireStoragePersistence.ts`).
 - **Zero impacto em `FinanceContext.tsx`:** mantido separado do snapshot mensal.
 - **Sincronização em nuvem & `firestore.rules`:** programadas exclusivamente para a **Etapa V2-38**.
+- **Convenção numérica oficial do motor `src/domain/fireIndependenceEngine.ts`:**
+  - Capitalização composta geométrica mensal: `(1 + r_a)^(1/12) - 1`.
+  - Aporte aplicado ao **final de cada mês** após capitalização do saldo.
+  - Acumulador interno em `double` com conversão segura para `Cents` inteiros (sem `-0`/`NaN`).
+  - Teto rígido de horizonte: **`MAX_FIRE_MONTHS = 1200`** (100 anos) e até **`MAX_CONTRIBUTION_STEPS = 3`** degraus de aporte.
+- **Funções exportadas:**
+  - `annualBpsToMonthlyRate`, `computeNominalAnnualRateBps`, `convertRealToNominalCents`, `computeRealMarginDeltaBps`
+  - `computeFireNumberCents`, `computeUnlockedMonthlyIncomeCents`, `computeFireProgressBps`, `computeAllFireTiers`
+  - `computeCoastFireTarget`, `simulateTimeToFire`, `simulateLargeOneOffWithdrawal`, `simulateExtraIncomePlus`
+  - `buildFireMilestoneLadder` (5 marcos canônicos: `one_million`, `coast_fire`, `essential`, `target`, `comfort`) e `buildFireIndependenceSummary`
+

@@ -1091,3 +1091,10 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Roteamento `Patrimônio` `2×2`:** `WealthSubModuleId` inclui `fire_freedom` e `fire_portfolio` (mantendo `projections`/`windfall` retrocompatíveis, redirecionados para abas internas `Potes | Projeções | Sobras` dentro de `WealthProtocolXScreen.tsx`).
 - **Auditoria `26/26`:** `runtimeInvariantAudit.ts` aceita `firePortfolioState?` como 3º parâmetro e valida **Leis #21–#26**; `SystemDiagnosticsModal.tsx` lê `useFirePortfolio()` diretamente. **Suíte #32** (`fireSkeletonAndInvariants.selftest.ts`).
 
+## Adendo V2-26 & V2-27 — Motores Matemáticos P13 & P14 (`34/34` Suítes · `26/26` Leis)
+- **Retrocompatibilidade (`src/types/fire.ts`):** `FIRE_SCHEMA_VERSION = 1` preservado; campos estritamente opcionais adicionados (`ownerBalances`, `lastUnitPriceCents`, `plannedAmountCents`, `shares`, `unitPriceCents`, `residualCents`, `residualTotalCents`, `costBasisReducedCents`, `gainCents`, `lossCents`, `darfGeneratedCents`, `darfPayableNowCents`, `ownerScope`, `essentialMonthlySpendCents`, `comfortMonthlySpendCents`, `accumulatedLossOffsetCents`, `accumulatedPendingDarfCents`).
+- **P13 (`src/domain/fireIndependenceEngine.ts` + Suíte #33):** SWR `4,0%/3,5%`, Fisher, retorno real líquido, margem Δ, *Coast FIRE*, simulação mensal (até 3 degraus, teto `1.200m`), grande saque único, Folga Extra e escada canônica dos 5 marcos.
+- **P14 (`src/domain/contributionAllocationEngine.ts` & `src/domain/fireWithdrawalEngine.ts` + Suíte #34):** Hamilton em `BigInt`, Aporte Zero-IR (`deficit`/`min_orders`), cotas inteiras + troco, Radar `±5 p.p.`, gross-up lendo `pillar.taxRegime`, water-filling com fallback proporcional, Escudo Amarelo (`B5P211`), `DARF 6015` (`< R$ 10` acumula), compensação exclusiva RV, IRRF dedo-duro `0,005%` informativo e commits imutáveis compatíveis com **Leis #21–#26**.
+- **`SettingsScreen.tsx`:** Rótulos atualizados de `32/32` para `34/34`. `FinanceContext.tsx`, `firestore.rules` e `firebaseAdapter.ts` com **`+0 B`** de alteração.
+
+

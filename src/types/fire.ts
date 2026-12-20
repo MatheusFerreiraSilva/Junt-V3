@@ -55,6 +55,8 @@ export interface FireAssetPillar {
   currentBalanceCents: Cents;
   costBasisCents: Cents;
   ownerScope: FireAssetOwnerScope;
+  ownerBalances?: Partial<Record<FireAssetOwnerScope, Cents>>;
+  lastUnitPriceCents?: Cents;
   taxRegime: FireTaxRegime;
   isActive: boolean;
   updatedAt: string;
@@ -64,12 +66,18 @@ export interface FireContributionLine {
   pillarId: string;
   ticker: string;
   amountCents: Cents;
+  plannedAmountCents?: Cents;
+  shares?: number;
+  unitPriceCents?: Cents;
+  residualCents?: Cents;
 }
 
 export interface FireContributionRecord {
   id: string;
   date: string;
   totalAmountCents: Cents;
+  residualTotalCents?: Cents;
+  ownerScope?: FireAssetOwnerScope;
   lines: FireContributionLine[];
   note?: string;
   createdAt: string;
@@ -79,6 +87,9 @@ export interface FireWithdrawalLine {
   pillarId: string;
   ticker: string;
   grossAmountCents: Cents;
+  costBasisReducedCents?: Cents;
+  gainCents?: Cents;
+  lossCents?: Cents;
   estimatedTaxCents: Cents;
   netAmountCents: Cents;
   collectionMode: FireTaxCollectionMode;
@@ -90,6 +101,9 @@ export interface FireWithdrawalRecord {
   totalGrossCents: Cents;
   totalEstimatedTaxCents: Cents;
   totalNetCents: Cents;
+  darfGeneratedCents?: Cents;
+  darfPayableNowCents?: Cents;
+  ownerScope?: FireAssetOwnerScope;
   lines: FireWithdrawalLine[];
   note?: string;
   createdAt: string;
@@ -112,6 +126,8 @@ export interface FireAnnualSnapshot {
 
 export interface FireHorizonSettings {
   monthlyTargetSpendCents: Cents;
+  essentialMonthlySpendCents?: Cents;
+  comfortMonthlySpendCents?: Cents;
   extraBufferCents: Cents;
   swrBps: Bps;
   realReturnBps: Bps;
@@ -129,6 +145,8 @@ export interface FirePortfolioState {
   contributions: FireContributionRecord[];
   withdrawals: FireWithdrawalRecord[];
   annualSnapshots: FireAnnualSnapshot[];
+  accumulatedLossOffsetCents?: Cents;
+  accumulatedPendingDarfCents?: Cents;
   updatedAt: string;
 }
 
