@@ -49,7 +49,7 @@
 | `PartnerEqualizationCard.tsx` | `Equalização Bilateral do Casal` / `Veredicto da Equalização` | `Acerto do casal` / `Resumo do acerto` | `equalizacao` |
 | `CreditScreen.tsx` | `Simular Compra (VPL)` | `Simular compra` | `vpl`, `parcelamento` |
 | `CockpitScreen.tsx` | `+ Lançar primeira receita ou saldo` / `Carregar cenário de demonstração` | `Primeira receita` / `Ver exemplo pronto` | `clean slate` |
-| `SettingsScreen.tsx` | `Ajustes & Saúde do Sistema` / `Local-First` / `25/25` | `Ajustes e saúde` / `Salvo neste aparelho` / `29/29` | `backup`, `diagnostico`, `20 leis` |
+| `SettingsScreen.tsx` | `Ajustes & Saúde do Sistema` / `Local-First` / `25/25` | `Ajustes e saúde` / `Salvo neste aparelho` / `31/31` | `backup`, `diagnostico`, `20 leis` |
 
 ---
 
@@ -62,3 +62,7 @@ Quando `profileMode === 'couple_standard'`:
 ## 5. Refino V2-22 (Arena Decisão & Pausa de 48h)
 - `decisionCatalogData.ts`: `'Consumo Imediato (1x Obrigatório)'` → `'Consumo imediato (1x recomendado)'`, `'sem descasamento patrimonial'` → `'no tempo certo do uso'`.
 - `WishQuarantineBoard.tsx`: `'Descartado com Consciência'` → `'Você deixou pra lá'`; `'Economia Protegida'` → `'Protegido de impulsos'`.
+
+## 6. Refino V2-23 & V2-24 (Simulador `"E Se?"` & Ritual do Café)
+- `WhatIfEntryView.tsx`: banner `'Simulação isolada · nada mexe no seu dinheiro real'`, desambiguação `'Simular liberdade (10–30 anos) chega em Patrimônio na V2-31'`, vereditos calmos sem culpa.
+- `CoffeeRitualView.tsx` & `Carta do Café`: `'Modo Prévia'`, `'Bora fechar ... com calma'`, `'Sobra pro Próximo Mês'`, `'Carimbar a Temporada'`, `'Carta do Café'` sem jargão técnico (`__whatif_`, `D30_MEDIUM`, `clean_slate`, `-R$ 0,00`) e sem termos médicos fora de `medical_shift`.

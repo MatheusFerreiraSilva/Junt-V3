@@ -1294,5 +1294,7 @@ export interface MonthlyClosingRecord {
   activeAllowanceCommitmentsDeductedCents: Cents;
   recalibrationCount: number;
   completedAt: string;
+  intentionNote?: string;
+  elasticityMode?: BudgetElasticityMode;
 }
 

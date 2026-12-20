@@ -64,7 +64,8 @@ export type AmbientMoodKey =
   | 'balanced_glow'
   | 'focus_amber'
   | 'care_soft'
-  | 'milestone_bloom';
+  | 'milestone_bloom'
+  | 'coffee_ritual';
 
 export interface WeeklyCadenceState {
   currentIsoWeek: string;

@@ -1,6 +1,6 @@
 # 06_ROADMAP_V2_MASTER — Documento Mestre do Roadmap V2 (Protocolos 1–14, Etapas V2-01 a V2-39)
 
-> **Versão:** V2.3 (Restaurado e consolidado em `2026-12-19` após conclusão das Etapas **V2-21** e **V2-22**)  
+> **Versão:** V2.4 (Atualizado em `2026-12-20` após conclusão das Etapas **V2-23** e **V2-24**)  
 > **Grafia Oficial:** **Juntô** (sempre com acento circunflexo).  
 > **Referência Base:** `00_MASTER_INDEX.md` · `01_DESIGN_SYSTEM.md` · `02_MATH_INVARIANTS.md` (Leis #1–#20) · `03_ARCHITECTURE_STATE.md` · `04_FIREBASE_SECURITY.md` · `05_UX_FLOWS_CLICKS.md` · `07_CADENCE_AND_BILLING_SPEC.md` · `08_LASTRO_AND_ORACLE_MATH.md` · `09_ROLLOVER_AND_CLOSING_SPEC.md` · `10_DECISION_AND_CHARTS_SPEC.md` · `11_DOPAMINE_PROTOCOL_SPEC.md` · `12_REFINO_NAMING_PROTOCOL.md`.
 
@@ -18,10 +18,10 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 | **4** | **IMPORTAÇÃO APRENDIDA** | Parser CSV/OFX/JSON, deduplicação automática e regras aprendidas por comerciante | **#11, #12** | **Concluído (`V2-06`, `V2-17`)** |
 | **5** | **LASTRO** | Juros compostos reais (`bps`), deflação IPCA e trava de liquidez `D+0/D+1` do Escudo | **#13, #14** | **Concluído (`V2-07`, `V2-18`)** |
 | **6** | **ORÁCULO FISCAL** | Híbrido PF/PJ, Fator R `28%`, `RBT12` Simples Nacional e Livro-Caixa médico | **#15** | **Concluído (`V2-09`, `V2-17`)** |
-| **7** | **ORÁCULO "E SE?"** | Laboratório Sandbox isolado em memória sem mutar saldos reais | **#16** | **Motor concluído (`V2-13`) · UI completa (`V2-23`)** |
+| **7** | **ORÁCULO "E SE?"** | Laboratório Sandbox isolado em memória sem mutar saldos reais | **#16** | **Concluído (`V2-13`, `V2-23`)** |
 | **8** | **ROLLOVER** | Reconciliação bancária auditada em 1 toque e elasticidade `60/30/10` com carryover | **#17, #18** | **Concluído (`V2-10`, `V2-17`)** |
 | **9** | **DECISÃO** | Custeio carimbado na mesada, Catálogo 20 itens, Arena 3 caminhos & Pausa de 48h idempotente | **#19** | **Concluído (`V2-11`, `V2-18`, `V2-22`)** |
-| **10** | **FECHAMENTO** | Ritual do Café em 7 Atos e selo mensal idempotente | **#20** | **Motor concluído (`V2-12`) · Modal 7 Atos (`V2-24`)** |
+| **10** | **FECHAMENTO** | Ritual do Café em 7 Atos e selo mensal idempotente | **#20** | **Concluído (`V2-12`, `V2-24`)** |
 | **11** | **REFINO** | Voz Oficial Juntô (Apple + Gen Z leve), Dicionário dupla camada, orçamento mobile `390px` | — | **Concluído (`V2-19`)** |
 | **12** | **DOPAMINA** | 5 Leis Éticas, Tiers 0–3, Cooldown 24h, Grace Window, Soft Foley Web Audio, Living Mesh, 6 humores do mascote | — | **Núcleo & Tiers 0–2 concluídos (`V2-20`, `V2-21`) · Tier 3 Cinema (`V2-32`)** |
 | **13** | **FIRE** | Independência Financeira (*Coast*, *Barista*, *Lean*, *Full FIRE*) e taxa segura de retirada | **#21–#23** *(a especificar)* | Planejado (`V2-25..V2-28`) |
@@ -29,7 +29,7 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 
 ---
 
-## 2. Histórico Consolidado das Etapas Concluídas (`V2-01` a `V2-22`)
+## 2. Histórico Consolidado das Etapas Concluídas (`V2-01` a `V2-24`)
 
 ### Onda V2-1 — Governança, Tipos & Migração Segura
 - [x] **V2-01 — Governança Documental, Matriz dos Protocolos & Contratos Formais da V2:** Criação de `06_ROADMAP_V2_MASTER.md`, `07_CADENCE_AND_BILLING_SPEC.md`, `08_LASTRO_AND_ORACLE_MATH.md` e expansão de `02_MATH_INVARIANTS.md` (`#11–#16`).
@@ -78,11 +78,11 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 
 ---
 
-## 3. Próximas Ondas Planejadas (`V2-23` a `V2-39`)
+## 3. Onda A Concluída & Próximas Ondas (`V2-25` a `V2-39`)
 
-### Onda A — Simuladores & Rituais Cinematográficos (`V2-23` a `V2-24`)
-- [ ] **V2-23 — Laboratório Interativo `"E Se?"` Completo (`ORÁCULO`):** Drawer/tela interativa com sliders em tempo real (cortar gastos, renegociar dívida, adicionar renda/plantão, simular compra grande), comparação Lado a Lado *Baseline vs. Cenário*, persistência opcional de cenários salvos (zero mutação real — **Lei #16**).
-- [ ] **V2-24 — Ritual do Café em 7 Atos (`FECHAMENTO`):** Modal cinematográfico completo conectando `monthlyClosingEngine.ts` (Atos 0–6: Check-in → Wrapped & Anomalias → Acerto do Casal → Pague-se Primeiro → Essenciais & 4 Semanas → Ajustes de Fôlego → Selo Idempotente **Lei #20** + evento `MONTHLY_CLOSING_COMPLETED`).
+### Onda A — Simuladores & Rituais Cinematográficos (`V2-23` a `V2-24`) ✅
+- [x] **V2-23 — Simulador `"E Se?"` do Mês & Casal (`ORÁCULO`, `2026-12-20`):** `src/domain/whatIfWorkbenchHelpers.ts` (prefixo `__whatif_`, **Lei #16**, dedução fiscal em `medical_shift`, presets blindados, até 3 rascunhos em `junto_whatif_drafts_v1`). `WhatIfEntryView.tsx` (**`7.083 B`**) modularizado em `src/components/couple/whatif/` com comparação *Hoje vs. No cenário* e pontes conscientes. **Suíte #30** (`src/domain/whatIfWorkbench.selftest.ts`).
+- [x] **V2-24 — Ritual do Café em 7 Atos (`FECHAMENTO`, `2026-12-20`):** `src/domain/coffeeRitualHelpers.ts` sobre `monthlyClosingEngine.ts` (zero reescrita de fórmula), UI modular em `src/components/couple/closing/`, janela dias `25–5` + **`Modo Prévia`** fora da janela, clima quente `coffee_ritual`, intenção sanitizada (`<= 140` chars), selo idempotente **Lei #20** (`MONTHLY_CLOSING_COMPLETED`), carta pro WhatsApp em 1 toque, histórico de temporadas, prévia diagnóstica e correções pós-auditoria (`ToastFeedback` sem colisão com `SealToast`, `FixedCommitmentsView` emitindo `'BILL_PAID'`). **Suíte #31** (`src/domain/coffeeRitual.selftest.ts`) → **31/31 suítes, 261 asserções, 20/20 Leis em todos os 4 seeds**.
 
 ### Onda B — Protocolo 13: Independência Financeira `FIRE` (`V2-25` a `V2-28`)
 - [ ] **V2-25 — Spec & Leis Invioláveis `#21–#23` (FIRE):** Taxa real pós-IPCA, regra dos 4% adaptada ao Brasil (`SWR` configurável em `bps`) e cenários *Coast*, *Barista*, *Lean* e *Full FIRE*.

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, HeartHandshake, Settings2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Coffee, HeartHandshake, Settings2, ShieldCheck } from 'lucide-react';
 import type {
   BankAccount,
   Household,
@@ -24,6 +24,7 @@ export interface CoupleSyncViewProps {
     tx: Omit<Transaction, 'id' | 'householdId' | 'monthKey' | 'createdAt'>,
   ) => void;
   onOpenSettings: () => void;
+  onOpenClosingRitual?: () => void;
 }
 
 export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
@@ -36,6 +37,7 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
   showCoupleFeatures,
   onRegisterSettlement,
   onOpenSettings,
+  onOpenClosingRitual,
 }) => {
   if (!showCoupleFeatures) {
     return (
@@ -70,6 +72,30 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
             </div>
           </div>
         </BentoCard>
+        {onOpenClosingRitual && (
+          <div className="bento-subcard p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              <Coffee className="w-5 h-5 text-[var(--text-marigold)] shrink-0 mt-0.5" />
+              <div className="space-y-0.5 text-xs">
+                <p className="font-bold text-[var(--text-primary)]">
+                  Ritual do Café — fechar o mês com calma
+                </p>
+                <p className="text-[var(--text-secondary)]">
+                  7 passos leves pra celebrar o que deu certo e começar o próximo ciclo leve.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenClosingRitual}
+              data-testid="couple-sync-open-coffee-btn"
+              className="min-h-[38px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <span>Abrir Ritual</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -114,6 +140,33 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {onOpenClosingRitual && (
+        <div className="bento-subcard p-4 flex flex-wrap items-center justify-between gap-3 border border-[#F9C846]/30 bg-[#F9C846]/6">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <span className="w-9 h-9 rounded-xl bg-[#F9C846]/20 text-[var(--text-marigold)] flex items-center justify-center shrink-0">
+              <Coffee className="w-4 h-4" />
+            </span>
+            <div className="space-y-0.5 text-xs">
+              <p className="font-bold text-[var(--text-primary)]">
+                Ritual do Café — fechamento em 7 atos
+              </p>
+              <p className="text-[var(--text-secondary)]">
+                Janela oficial do dia 25 ao dia 5. Fora dela, você pode ensaiar no Modo Prévia sem alterar o mês real.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenClosingRitual}
+            data-testid="couple-sync-open-coffee-btn"
+            className="min-h-[38px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <span>Abrir Ritual</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

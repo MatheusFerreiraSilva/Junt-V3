@@ -2,7 +2,7 @@
 
 > **Escopo:** Especificação técnica e filosófica dos Protocolos **ROLLOVER** e **FECHAMENTO** (`Etapas V2-08, V2-10, V2-12, V2-17/V2-18 ✅ [atalhos discretos e painéis base], V2-19, V2-24`).  
 > **Leis Invioláveis Associadas:** **Lei #17 (Reconciliação Bancária Auditada)**, **Lei #18 (Elasticidade `60/30/10` & Teto de Carregamento)** e **Lei #20 (Idempotência do Ritual de Fechamento)**.  
-> **Ancoragem no Código:** `src/types/finance.ts`, `src/services/storagePersistence.ts`, `src/data/seedHouseholdData.ts`, `src/domain/rolloverAndReconciliationEngine.ts` e `src/domain/monthlyClosingEngine.ts`. A cerimônia full-screen de 7 Atos permanece agendada para a **Etapa V2-24**.
+> **Ancoragem no Código:** `src/types/finance.ts`, `src/services/storagePersistence.ts`, `src/data/seedHouseholdData.ts`, `src/domain/rolloverAndReconciliationEngine.ts`, `src/domain/monthlyClosingEngine.ts`, `src/domain/coffeeRitualHelpers.ts` e `src/components/couple/closing/` (**Etapa V2-24 concluída em `2026-12-20`**).
 
 ---
 
@@ -79,3 +79,9 @@ Cerimônia guiada em tela cheia (*Ceremony Modal / View*) acionada automaticamen
 - **ROLLOVER:** `BudgetElasticityMode`, `CategoryRolloverPolicy`, `BudgetElasticityConfig`, `ReconciliationReason`, `ReconciliationAdjustment`.
 - **FECHAMENTO:** `CarryoverRoutingMode`, `MonthlyClosingRecord`.
 - **Integração:** `HouseholdSettings.elasticityConfig?` e `DomainSnapshotInput.reconciliationAdjustments?` / `DomainSnapshotInput.monthlyClosings?`.
+
+---
+
+## 5. Adendo de Entrega V2-24 (`2026-12-20`)
+- Cerimônia de **7 Atos** entregue sobre `monthlyClosingEngine.ts` (zero reescrita de fórmula) em `src/components/couple/closing/`, com `coffeeRitualHelpers.ts`, janela oficial dias `25–5`, **`Modo Prévia`** fora da janela (sem mutar mês real), intenção sanitizada (`<= 140` chars), `Carta do Café` pro WhatsApp em 1 toque e histórico de temporadas fechadas.
+- Certificada pela **Suíte #31** (`coffeeRitual.selftest.ts`), totalizando **31/31 suítes** e **20/20 Leis Invioláveis** em todos os 4 seeds.

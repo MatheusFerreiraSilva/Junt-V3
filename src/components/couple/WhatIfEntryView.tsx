@@ -1,25 +1,31 @@
 import React, { useMemo, useState } from 'react';
+import { Coffee, Lock } from 'lucide-react';
+import { useFinanceActions, useFinanceUI } from '../../context/FinanceContext';
 import {
-  Coffee,
-  FlaskConical,
-  Lock,
-  PlusCircle,
-  Scissors,
-  ShoppingCart,
-  Sparkles,
-} from 'lucide-react';
-import { simulateWhatIfScenario } from '../../domain/whatIfSandboxEngine';
+  buildWhatIfComparison,
+  computeVariableExpensesInMonth,
+  createEmptyWhatIfInputs,
+  getWhatIfPresets,
+  loadSavedWhatIfDrafts,
+  persistSavedWhatIfDrafts,
+  removeSavedWhatIfScenario,
+  resolveDefaultShiftGrossCents,
+  upsertSavedWhatIfScenario,
+  type SavedWhatIfScenario,
+  type WhatIfPresetItem,
+  type WhatIfWorkbenchInputs,
+} from '../../domain/whatIfWorkbenchHelpers';
 import type {
   DomainSnapshotInput,
   FullAppDomainSnapshot,
   ISODate,
   MonthKey,
   ProfileMode,
-  WhatIfScenarioDraft,
 } from '../../types/finance';
-import { formatBRL } from '../../utils/currency';
-import { BentoCard } from '../shared/BentoCard';
-import { StatPill } from '../shared/StatPill';
+import { PotMovementModal } from '../wealth/PotMovementModal';
+import { WhatIfComparisonBoard } from './whatif/WhatIfComparisonBoard';
+import { WhatIfControlsPanel } from './whatif/WhatIfControlsPanel';
+import { WhatIfSavedScenariosBar } from './whatif/WhatIfSavedScenariosBar';
 
 export interface WhatIfEntryViewProps {
   state: DomainSnapshotInput;
@@ -27,11 +33,9 @@ export interface WhatIfEntryViewProps {
   targetMonth: MonthKey;
   referenceDate: ISODate;
   profileMode: ProfileMode;
-  onOpenSandboxDrawer: () => void;
+  onOpenSandboxDrawer?: () => void;
   onOpenClosingRitual: () => void;
 }
-
-type PresetId = 'big_purchase' | 'extra_boost' | 'cut_fixed';
 
 export const WhatIfEntryView: React.FC<WhatIfEntryViewProps> = ({
   state,
@@ -39,194 +43,168 @@ export const WhatIfEntryView: React.FC<WhatIfEntryViewProps> = ({
   targetMonth,
   referenceDate,
   profileMode,
-  onOpenSandboxDrawer,
   onOpenClosingRitual,
 }) => {
-  const isMedical = profileMode === 'medical_shift';
-  const [selectedPreset, setSelectedPreset] =
-    useState<PresetId>('big_purchase');
+  const { openSubModule, openOmni } = useFinanceUI();
+  const { recordPotMovement } = useFinanceActions();
 
-  const activeDraft: WhatIfScenarioDraft = useMemo(() => {
-    switch (selectedPreset) {
-      case 'extra_boost':
-        return {
-          extraShiftsCount: 1,
-          extraShiftNetCents: isMedical ? 220_000 : 180_000,
-          newMonthlyFixedExpenseCents: 0,
-        };
-      case 'cut_fixed':
-        return {
-          extraShiftsCount: 0,
-          extraShiftNetCents: 0,
-          extraMonthlyShieldContributionCents: 45_000,
-          newMonthlyFixedExpenseCents: 0,
-        };
-      case 'big_purchase':
-      default:
-        return {
-          extraShiftsCount: 0,
-          extraShiftNetCents: 0,
-          newMonthlyFixedExpenseCents: 65_000,
-        };
-    }
-  }, [selectedPreset, isMedical]);
+  const defaultShiftGross = useMemo(
+    () => resolveDefaultShiftGrossCents(state),
+    [state],
+  );
+  const [inputs, setInputs] = useState<WhatIfWorkbenchInputs>(() =>
+    createEmptyWhatIfInputs(defaultShiftGross),
+  );
+  const [savedDrafts, setSavedDrafts] = useState<SavedWhatIfScenario[]>(() =>
+    loadSavedWhatIfDrafts(),
+  );
+  const [isShieldModalOpen, setIsShieldModalOpen] = useState(false);
 
-  const preview = useMemo(
-    () =>
-      simulateWhatIfScenario({
-        state,
-        baselineSnapshot,
-        targetMonth,
-        referenceDate,
-        draft: activeDraft,
-      }),
-    [state, baselineSnapshot, targetMonth, referenceDate, activeDraft],
+  const activeInstallments = useMemo(
+    () => state.installments.filter((i) => i.isActive),
+    [state.installments],
+  );
+  const variableExpensesMonthCents = useMemo(
+    () => computeVariableExpensesInMonth(state, targetMonth),
+    [state, targetMonth],
   );
 
-  const presets: Array<{
-    id: PresetId;
-    label: string;
-    hint: string;
-    icon: React.ReactNode;
-  }> = [
-    {
-      id: 'big_purchase',
-      label: 'Nova Parcela Fixa (+R$ 650/mês)',
-      hint: 'Mede impacto no Livre Hoje e na cota diária',
-      icon: <ShoppingCart className="w-4 h-4 text-[#F59E0B]" />,
-    },
-    {
-      id: 'extra_boost',
-      label: isMedical
-        ? '+1 Plantão Extra (+R$ 2.200 líq.)'
-        : '+1 Renda Extra / Freelance (+R$ 1.800)',
-      hint: 'Simula reforço de caixa imediato sem sujar histórico',
-      icon: <PlusCircle className="w-4 h-4 text-[#10B981]" />,
-    },
-    {
-      id: 'cut_fixed',
-      label: 'Redirecionar R$ 450/mês ao Escudo',
-      hint: 'Acelera meses blindados no Pote 1',
-      icon: <Scissors className="w-4 h-4 text-[#4B6BFB]" />,
-    },
-  ];
+  const presets = useMemo(
+    () =>
+      getWhatIfPresets(profileMode, {
+        defaultShiftGrossCents: defaultShiftGross,
+        firstActiveInstallmentId: activeInstallments[0]?.id ?? null,
+      }),
+    [profileMode, defaultShiftGross, activeInstallments],
+  );
+
+  const comparison = useMemo(
+    () =>
+      buildWhatIfComparison({
+        state,
+        baselineSnapshot,
+        inputs,
+        targetMonth,
+        referenceDate,
+      }),
+    [state, baselineSnapshot, inputs, targetMonth, referenceDate],
+  );
+
+  const shieldPot = state.pots.find((p) => p.pillar === 'shield_p1') ?? state.pots[0];
+
+  const handleApplyPreset = (preset: WhatIfPresetItem) => {
+    setInputs((prev) => ({
+      ...createEmptyWhatIfInputs(prev.extraShiftGrossCents || defaultShiftGross),
+      ...preset.patch,
+    }));
+  };
+
+  const handleReset = () => {
+    setInputs(createEmptyWhatIfInputs(defaultShiftGross));
+  };
+
+  const handleSaveCurrentDraft = (name: string) => {
+    const next = upsertSavedWhatIfScenario(savedDrafts, {
+      id: `draft_${Date.now()}`,
+      name,
+      savedAtISO: new Date().toISOString(),
+      inputs: { ...inputs },
+      safeToSpendDeltaCents: comparison.deltas.safeToSpendCents,
+      shieldMonthsDelta: comparison.deltas.shieldMonthsCovered,
+    });
+    setSavedDrafts(next);
+    persistSavedWhatIfDrafts(next);
+  };
+
+  const handleDeleteDraft = (id: string) => {
+    const next = removeSavedWhatIfScenario(savedDrafts, id);
+    setSavedDrafts(next);
+    persistSavedWhatIfDrafts(next);
+  };
 
   return (
     <div data-testid="couple-whatif-view" className="space-y-5">
-      {/* Selo de Isolamento da Lei #16 */}
+      {/* Banner discreto de parede de vidro */}
       <div
         data-testid="whatif-law16-seal"
-        className="rounded-2xl border border-[#10B981]/35 bg-[#10B981]/10 p-4 flex flex-wrap items-center justify-between gap-3"
+        className="rounded-2xl border border-[#10B981]/35 bg-[#10B981]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5"
       >
-        <div className="flex items-start gap-3 min-w-0 flex-1">
-          <Lock className="w-5 h-5 text-[#047857] dark:text-[#34D399] shrink-0 mt-0.5" />
-          <div className="space-y-0.5 text-xs sm:text-sm">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <Lock className="w-4 h-4 text-[var(--text-emerald)] shrink-0 mt-0.5" />
+          <div className="space-y-0.5 text-xs">
             <p className="font-bold text-[var(--text-primary)]">
-              Sandbox Isolado (Lei #16): 0 alterações no razão real
+              Simulação isolada · nada mexe no seu dinheiro real
             </p>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Simulações rodam em cópia descartável em memória. Seus saldos,
-              parcelas e contas do mês continuam intactos.
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              Este é o E Se? do mês. O Simular liberdade (10–30 anos) chega em
+              Patrimônio na V2-31.
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenSandboxDrawer}
-          data-testid="whatif-open-drawer-btn"
-          className="min-h-[42px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-2 hover:brightness-95 cursor-pointer whitespace-nowrap"
-        >
-          <FlaskConical className="w-4 h-4" />
-          <span>Abrir Simulador Interativo</span>
-        </button>
-      </div>
-
-      {/* Presets em 1 Clique + Prévia Ao Vivo */}
-      <BentoCard
-        title='Ensaios Rápidos "E Se?"'
-        subtitle={
-          isMedical
-            ? 'Escolha um cenário pronto (incluindo plantão extra) ou abra o simulador completo'
-            : 'Escolha um cenário pronto de entrada extra, compra ou reforço patrimonial'
-        }
-      >
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {presets.map((preset) => {
-              const active = selectedPreset === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSelectedPreset(preset.id)}
-                  className={`p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-1.5 ${
-                    active
-                      ? 'bg-[#10B981]/12 border-[#10B981]/50 text-[var(--text-primary)]'
-                      : 'bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    {preset.icon}
-                    <span className="text-xs font-bold">{preset.label}</span>
-                  </div>
-                  <p className="text-[11px] text-[var(--text-secondary)]">
-                    {preset.hint}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <StatPill
-              label="Livre Hoje Simulado"
-              value={formatBRL(preview.simulated.safeToSpendCents)}
-              hint={`Variação: ${formatBRL(preview.deltas.safeToSpendDeltaCents, { showSign: true })}`}
-              tone={preview.deltas.safeToSpendDeltaCents >= 0 ? 'emerald' : 'marigold'}
-            />
-            <StatPill
-              label="Cota Diária Simulada"
-              value={`${formatBRL(preview.simulated.dailySafeQuotaCents)}/dia`}
-              hint={`Delta: ${formatBRL(preview.deltas.dailyQuotaDeltaCents, { showSign: true })}/dia`}
-              tone="cobalt"
-            />
-            <StatPill
-              label="Escudo Projetado"
-              value={`${preview.simulated.shieldedMonths.toFixed(1).replace('.', ',')} meses`}
-              hint={`Comprometimento máx.: ${preview.simulated.maxInstallmentCommitmentPercent.toFixed(1).replace('.', ',')}%`}
-              tone="lime"
-            />
-          </div>
-
-          <div className="bento-subcard p-3.5 flex items-center gap-2.5 text-xs text-[var(--text-primary)]">
-            <Sparkles className="w-4 h-4 text-[var(--pop-violet)] shrink-0" />
-            <span>{preview.verdictSummary}</span>
-          </div>
-        </div>
-      </BentoCard>
-
-      {/* Atalho Discreto para o Ritual do Café */}
-      <div className="bento-subcard p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5 text-xs">
-          <p className="font-bold text-[var(--text-primary)]">
-            Pronto para fechar o ciclo mensal em dupla ou solo?
-          </p>
-          <p className="text-[var(--text-secondary)]">
-            O Ritual do Café conduz o fechamento e a abertura do próximo mês sem
-            dinheiro fantasma.
-          </p>
-        </div>
         <button
           type="button"
           onClick={onOpenClosingRitual}
-          className="min-h-[40px] px-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[36px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
-          <Coffee className="w-3.5 h-3.5 text-[var(--pop-violet)]" />
-          <span>Abrir Ritual do Café</span>
+          <Coffee className="w-3.5 h-3.5 text-[var(--text-marigold)]" />
+          <span>Ritual do Café</span>
         </button>
       </div>
+
+      {/* Workbench Lado a Lado */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <WhatIfControlsPanel
+          profileMode={profileMode}
+          inputs={inputs}
+          presets={presets}
+          activeInstallments={activeInstallments}
+          variableExpensesMonthCents={variableExpensesMonthCents}
+          onChangeInputs={setInputs}
+          onApplyPreset={handleApplyPreset}
+          onReset={handleReset}
+        />
+
+        <WhatIfComparisonBoard
+          comparison={comparison}
+          profileMode={profileMode}
+        />
+      </div>
+
+      <WhatIfSavedScenariosBar
+        profileMode={profileMode}
+        inputs={inputs}
+        isEmptyScenario={comparison.isEmptyScenario}
+        savedDrafts={savedDrafts}
+        onSaveCurrentDraft={handleSaveCurrentDraft}
+        onLoadDraft={(draft) => setInputs({ ...draft.inputs })}
+        onDeleteDraft={handleDeleteDraft}
+        onBridgeShield={() => setIsShieldModalOpen(true)}
+        onBridgeShifts={() => openSubModule('operations', 'shifts')}
+        onBridgeExtraIncome={() => openOmni('income')}
+        onBridgeBudgets={() => openSubModule('operations', 'budgets_rollover')}
+      />
+
+      {isShieldModalOpen && shieldPot && (
+        <PotMovementModal
+          isOpen={isShieldModalOpen}
+          onClose={() => setIsShieldModalOpen(false)}
+          pots={state.pots}
+          accounts={state.accounts}
+          experienceTier={state.household.experienceTier}
+          referenceDate={referenceDate}
+          initialPotId={shieldPot.id}
+          initialType="contribution"
+          initialAmountCents={inputs.extraShieldDepositCents || undefined}
+          isShieldFloorBreached={
+            baselineSnapshot.wealth.shieldStatus.isShieldFloorBreached
+          }
+          onRecordMovement={(movement) => {
+            recordPotMovement(movement);
+            setIsShieldModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 };

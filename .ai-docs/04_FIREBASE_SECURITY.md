@@ -257,3 +257,7 @@ service cloud.firestore {
 - `dopamineProfile` reside exclusivamente dentro de `DomainSnapshotInput` (`junto_os_snapshot_v1` e `snapshotPayload` em `households/{householdId}`).
 - **Nenhuma nova coleção top-level no Firestore** foi criada; `firestore.rules` permanece inalterado e protege integralmente os dados sob `isHouseholdMember(householdId)`.
 - `buildFirestoreHouseholdPayload` aplica `migrateSnapshotToV2` + `stripUndefinedDeep` e preserva inteiros (`savedFromImpulseTotalCents`) e arrays validados.
+
+## Adendo V2-23 & V2-24 — Auditoria de Sync & Rascunhos Locais Isolados
+- **Auditoria #2 (`firebaseAdapter.ts`):** `buildFirestoreHouseholdPayload` executa `migrateSnapshotToV2` (invocando `normalizeDopamineProfile`) + `stripUndefinedDeep`; `dopamineProfile` e `monthlyClosings` (incl. `intentionNote` sanitizado e `elasticityMode`) sincronizam dentro de `households/{householdId}.snapshotPayload` sem nova coleção e com `/firestore.rules` intacto.
+- **Rascunhos `"E Se?"` (`junto_whatif_drafts_v1`):** Mantidos **100% locais no aparelho** (`localStorage`), no máximo 3 entradas, nunca enviados para `transactions`, `accounts` ou Firestore.

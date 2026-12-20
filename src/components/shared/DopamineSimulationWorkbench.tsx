@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Clock, RotateCcw, Sparkles, Zap } from 'lucide-react';
+import { Clock, Coffee, RotateCcw, Sparkles, Zap } from 'lucide-react';
 import {
   createDefaultDopamineProfile,
   evaluateDopamineEvent,
@@ -13,6 +13,7 @@ import type {
 } from '../../types/dopamine';
 import { useFinanceActions, useFinanceData } from '../../context/FinanceContext';
 import { useDopamineStage } from '../dopamine/DopamineStageProvider';
+import { CoffeeRitualView } from '../couple/closing/CoffeeRitualView';
 import type { ProfileMode } from '../../types/finance';
 
 const SIMULATED_EVENTS: Array<{ id: DopamineEventType; label: string }> = [
@@ -55,6 +56,8 @@ export const DopamineSimulationWorkbench: React.FC = () => {
   const [eventSeq, setEventSeq] = useState(1);
   const [lastDecision, setLastDecision] = useState<DopamineDecision | null>(null);
   const [diagnosticNote, setDiagnosticNote] = useState<string | null>(null);
+  const [simCoffeeWindowOpen, setSimCoffeeWindowOpen] = useState(false);
+  const [isCoffeePreviewOpen, setIsCoffeePreviewOpen] = useState(false);
 
   const coolingCount = (state.wishQuarantine ?? []).filter(
     (w) => w.status === 'cooling_off',
@@ -301,6 +304,31 @@ export const DopamineSimulationWorkbench: React.FC = () => {
             <span>Simular +48h nos itens pausados ({coolingCount})</span>
           </button>
 
+          <button
+            type="button"
+            aria-pressed={simCoffeeWindowOpen}
+            onClick={() => setSimCoffeeWindowOpen((v) => !v)}
+            data-testid="dopamine-wb-sim-coffee-window-toggle"
+            className={`min-h-[36px] px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+              simCoffeeWindowOpen
+                ? 'bg-[#F9C846]/20 border-[#F9C846] text-[var(--text-marigold)]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <Coffee className="w-3.5 h-3.5" />
+            <span>Simular janela do Café (25–5): {simCoffeeWindowOpen ? 'Ativa' : 'Real'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCoffeePreviewOpen(true)}
+            data-testid="dopamine-wb-open-coffee-preview-btn"
+            className="min-h-[36px] px-3.5 rounded-full bg-[#F9C846]/18 border border-[#F9C846]/45 text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Coffee className="w-3.5 h-3.5 text-[var(--text-marigold)]" />
+            <span>Abrir prévia guiada dos 7 atos</span>
+          </button>
+
           {diagnosticNote && (
             <span className="text-[11px] text-[var(--text-secondary)]">
               {diagnosticNote}
@@ -390,6 +418,25 @@ export const DopamineSimulationWorkbench: React.FC = () => {
           </ul>
         )}
       </div>
+
+      {isCoffeePreviewOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Prévia diagnóstica do Ritual do Café"
+          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4"
+        >
+          <div
+            className="fixed inset-0"
+            onClick={() => setIsCoffeePreviewOpen(false)}
+            aria-hidden="true"
+          />
+          <CoffeeRitualView
+            simulatedWindowOpen={simCoffeeWindowOpen}
+            onClose={() => setIsCoffeePreviewOpen(false)}
+          />
+        </div>
+      )}
     </div>
   );
 };

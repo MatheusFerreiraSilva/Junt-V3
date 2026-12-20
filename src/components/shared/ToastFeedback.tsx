@@ -29,7 +29,7 @@ export const ToastFeedback: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-24 lg:bottom-6 right-4 lg:right-6 z-40 max-w-sm w-[calc(100%-2rem)] sm:w-auto"
+      className="junto-toast-feedback fixed bottom-24 lg:bottom-6 right-4 lg:right-6 z-40 max-w-sm w-[calc(100%-2rem)] sm:w-auto transition-transform duration-200"
     >
       <div className="rounded-2xl bg-[#141518] text-[#F8FAFC] border border-white/15 shadow-2xl px-4 py-3 flex items-center gap-3">
         <Icon className={`w-5 h-5 shrink-0 ${iconColor}`} />

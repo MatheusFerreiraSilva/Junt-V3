@@ -169,6 +169,21 @@ export const AMBIENT_MOOD_TOKENS: Record<
     durationSec: 18,
     pausedInCalm: false,
   },
+  coffee_ritual: {
+    label: 'Manhã de café',
+    warmPaperOrbs: [
+      'rgba(217, 119, 6, 0.085)',
+      'rgba(180, 83, 9, 0.065)',
+      'rgba(249, 200, 70, 0.075)',
+    ],
+    obsidianOrbs: [
+      'rgba(217, 119, 6, 0.14)',
+      'rgba(180, 83, 9, 0.11)',
+      'rgba(249, 200, 70, 0.1)',
+    ],
+    durationSec: 28,
+    pausedInCalm: false,
+  },
 };
 
 export const ALL_MASCOT_MOODS: readonly MascotMood[] = [

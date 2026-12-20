@@ -101,6 +101,7 @@ import type {
   Transaction,
   ViewScope,
   WishQuarantineItem,
+  BudgetElasticityMode,
 } from '../types/finance';
 import {
   allocateByWeights,
@@ -367,7 +368,10 @@ export interface FinanceActionsContextValue {
   removeWishFromQuarantine: (wishId: string) => void;
   // Protocolo FECHAMENTO (V2.2)
   commitMonthlyClosingRitual: (
-    choices: MonthlyClosingCommitChoices,
+    choices: MonthlyClosingCommitChoices & {
+      intentionNote?: string;
+      elasticityMode?: BudgetElasticityMode;
+    },
     overridePreview?: MonthlyClosingRitualPreview,
   ) => { committed: boolean; isRecalibration: boolean; recordId: string };
   updateDopaminePreferences: (
@@ -2904,6 +2908,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
           : `Ritual do Café selado: ${choices.closedMonthKey} → ${choices.targetMonthKey}`,
         (prev) => {
           const livePlan = buildMonthlyClosingCommitPlan(prev, preview, choices);
+          if (choices.intentionNote) livePlan.record.intentionNote = choices.intentionNote.slice(0, 140);
+          if (choices.elasticityMode) livePlan.record.elasticityMode = choices.elasticityMode;
           const existingClosings = prev.monthlyClosings ?? [];
           const hasExisting = existingClosings.some(
             (c) => c.targetMonthKey === choices.targetMonthKey,

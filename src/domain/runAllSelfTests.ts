@@ -2,6 +2,7 @@ import { runSecurityResilienceSelfTests } from '../services/securityResilience.t
 import { runCurrencySelfTests } from '../utils/currency.test';
 import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
 import { runCockpitFluxoScenariosSelfTests } from './cockpitFluxoScenarios.selftest';
+import { runCoffeeRitualSelfTests } from './coffeeRitual.selftest';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
 import { runDecisionArenaAndQuarantineSelfTests } from './decisionArenaAndQuarantine.selftest';
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
@@ -27,6 +28,7 @@ import { runStatementImportSelfTests } from './statementImportParser.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
 import { runWealthProjectionEngineSelfTests } from './wealthProjectionEngine.selftest';
 import { runWhatIfSandboxEngineSelfTests } from './whatIfSandboxEngine.selftest';
+import { runWhatIfWorkbenchSelfTests } from './whatIfWorkbench.selftest';
 
 export interface SelfTestSuiteResult {
   name: string;
@@ -53,7 +55,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 29 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-22)
+ * Executa todas as 31 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-24)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -92,6 +94,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-20 — Protocolo Dopamina (Núcleo Puro): Tiers 0–3, Cooldown 24h, Trava Ética & Grace Window', run: runDopamineDirectorSelfTests },
     { name: 'Etapa V2-21 — Protocolo Dopamina (Tiers 0–2): Soft Foley, Living Mesh, 6 Humores Mascote & Fila GPU', run: runDopamineAudioAndVisualContractsSelfTests },
     { name: 'Etapa V2-22 — Arena Decisão (3 Caminhos) & Ciclo Completo Pausa de 48h Idempotente', run: runDecisionArenaAndQuarantineSelfTests },
+    { name: 'Etapa V2-23 — Simulador "E Se?" do Mês & Casal (Isolamento __whatif_, Presets & Rascunhos)', run: runWhatIfWorkbenchSelfTests },
+    { name: 'Etapa V2-24 — Ritual do Café em 7 Atos (Prévia/Oficial, Idempotência & Carta WhatsApp)', run: runCoffeeRitualSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

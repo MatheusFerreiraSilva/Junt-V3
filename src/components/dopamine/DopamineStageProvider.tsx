@@ -52,6 +52,7 @@ export interface DopamineStageContextValue {
   }) => void;
   previewSound: (key: DopamineSoundKey | FoleyRecipeId) => boolean;
   currentAmbientMood: AmbientMoodKey;
+  setAmbientMoodOverride: (mood: AmbientMoodKey | null) => void;
   currentMascotMood: MascotMood;
   isReducedMotion: boolean;
   activeBanner: DopamineStageItem | null;
@@ -82,6 +83,8 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
   const [queue, setQueue] = useState<DopamineStageItem[]>([]);
   const [waveKey, setWaveKey] = useState(0);
   const [tempMascotMood, setTempMascotMood] = useState<MascotMood | null>(null);
+  const [ambientMoodOverride, setAmbientMoodOverride] =
+    useState<AmbientMoodKey | null>(null);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -104,8 +107,14 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
   const safeToSpendCents = snapshot.cockpit.safeToSpend.safeToSpendCents;
   const hasDueSoon = snapshot.cockpit.fixedBillsSummary.pendingCount > 0;
   const currentAmbientMood: AmbientMoodKey = useMemo(() => {
-    if (queue[0]?.tier && queue[0].tier >= 2 && safeToSpendCents > 0) {
+    if (safeToSpendCents <= 0) {
+      return 'care_soft';
+    }
+    if (queue[0]?.tier && queue[0].tier >= 2) {
       return 'milestone_bloom';
+    }
+    if (ambientMoodOverride) {
+      return ambientMoodOverride;
     }
     return resolveAmbientMood({
       safeToSpendCents,
@@ -113,6 +122,7 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
       isCareFocus: hasDueSoon || snapshot.closingEligibility.isWindowOpen,
     });
   }, [
+    ambientMoodOverride,
     hasDueSoon,
     queue,
     safeToSpendCents,
@@ -121,6 +131,14 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
   ]);
 
   const activeBanner = queue[0] ?? null;
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.sealToast = activeBanner ? '1' : '0';
+    return () => {
+      document.documentElement.dataset.sealToast = '0';
+    };
+  }, [activeBanner]);
 
   const dismissActiveBanner = useCallback(() => {
     setQueue((prev) => prev.slice(1));
@@ -260,6 +278,7 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
       previewVisualStage,
       previewSound,
       currentAmbientMood,
+      setAmbientMoodOverride,
       currentMascotMood,
       isReducedMotion,
       activeBanner,
@@ -274,6 +293,7 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
       isReducedMotion,
       previewSound,
       previewVisualStage,
+      setAmbientMoodOverride,
     ],
   );
 

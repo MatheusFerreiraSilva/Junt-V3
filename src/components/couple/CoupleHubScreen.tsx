@@ -76,6 +76,7 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
           showCoupleFeatures={visibilityFlags.showCoupleFeatures}
           onRegisterSettlement={addTransaction}
           onOpenSettings={openSettingsPanel}
+          onOpenClosingRitual={() => setClosingRitualOpen(true)}
         />
       )}
 

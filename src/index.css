@@ -583,3 +583,9 @@ body {
   }
 }
 
+/* Evita sobreposição entre ToastFeedback (z-40) e SealToast (z-70) no mobile 390px */
+html[data-seal-toast="1"] .junto-toast-feedback {
+  transform: translate3d(0, -6.25rem, 0);
+}
+
+

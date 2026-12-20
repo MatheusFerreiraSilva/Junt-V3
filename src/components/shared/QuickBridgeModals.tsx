@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Coffee, FlaskConical, Scale, X } from 'lucide-react';
+import { FlaskConical, Scale, X } from 'lucide-react';
 import {
   useFinanceActions,
   useFinanceData,
@@ -7,6 +7,7 @@ import {
 } from '../../context/FinanceContext';
 import { simulateWhatIfScenario } from '../../domain/whatIfSandboxEngine';
 import { formatBRL, parseBRLInput } from '../../utils/currency';
+import { CoffeeRitualView } from '../couple/closing/CoffeeRitualView';
 
 export const QuickBridgeModals: React.FC = () => {
   const { state, snapshot } = useFinanceData();
@@ -14,7 +15,6 @@ export const QuickBridgeModals: React.FC = () => {
     activeSuperTab,
     activeSubModule,
     activeViewMode,
-    openSubModule,
     targetMonth,
     referenceDate,
     isClosingRitualOpen,
@@ -108,7 +108,7 @@ export const QuickBridgeModals: React.FC = () => {
         <div
           role="dialog"
           aria-modal="true"
-          aria-labelledby="coffee-ritual-preview-title"
+          aria-label="Ritual do Café — Fechamento em 7 atos"
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
         >
           <div
@@ -116,82 +116,7 @@ export const QuickBridgeModals: React.FC = () => {
             onClick={() => setClosingRitualOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-strong)] p-5 sm:p-6 space-y-4 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-2xl bg-[#F9C846]/20 text-[var(--text-marigold)] flex items-center justify-center shrink-0">
-                  <Coffee className="w-5 h-5" />
-                </span>
-                <div>
-                  <h2
-                    id="coffee-ritual-preview-title"
-                    className="font-editorial text-lg font-bold text-[var(--text-primary)]"
-                  >
-                    Ritual do Café — Fechamento de Ciclo
-                  </h2>
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    {snapshot.closingEligibility.windowLabel}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setClosingRitualOpen(false)}
-                aria-label="Fechar Ritual do Café"
-                className="min-h-[40px] min-w-[40px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="bento-subcard p-3 space-y-0.5">
-                <span className="text-[11px] text-[var(--text-secondary)]">
-                  Ciclo sugerido
-                </span>
-                <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums">
-                  {snapshot.closingEligibility.suggestedClosedMonthKey} →{' '}
-                  {snapshot.closingEligibility.suggestedTargetMonthKey}
-                </p>
-              </div>
-              <div className="bento-subcard p-3 space-y-0.5">
-                <span className="text-[11px] text-[var(--text-secondary)]">
-                  Chão de Investimento
-                </span>
-                <p className="text-sm font-bold text-[var(--text-emerald)] tabular-nums">
-                  {snapshot.rolloverSummary.elasticity.effectiveInvestmentPercent}% ·{' '}
-                  {formatBRL(
-                    snapshot.rolloverSummary.elasticity
-                      .executableInvestmentNowCents,
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              {snapshot.rolloverSummary.elasticity.explanation}
-            </p>
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setClosingRitualOpen(false);
-                  openSubModule('wealth', 'windfall');
-                }}
-                className="min-h-[44px] px-4 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
-              >
-                Ver Destino de Sobras
-              </button>
-              <button
-                type="button"
-                onClick={() => setClosingRitualOpen(false)}
-                className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold cursor-pointer"
-              >
-                Fechar
-              </button>
-            </div>
-          </div>
+          <CoffeeRitualView onClose={() => setClosingRitualOpen(false)} />
         </div>
       )}
 

@@ -26,6 +26,7 @@ import { getDaysInMonth } from '../../domain/occurrenceProjection';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { StatPill } from '../shared/StatPill';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import type { FlowSubTab } from '../flow/FlowHubScreen';
 
 export interface FixedCommitmentsViewProps {
@@ -92,6 +93,7 @@ export const FixedCommitmentsView: React.FC<FixedCommitmentsViewProps> = ({
     materializeRecurringOccurrence,
     updateTransaction,
   } = useFinanceActions();
+  const { emitEvent } = useDopamineStage();
 
   const { cockpit, recurrences, cardCycles, visibilityFlags } = snapshot;
   const { fixedBillsSummary, safeToSpend, programmedExpenses } = cockpit;
@@ -372,12 +374,19 @@ export const FixedCommitmentsView: React.FC<FixedCommitmentsViewProps> = ({
                           {item.billItem && (
                             <button
                               type="button"
-                              onClick={() =>
-                                toggleFixedBillStatus(
-                                  item.billItem!.bill.id,
-                                  targetMonth,
-                                )
-                              }
+                              onClick={() => {
+                                const bill = item.billItem!;
+                                const nextIsPaid = bill.status === 'reserved';
+                                toggleFixedBillStatus(bill.bill.id, targetMonth);
+                                if (nextIsPaid) {
+                                  emitEvent('BILL_PAID', {
+                                    entityId: `bill_${bill.bill.id}_${targetMonth}`,
+                                    amountCents: bill.effectiveAmountCents,
+                                    label: bill.bill.title,
+                                    referenceDate,
+                                  });
+                                }
+                              }}
                               className={`min-h-[36px] px-3 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
                                 item.billItem.status === 'paid'
                                   ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[var(--text-emerald)]'
@@ -402,9 +411,18 @@ export const FixedCommitmentsView: React.FC<FixedCommitmentsViewProps> = ({
                             <>
                               <button
                                 type="button"
-                                onClick={() =>
-                                  materializeRecurringOccurrence(item.occurrence!)
-                                }
+                                onClick={() => {
+                                  const occ = item.occurrence!;
+                                  materializeRecurringOccurrence(occ);
+                                  if (occ.kind !== 'fixed_income') {
+                                    emitEvent('BILL_PAID', {
+                                      entityId: `rec_${occ.occurrenceKey}`,
+                                      amountCents: occ.amountCents,
+                                      label: occ.title,
+                                      referenceDate,
+                                    });
+                                  }
+                                }}
                                 data-testid={`materialize-occ-${item.occurrence.occurrenceKey}`}
                                 className="min-h-[36px] px-3.5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold cursor-pointer"
                               >
