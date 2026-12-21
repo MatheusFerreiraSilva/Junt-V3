@@ -17,6 +17,7 @@ import type {
 import { formatBRL, parseBRLInput, sanitizeNumber } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { StatPill } from '../shared/StatPill';
+import { ThreePotsDonutCard } from './ThreePotsDonutCard';
 
 export interface WealthProjectionsViewProps {
   pots: Pot[];
@@ -239,6 +240,9 @@ export const WealthProjectionsView: React.FC<WealthProjectionsViewProps> = ({
           tone="cobalt"
         />
       </div>
+
+      {/* Rosca Fina dos 3 Potes */}
+      <ThreePotsDonutCard shieldStatus={shieldStatus} />
 
       {/* Simulador Interativo por Pote */}
       <BentoCard

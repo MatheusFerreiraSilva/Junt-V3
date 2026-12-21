@@ -4,6 +4,7 @@ import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
 import { runCinemaVaultAndTier3SelfTests } from './cinemaVaultAndTier3.selftest';
 import { runCockpitFluxoScenariosSelfTests } from './cockpitFluxoScenarios.selftest';
 import { runCoffeeRitualSelfTests } from './coffeeRitual.selftest';
+import { runCopilotContextAndGuardrailsSelfTests } from './copilotContextAndGuardrails.selftest';
 import { runCreditMedicalSelfTests } from './creditMedicalHelpers.selftest';
 import { runDecisionArenaAndQuarantineSelfTests } from './decisionArenaAndQuarantine.selftest';
 import { runDecisionEngineSelfTests } from './decisionEngine.selftest';
@@ -35,6 +36,7 @@ import { runRefinoCopyContractSelfTests } from './refinoCopyContract.selftest';
 import { runRolloverEngineSelfTests } from './rolloverEngine.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
+import { runWealthAndFireChartsHelpersSelfTests } from './wealthAndFireChartsHelpers.selftest';
 import { runWealthProjectionEngineSelfTests } from './wealthProjectionEngine.selftest';
 import { runWhatIfSandboxEngineSelfTests } from './whatIfSandboxEngine.selftest';
 import { runWhatIfWorkbenchSelfTests } from './whatIfWorkbench.selftest';
@@ -64,7 +66,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 40 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-33)
+ * Executa todas as 42 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-35)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -114,6 +116,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-31 — Sandbox "E se? FIRE" (__fire_whatif_ Isolado, Degraus, Saque Único & Folga Extra)', run: runFireWhatIfSandboxSelfTests },
     { name: 'Etapa V2-32 — Cutscenes Tier 3 & Sala de Cinema (Acorde Maj9, Press & Hold, Cofre Isolado & Anti-Loop F5)', run: runCinemaVaultAndTier3SelfTests },
     { name: 'Etapa V2-33 — Primitivas SVG Puras & 3 Gráficos Interativos de Fluxo (Zero Libs, Toque/Teclado WCAG AA)', run: runFlowChartsViewHelpersSelfTests },
+    { name: 'Etapa V2-34 — Gráficos SVG de Patrimônio & FIRE (Rosca 4 ETFs, Snapshots, Curva Dupla Fisher & 3 Potes)', run: runWealthAndFireChartsHelpersSelfTests },
+    { name: 'Etapa V2-35 — Copiloto Juntô (Contexto Sanitizado Sem PII, Voz Oficial, Guardrails CVM & Offline Local)', run: runCopilotContextAndGuardrailsSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

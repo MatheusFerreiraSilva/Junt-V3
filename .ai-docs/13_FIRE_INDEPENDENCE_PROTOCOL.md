@@ -1,8 +1,8 @@
 # 13_FIRE_INDEPENDENCE_PROTOCOL — Protocolo de Independência Financeira (Liberdade)
 
-> **Versão:** 1.3 (Etapa V2-31 concluída em `2026-12-20`)  
-> **Escopo:** Contrato conceitual, glossário humanizado, especificação matemática em `src/domain/fireIndependenceEngine.ts` (**Suíte #33**), UI Simples P13 em `src/components/fire/freedom/` (**Suíte #36**), Sandbox `"E se? FIRE"` isolado em `src/components/fire/whatif/` (**Suíte #38**), mais marcos cinematográficos (para `V2-32`).  
-> **Status atual:** **100% concluído (Esqueleto + Motor Puro + UI Simples + Sandbox `E se? FIRE`)** (`FireFreedomEntryView.tsx`, `FreedomHeroCard`, `FreedomMilestonesLadder`, `HorizonGoalsSheet`, `FireWhatIfView`, `useFireWhatIfSandbox.ts` e pílula opt-in no `CockpitScreen`).
+> **Versão:** 1.4 (Etapas V2-34 & V2-35 concluídas em `2026-12-20`)  
+> **Escopo:** Contrato conceitual, glossário humanizado, especificação matemática em `src/domain/fireIndependenceEngine.ts` (**Suíte #33**), UI Simples P13 em `src/components/fire/freedom/` (**Suíte #36**), curva dupla SVG Fisher `FreedomRealVsNominalChart` (**Suíte #41**), Sandbox `"E se? FIRE"` isolado em `src/components/fire/whatif/` (**Suíte #38**), integração com `Copiloto Juntô` CVM (**Suíte #42**) e Sala de Cinema (**Suíte #39**).  
+> **Status atual:** **100% concluído (Esqueleto + Motor Puro + UI Simples + Curva SVG Real vs Nominal + Sandbox `E se? FIRE` + Copiloto CVM)** (`FireFreedomEntryView.tsx`, `FreedomHeroCard`, `FreedomMilestonesLadder`, `HorizonGoalsSheet`, `FreedomRealVsNominalChart`, `FireWhatIfView`, `useFireWhatIfSandbox.ts` e pílula opt-in no `CockpitScreen`).
 
 ---
 
@@ -96,9 +96,11 @@ Ambos são **estritamente proibidos** em registros persistidos reais (**Lei #16*
 
 ---
 
-## 6. Marcos Cinematográficos Futuros (`V2-32`)
+## 6. Marcos Cinematográficos (`V2-32`), Curva SVG (`V2-34`) & Privacidade no Copiloto (`V2-35`)
 
-Na Etapa `V2-32` (Tier 3 — Sala de Cinema), os marcos atingidos da escada acima poderão disparar selos comemorativos e sequências visuais opt-in respeitando `prefers-reduced-motion` e a trava ética (`safeToSpend <= 0` silencia celebrações e exibe modo acolhedor). Na `V2-25`, nenhum efeito Tier 3 é disparado.
+- **Sala de Cinema (`V2-32` ✅):** Marcos da escada canônica disparam cutscenes Tier 3 (`junto_cinema_vault_v1`, 1 disparo sem loop no F5) com `prefers-reduced-motion` e trava ética (`safeToSpend <= 0`).
+- **Curva Dupla Real vs Nominal (`V2-34` ✅):** `FreedomRealVsNominalChart.tsx` usa `buildFreedomDualCurveModel` (mesma taxa Fisher de `fireIndependenceEngine.ts`) com linha tracejada da Meta de Liberdade ao longo de `20–40` anos e tooltip WCAG AA.
+- **Copiloto Juntô (`V2-35` ✅):** Recebe apenas percentuais e agregados numéricos da `Liberdade` (meta, saldo e ETA se ativo), **jamais** cenários `__fire_whatif_` nem recomendações de investimento (**CVM**).
 
 ---
 

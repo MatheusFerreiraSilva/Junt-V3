@@ -66,3 +66,11 @@ Quando `profileMode === 'couple_standard'`:
 ## 6. Refino V2-23 & V2-24 (Simulador `"E Se?"` & Ritual do Café)
 - `WhatIfEntryView.tsx`: banner `'Simulação isolada · nada mexe no seu dinheiro real'`, desambiguação `'Simular liberdade (10–30 anos) chega em Patrimônio na V2-31'`, vereditos calmos sem culpa.
 - `CoffeeRitualView.tsx` & `Carta do Café`: `'Modo Prévia'`, `'Bora fechar ... com calma'`, `'Sobra pro Próximo Mês'`, `'Carimbar a Temporada'`, `'Carta do Café'` sem jargão técnico (`__whatif_`, `D30_MEDIUM`, `clean_slate`, `-R$ 0,00`) e sem termos médicos fora de `medical_shift`.
+
+## 7. Refino V2-34 & V2-35 (Gráficos Patrimônio/FIRE & `Copiloto Juntô`)
+- **Gráficos SVG (`V2-34`):** Rótulo claro `"Você pôs"` (em vez de *principal investido*), `"Real"` vs `"Nominal"` com explicação simples de poder de compra e zero vazamento de termos médicos (`plantão`, `fator r`, `carnê-leão`, `hospital`) fora do modo médico.
+- **`Copiloto Juntô` (`V2-35`):**
+  - Título oficial: **`Copiloto Juntô`** com subtítulo **`Organização educativa · sem recomendação de ativos`**.
+  - Normalização automática segura em `sanitizeAndAuditCopilotReply`: transforma `"Junto"` (nome próprio da marca) em **`Juntô`** sem corromper `"junto com"` ou `"junto a"`.
+  - Remoção automática de tokens internos (`__fire_whatif_`, `__whatif_`, `safeToSpendCents`, `costBasisCents`, `medical_shift`).
+  - Aviso educativo CVM acrescentado sempre que houver menção a ETFs/ativos ou pedido de recomendação financeira.

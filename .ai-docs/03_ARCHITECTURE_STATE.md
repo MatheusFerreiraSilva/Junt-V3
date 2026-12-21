@@ -1127,4 +1127,14 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Congelamento respeitado (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `FirePortfolioContext.tsx` (`12.358 B`), `firestore.rules` (`8.275 B`), `firebaseAdapter.ts` (`14.054 B`), `package.json` (`920 B`).
 - **Diagnóstico:** `SettingsScreen.tsx` atualizado para **`40/40 · 26/26`** com **Suíte #39** e **Suíte #40** registradas em `runAllSelfTests.ts`.
 
+## Adendo V2-34 & V2-35 — Gráficos SVG Patrimônio/FIRE & Copiloto Juntô CVM (`42/42` Suítes · `26/26` Leis)
+- **V2-34 (`src/domain/wealthAndFireChartsHelpers.ts` + `SvgThinDonutChart.tsx`):**
+  - Helpers SVG puros para rosca fina (soma exata `10000 bps` via maiores restos, arcos `>= 359,9°` divididos em semicírculos, estado `target_ghost` em `R$ 0,00`), timeline de snapshots anuais (`Valor vs Você pôs`), curva dupla Fisher (`Real vs Nominal`) reaproveitando `fireIndependenceEngine.ts` + `flowChartsViewHelpers.ts`, e rosca dos `3 Potes`.
+  - Integrado em `FirePortfolioEntryView.tsx` (`PortfolioDonutAndDriftChart`, `PortfolioSnapshotsTimelineChart`), `FireFreedomEntryView.tsx` (`FreedomRealVsNominalChart`) e `WealthProjectionsView.tsx` (`ThreePotsDonutCard`).
+- **V2-35 (`src/domain/copilotContextAndGuardrails.ts` + `geminiAdvisorService.ts` + `GeminiAdvisorDrawer.tsx`):**
+  - Snapshot sanitizado mínimo (`buildCopilotFinancialSnapshot`) com apenas agregados numéricos e flags neutras (zero PII, zero `__fire_whatif_` / `__whatif_`, zero termos médicos fora de `medical_shift`), prompt oficial Refino, auditoria pós-resposta (`sanitizeAndAuditCopilotReply` com aviso educativo CVM anti-recomendação + normalização segura `Juntô` vs `"junto com"`), `4–5` chips contextuais e fallback determinístico `offline_local`.
+  - `GeminiAdvisorDrawer.tsx` (`Copiloto Juntô`) lê `useFirePortfolio()` read-only, navega via `openSubModule(...)` para os blocos exatos, exibe badges honestos (`IA conectada` / `Modo offline`, `Educativo CVM`), botão `Copiar`, rodapé de privacidade de 1 linha e fecha via `Esc`.
+- **Congelamento respeitado (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `FirePortfolioContext.tsx` (`12.358 B`), `firestore.rules` (`8.275 B`), `firebaseAdapter.ts` (`14.054 B`), `package.json` (`920 B`).
+- **Diagnóstico:** `SettingsScreen.tsx` atualizado para **`42/42 · 26/26`** com **Suíte #41** e **Suíte #42** registradas em `runAllSelfTests.ts`.
+
 

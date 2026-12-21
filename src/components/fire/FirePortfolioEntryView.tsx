@@ -11,6 +11,8 @@ import {
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import { DriftRadarCard } from './portfolio/DriftRadarCard';
 import { EditPillarsDrawer } from './portfolio/EditPillarsDrawer';
+import { PortfolioDonutAndDriftChart } from './charts/PortfolioDonutAndDriftChart';
+import { PortfolioSnapshotsTimelineChart } from './charts/PortfolioSnapshotsTimelineChart';
 import { PortfolioHistoryAndBackupCard } from './portfolio/PortfolioHistoryAndBackupCard';
 import { PortfolioPillarsGrid } from './portfolio/PortfolioPillarsGrid';
 import { PortfolioSummaryHeader } from './portfolio/PortfolioSummaryHeader';
@@ -126,6 +128,12 @@ export const FirePortfolioEntryView: React.FC<FirePortfolioEntryViewProps> = ({
             onOpenFreedom={onOpenFreedom}
           />
 
+          <PortfolioDonutAndDriftChart
+            pillars={fireState.pillars}
+            ownerFilter={ownerFilter}
+            toleranceBps={fireState.settings.rebalanceBandBps}
+          />
+
           <DriftRadarCard
             radar={radar}
             onOpenEditPillars={() => setEditPillarsOpen(true)}
@@ -137,6 +145,12 @@ export const FirePortfolioEntryView: React.FC<FirePortfolioEntryViewProps> = ({
             hasAnyBalance={view.hasAnyBalance}
             isFireEnabled={isFireEnabled}
             onEnableFire={enableFirePortfolio}
+          />
+
+          <PortfolioSnapshotsTimelineChart
+            annualSnapshots={fireState.annualSnapshots}
+            currentBalanceCents={view.totalBalanceCents}
+            currentCostBasisCents={view.totalCostBasisCents}
           />
 
           <PortfolioHistoryAndBackupCard />

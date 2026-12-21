@@ -6,6 +6,7 @@ import { detectNewlyUnlockedFireMilestones } from '../../domain/cinemaVaultHelpe
 import { buildFreedomScreenViewModel } from '../../domain/fireFreedomViewHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import { useDopamineStage } from '../dopamine/DopamineStageProvider';
+import { FreedomRealVsNominalChart } from './charts/FreedomRealVsNominalChart';
 import { FreedomHeroCard } from './freedom/FreedomHeroCard';
 import { FreedomMilestonesLadder } from './freedom/FreedomMilestonesLadder';
 import { HorizonGoalsSheet } from './freedom/HorizonGoalsSheet';
@@ -147,7 +148,10 @@ export const FireFreedomEntryView: React.FC<FireFreedomEntryViewProps> = ({
           />
 
           {isFireEnabled && (
-            <FreedomMilestonesLadder milestones={viewModel.milestones} />
+            <>
+              <FreedomMilestonesLadder milestones={viewModel.milestones} />
+              <FreedomRealVsNominalChart fireState={fireState} />
+            </>
           )}
 
           <p className="text-[11px] text-[var(--text-secondary)] px-1 flex items-start gap-1.5">

@@ -1,8 +1,8 @@
 # 10_DECISION_AND_CHARTS_SPEC — Protocolo DECISÃO & Micro-Protocolo GRÁFICOS
 
-> **Escopo:** Especificação técnica dos Protocolos **DECISÃO** e **GRÁFICOS** (`Etapas V2-08, V2-11, V2-18 ✅, V2-22 ✅ [Arena Decisão 3 caminhos lado a lado + Ciclo completo "Deixar esfriar (48h)" idempotente], V2-33..V2-34 [11 Gráficos SVG]`).  
-> **Leis Invioláveis Associadas:** **Lei #19 (Conservação de Custeio Carimbado na Mesada)** e integração com **Leis #3, #5, #12 e #13**.  
-> **Ancoragem no Código:** `src/domain/decisionArenaHelpers.ts`, `src/domain/decisionCatalogData.ts`, `src/domain/decisionEngine.ts`, `src/components/couple/DecisionEntryView.tsx` (roteador 2 pílulas: `Arena` | `Pausa de 48h`) e `src/components/couple/decision/` (`DecisionCatalogPicker.tsx`, `DecisionThreePathsCard.tsx`, `WishQuarantineBoard.tsx`). Suíte **#29** (`decisionArenaAndQuarantine.selftest.ts`). Os **11 gráficos SVG interativos** estão agendados para **V2-33 e V2-34**.
+> **Escopo:** Especificação técnica dos Protocolos **DECISÃO** e **GRÁFICOS** (`Etapas V2-08, V2-11, V2-18 ✅, V2-22 ✅ [Arena Decisão 3 caminhos lado a lado + Ciclo completo "Deixar esfriar (48h)" idempotente], V2-33 ✅ [Primitivas SVG + Fluxo], V2-34 ✅ [Rosca Fina & Gráficos Patrimônio/FIRE]`).  
+> **Leis Invioláveis Associadas:** **Lei #19 (Conservação de Custeio Carimbado na Mesada)** e integração com **Leis #3, #5, #12, #13 e #21–#26**.  
+> **Ancoragem no Código:** `src/domain/decisionArenaHelpers.ts`, `src/domain/decisionCatalogData.ts`, `src/domain/decisionEngine.ts`, `src/components/couple/DecisionEntryView.tsx`, `src/domain/flowChartsViewHelpers.ts` (**Suíte #40**), `src/domain/wealthAndFireChartsHelpers.ts` (**Suíte #41**) e `src/components/charts/`.
 
 ---
 
@@ -112,4 +112,17 @@ Todos os gráficos do Juntô são construídos em **SVG puro** (zero bibliotecas
   - `ChartTooltipPill.tsx` — tooltip WCAG AA ajustável em `390px` (hover, toque e teclado).
   - `SvgAreaTrendChart.tsx` — curva contínua responsiva com linha `R$ 0` tracejada para vales e setas `←`/`→`.
   - `SvgHorizontalComparisonBars.tsx` — barras horizontais comparativas sem truncar rótulos no mobile `390px` e zonas semânticas `calm` / `watch` / `over`.
-- **Telas integradas em `Fluxo`:** `CashflowCalendarForecast.tsx`, `CategoryBudgetsPanel.tsx` e `ElasticityRolloverPanel.tsx` (gráficos de `Patrimônio` / `FIRE` permanecem reservados para `V2-34`).
+- **Telas integradas em `Fluxo`:** `CashflowCalendarForecast.tsx`, `CategoryBudgetsPanel.tsx` e `ElasticityRolloverPanel.tsx`.
+
+---
+
+## 4. Implementação Entregue em `V2-34` (Rosca Fina SVG & Gráficos de Patrimônio / FIRE — Zero Libs)
+
+- **Helpers puros (`src/domain/wealthAndFireChartsHelpers.ts` + Suíte #41):** `polarToCartesian`, `describeSvgArc` (arcos `>= 359,9°` divididos em 2 semicírculos sem colapso), `buildThinDonutSegments` (soma exata `10.000 bps` via maiores restos e modo `target_ghost` quando saldo = `0`), `buildFirePortfolioDonutModel` (paleta WCAG AA `WRLD11/IMAB11/B5P211/DIVO11`, filtro de titularidade, ignora `__fire_whatif_`), `buildFireSnapshotsTimelineModel` (`empty | single_point | ready`), `buildFreedomDualCurveModel` (reaproveita `fireIndependenceEngine.ts` + `flowChartsViewHelpers.ts`) e `buildThreePotsDonutModel`.
+- **Primitiva reutilizável (`src/components/charts/SvgThinDonutChart.tsx`):** Traço fino elegante, foco via teclado (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`/`Enter`), toque, hover, legenda WCAG AA e `<ChartTooltipPill />`.
+- **4 Visualizações integradas:**
+  1. `PortfolioDonutAndDriftChart.tsx` em `FirePortfolioEntryView.tsx` (`Atual vs Alvo` + modo `target_ghost` sereno em `R$ 0,00`).
+  2. `PortfolioSnapshotsTimelineChart.tsx` em `FirePortfolioEntryView.tsx` (`Valor vs Você pôs` com estados honestos para `0` e `1` ponto).
+  3. `FreedomRealVsNominalChart.tsx` em `FireFreedomEntryView.tsx` (Curva dupla `Real` vs `Nominal` Fisher + linha tracejada da Meta de Liberdade em `20–40` anos).
+  4. `ThreePotsDonutCard.tsx` em `WealthProjectionsView.tsx` (Rosca dos `3 Potes`: `Escudo`, `Sonhos`, `Liberdade`).
+- *Nota de reconciliação:* visualizações adicionais opcionais (como horizonte macro de fluxos ou matrizes fiscais avançadas) permanecem como extensões facultativas fora do caminho crítico na Onda E.

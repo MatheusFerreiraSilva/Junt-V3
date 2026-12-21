@@ -220,3 +220,14 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - **`Patrimônio → Liberdade` (`Visão geral | E se? FIRE`):**
   - **Sub-aba `E se? FIRE`:** Parede de vidro (`junto_fire_whatif_v1`), até 4 degraus de aporte (100% agnósticos a profissão), até 3 saques únicos futuros, `Folga extra mensal`, horizonte `10–30 anos`, toggle `Real | Nominal` (Fisher), comparação *Plano atual vs. Simulação* nos 5 marcos, cenários salvos (máx. 5) e confirmação em 2 passos `Aplicar só as metas na Liberdade`.
 
+## Adendo V2-32 & V2-33 — Cutscenes Tier 3 / Sala de Cinema & 3 Gráficos Interativos de Fluxo
+- **`Sala de Cinema` (`CinemaRoomDrawer`):** Acessível pelo rodapé de `Ajustes → Aparência & Atalhos` (`Seu Ritmo Positivo`) ou na prévia de diagnóstico, permitindo **Reassistir** os 7 marcos raros desbloqueados (ou rodar prévia honesta que não desbloqueia conquista real).
+- **`Cutscenes Tier 3` (`CinemaCutsceneOverlay`):** Disparadas automaticamente no máximo 1 vez por marco inédito (cofre isolado `junto_cinema_vault_v1`, zero loop no `F5`), com `Press & Hold` para pausar, `Space`/`Esc` e acorde `Maj9` via Web Audio (se habilitado).
+- **`Fluxo` (`Calendário`, `Orçamentos`, `Divisão & sobra`):** Os 3 painéis exibem gráficos SVG interativos (`Curva de Caixa Projetado`, `Orçado vs. Realizado` e barras `60/30/10`) com toque, hover e setas `←`/`→` ajustados para `390px`.
+
+## Adendo V2-34 & V2-35 — Gráficos de Patrimônio/FIRE & Fluxos do `Copiloto Juntô`
+- **`Patrimônio → Carteira`:** Exibe `PortfolioDonutAndDriftChart` (`Atual vs Alvo`, com anel `target_ghost` de metas `45/25/15/15` quando o saldo é `R$ 0,00`) e `PortfolioSnapshotsTimelineChart` (linha do tempo de fotos anuais `Valor vs Você pôs`, com estados `empty`, `single_point` e `ready`).
+- **`Patrimônio → Liberdade`:** Exibe `FreedomRealVsNominalChart` com curva dupla `Real` vs `Nominal` (Fisher) e linha tracejada da Meta de Liberdade ao longo de `20–40` anos.
+- **`Patrimônio → 3 Potes → Projeções`:** Exibe `ThreePotsDonutCard` com a distribuição visual entre `Escudo`, `Sonhos` e `Liberdade`.
+- **`Copiloto Juntô` (`GeminiAdvisorDrawer`):** Cabeçalho com selo `Organização educativa · sem recomendação de ativos` e badge ao vivo `IA conectada` / `Modo offline`, chips contextuais (`4–5` prompts conforme saldos/cartão/FIRE/plantões sem termos médicos fora de `medical_shift`), badges por resposta (`Modo offline · cálculo local`, `Educativo CVM`), botão `Copiar`, roteamento direto via `openSubModule(...)` para os blocos do Juntô, rodapé de privacidade de 1 linha e fechamento com `Esc`.
+

@@ -1,6 +1,6 @@
 # 06_ROADMAP_V2_MASTER — Documento Mestre do Roadmap V2 (Protocolos 1–14, Etapas V2-01 a V2-39)
 
-> **Versão:** V2.5 (Atualizado em `2026-12-20` após conclusão das Etapas **V2-30** e **V2-31**)  
+> **Versão:** V2.6 (Atualizado em `2026-12-20` após conclusão das Etapas **V2-34** e **V2-35**)  
 > **Grafia Oficial:** **Juntô** (sempre com acento circunflexo).  
 > **Referência Base:** `00_MASTER_INDEX.md` · `01_DESIGN_SYSTEM.md` · `02_MATH_INVARIANTS.md` (Leis #1–#26) · `03_ARCHITECTURE_STATE.md` · `04_FIREBASE_SECURITY.md` · `05_UX_FLOWS_CLICKS.md` · `07_CADENCE_AND_BILLING_SPEC.md` · `08_LASTRO_AND_ORACLE_MATH.md` · `09_ROLLOVER_AND_CLOSING_SPEC.md` · `10_DECISION_AND_CHARTS_SPEC.md` · `11_DOPAMINE_PROTOCOL_SPEC.md` · `12_REFINO_NAMING_PROTOCOL.md` · `13_FIRE_INDEPENDENCE_PROTOCOL.md` · `14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL.md`.
 
@@ -22,10 +22,10 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 | **8** | **ROLLOVER** | Reconciliação bancária auditada em 1 toque e elasticidade `60/30/10` com carryover | **#17, #18** | **Concluído (`V2-10`, `V2-17`)** |
 | **9** | **DECISÃO** | Custeio carimbado na mesada, Catálogo 20 itens, Arena 3 caminhos & Pausa de 48h idempotente | **#19** | **Concluído (`V2-11`, `V2-18`, `V2-22`)** |
 | **10** | **FECHAMENTO** | Ritual do Café em 7 Atos e selo mensal idempotente | **#20** | **Concluído (`V2-12`, `V2-24`)** |
-| **11** | **REFINO** | Voz Oficial Juntô (Apple + Gen Z leve), Dicionário dupla camada, orçamento mobile `390px` | — | **Concluído (`V2-19`)** |
-| **12** | **DOPAMINA** | 5 Leis Éticas, Tiers 0–3, Cooldown 24h, Grace Window, Soft Foley Web Audio, Living Mesh, 6 humores do mascote | — | **Núcleo & Tiers 0–2 concluídos (`V2-20`, `V2-21`) · Tier 3 Cinema (`V2-32`)** |
-| **13** | **FIRE** | Independência Financeira (*Liberdade*, `SWR 4,0%/3,5%`, `Coast`, retirada grande, 5 marcos, Sandbox `E se? FIRE`) | **#21–#26** | **Concluído (`V2-25`, `V2-26`, `V2-29`, `V2-31`)** |
-| **14** | **CARTEIRA** | Preset 4 ETFs (`WRLD11`, `IMAB11`, `B5P211`, `DIVO11`), Hamilton, Zero-IR, Radar `±5 p.p.`, Gross-Up, Escudo Amarelo & `DARF 6015` | **#21–#26** | **Concluído (`V2-25`, `V2-27`, `V2-28`, `V2-30`)** |
+| **11** | **REFINO** | Voz Oficial Juntô (Apple + Gen Z leve), Dicionário dupla camada, orçamento mobile `390px` & Voz do Copiloto CVM | — | **Concluído (`V2-19`, `V2-35`)** |
+| **12** | **DOPAMINA** | 5 Leis Éticas, Tiers 0–3, Cooldown 24h, Grace Window, Soft Foley Web Audio, Living Mesh, 6 humores do mascote & Sala de Cinema | — | **Concluído 100% (`V2-20`, `V2-21`, `V2-32`)** |
+| **13** | **FIRE** | Independência Financeira (*Liberdade*, `SWR 4,0%/3,5%`, `Coast`, retirada grande, 5 marcos, Curva Fisher SVG & Sandbox `E se? FIRE`) | **#21–#26** | **Concluído (`V2-25`, `V2-26`, `V2-29`, `V2-31`, `V2-34`)** |
+| **14** | **CARTEIRA** | Preset 4 ETFs (`WRLD11`, `IMAB11`, `B5P211`, `DIVO11`), Hamilton, Zero-IR, Radar `±5 p.p.`, Rosca Fina SVG, Snapshots Anuais, Gross-Up, Escudo Amarelo & `DARF 6015` | **#21–#26** | **Concluído (`V2-25`, `V2-27`, `V2-28`, `V2-30`, `V2-34`)** |
 
 ---
 
@@ -95,16 +95,16 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 - [x] **V2-30 — Execução Avançada & Saques (`src/components/fire/portfolio/`, `2026-12-20`):** Sub-abas `Carteira | Saques` em `FirePortfolioEntryView.tsx` (`< 8 KB`), `DriftRadarCard` (`±5 p.p.` centrado em `0 p.p.`), `EditPillarsDrawer` (`100%` exato + restaurar `45/25/15/15` + banda `[1..20 p.p.]` + cadência Zen `1–24m`), `RecordContributionDrawer` (`Alvo fixo | Zero-IR | Menos ordens` + desvio antes→depois + `Copiar 4 ordens`), `WithdrawalSimulatorPanel` (`Mercado normal | Escudo Amarelo B5P211`, `Antes → Vender → Depois`, `DARF 6015` vs `Retido na fonte`, zero mutação) & **Suíte #37** (`fireExecutionAndWithdrawalUi.selftest.ts`).
 - [x] **V2-31 — Sandbox `"E se? FIRE"` (`__fire_whatif_`, `2026-12-20`):** Sub-abas `Visão geral | E se? FIRE` em `FireFreedomEntryView.tsx` (`< 6 KB`), persistência 100% isolada `junto_fire_whatif_v1` (prefixo `__fire_whatif_`, máx. `5` cenários), até `4` degraus de aporte agnósticos, até `3` saques únicos futuros (`lumpSumCapped`), `Folga extra mensal`, horizonte `10–30a`, comparação Base vs. Simulação nos 5 marcos, ponte `Aplicar só as metas` em 2 passos & **Suíte #38** (`fireWhatIfSandbox.selftest.ts`, **`38/38` · `26/26`**).
 
-### Onda D — Cinema Tier 3 & Gráficos SVG (`V2-32` a `V2-34`)
+### Onda D — Cinema Tier 3, Gráficos SVG & Copiloto Juntô (`V2-32` a `V2-35`) ✅
 - [x] **V2-32 — Cutscenes Full-Screen Tier 3 & Sala de Cinema (`DOPAMINA` Final, `2026-12-20`):** Cofre isolado **`junto_cinema_vault_v1`** (`cinemaVaultHelpers.ts` + `useCinemaVault.ts`) com 7 marcos raros (`first_serene_closing`, `shield_full`, 5 marcos FIRE), overlay full-screen letterbox com `Press & Hold` (`Space`/`Esc`), `playMaj9CinemaChord` em Web Audio, `Sala de Cinema` com `Reassistir` + `"Prévia da Sala (Maj9)"`, detecção FIRE sem loop no `F5`, respeito a `prefers-reduced-motion` & **Suíte #39** (`cinemaVaultAndTier3.selftest.ts`).
 - [x] **V2-33 — Primitivas SVG Puras & 3 Gráficos Interativos de Fluxo (`2026-12-20`):** `flowChartsViewHelpers.ts` + `src/components/charts/` (`ChartTooltipPill`, `SvgAreaTrendChart`, `SvgHorizontalComparisonBars` com zero libs externas, toque/teclado WCAG AA), integrados em `CashflowCalendarForecast.tsx` (`Curva de Caixa Projetado`), `CategoryBudgetsPanel.tsx` (`Comparativo Orçado vs. Realizado`) e `ElasticityRolloverPanel.tsx` (`60/30/10`) & **Suíte #40** (`flowChartsViewHelpers.selftest.ts`, **`40/40` · `26/26`**).
-- [ ] **V2-34 — Gráficos SVG Interativos (Lote 2 — Futuro, FIRE, Carteira & Fiscal):** Reutiliza `src/components/charts/` para `MacroForecastCashHorizon`, `WealthCompoundNominalVsRealChart`, gráficos FIRE (`Liberdade`/`Carteira`) e matrizes fiscais.
+- [x] **V2-34 — Gráficos SVG Interativos de Patrimônio & FIRE (`Zero Libs Externas`, `2026-12-20`):** Reaproveita `src/components/charts/` + nova primitiva `SvgThinDonutChart.tsx` e helpers puros `src/domain/wealthAndFireChartsHelpers.ts` para entregar: (1) Rosca fina dos 4 ETFs `Atual vs Alvo` (`PortfolioDonutAndDriftChart` com estado `target_ghost` em `R$ 0,00`), (2) Linha do tempo de Snapshots Anuais `Valor vs Você pôs` (`PortfolioSnapshotsTimelineChart`), (3) Curva dupla `Real vs Nominal` (Fisher) em `Liberdade` (`FreedomRealVsNominalChart`) e (4) Rosca dos `3 Potes` em `Patrimônio` (`ThreePotsDonutCard`), além de **Suíte #41** (`wealthAndFireChartsHelpers.selftest.ts`). *(Reconciliação de escopo: gráficos extras opcionais como horizonte macro/matrizes fiscais permanecem como polimento não bloqueante para a Onda E).*
+- [x] **V2-35 — Copiloto Juntô (Voz Oficial, Contexto Sanitizado & Guardrails CVM, `2026-12-20`):** Módulo puro `src/domain/copilotContextAndGuardrails.ts` gerando snapshot agregado mínimo sem PII nem `__fire_whatif_`/`__whatif_`, prompt oficial Refino, auditoria pós-resposta `sanitizeAndAuditCopilotReply` (aviso educativo CVM anti-recomendação + normalização segura `Juntô` vs `"junto com"`), `4–5` chips contextuais, fallback determinístico `offline_local`, refatoração de `geminiAdvisorService.ts` + `GeminiAdvisorDrawer.tsx` (`Copiloto Juntô`, status online/offline honesto, `Copiar`, `openSubModule` direto, `Esc`) & **Suíte #42** (`copilotContextAndGuardrails.selftest.ts`, **`42/42` · `26/26`**). *(Reconciliação de escopo: a antiga auditoria WCAG/E2E da V2-35 segue consolidada na Onda E `V2-36..V2-39`).*
 
-### Onda E — Polimento Final, QA & Selo 1.0 (`V2-35` a `V2-39`)
-- [ ] **V2-35 — Acessibilidade Completa WCAG AA & Navegação por Teclado End-to-End.**
-- [ ] **V2-36 — Auditoria de Performance Mobile (`390px`), Code-Splitting & PWA Offline.**
+### Onda E — Polimento Final, QA & Selo 1.0 (`V2-36` a `V2-39`)
+- [ ] **V2-36 — Acessibilidade WCAG AA E2E, Performance Mobile (`390px`), Code-Splitting & PWA Offline.**
 - [ ] **V2-37 — Segurança Firestore, Backup/Restore E2E com Checksum & Compatibilidade V1 → V2.3.**
-- [ ] **V2-38 — Bateria Final de Regressão Visual (Warm Paper + Obsidian Studio, 4 Perfis × 3 Viewports).**
+- [ ] **V2-38 — Bateria Final de Regressão Visual (Warm Paper + Obsidian Studio, 4 Perfis × 3 Viewports) & Sync FIRE.**
 - [ ] **V2-39 — Selo Oficial Juntô 1.0 & Congelamento Documental.**
 
 ---
@@ -113,4 +113,4 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 1. `02_MATH_INVARIANTS.md` e os motores matemáticos `*Engine.ts` nunca são alterados por etapas visuais ou de copy.
 2. `firestore.rules` permanece intacto enquanto `dopamineProfile` e novos dados continuarem residindo dentro de `households/{householdId}.snapshotPayload` sanitizado por `migrateSnapshotToV2` + `stripUndefinedDeep`.
 3. `src/context/FinanceContext.tsx` deve permanecer `< 104 KB` (zero áudio, zero timers e zero animações dentro do contexto financeiro).
-4. Toda etapa concluída exige: `tsc --noEmit` limpo, `runAllJuntoSelfTests()` 100% verde (`40/40`), `auditSnapshotInvariants()` `26/26` em todos os 4 seeds e verificação real no navegador em Desktop/Tablet/Mobile.
+4. Toda etapa concluída exige: `tsc --noEmit` limpo, `runAllJuntoSelfTests()` 100% verde (`42/42`), `auditSnapshotInvariants()` `26/26` em todos os 4 seeds e verificação real no navegador em Desktop/Tablet/Mobile.

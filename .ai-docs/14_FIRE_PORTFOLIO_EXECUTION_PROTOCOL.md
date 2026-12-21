@@ -1,8 +1,8 @@
 # 14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL — Protocolo de Execução da Carteira (4 ETFs & Fiscal Brasil 2026)
 
-> **Versão:** 1.3 (Etapa V2-30 concluída em `2026-12-20`)  
-> **Escopo:** Preset oficial dos 4 ETFs brasileiros, esquema tributário extensível (`taxRegime`), motores puros (`contributionAllocationEngine.ts`, `fireWithdrawalEngine.ts`, **Suíte #34**), UI Simples & Avançada P14 em `src/components/fire/portfolio/` (`DriftRadarCard`, `EditPillarsDrawer`, `RecordContributionDrawer` Zero-IR/Menos ordens + `Copiar 4 ordens`, `WithdrawalSimulatorPanel`, **Suítes #35 & #37**) e `fireBackupSchema.ts` com roundtrip integral.  
-> **Status atual:** **100% concluído (Esqueleto + Motores Puros + UI Simples + Execução Avançada & Saques)** (`FirePortfolioEntryView.tsx` com sub-abas `Carteira | Saques`).
+> **Versão:** 1.4 (Etapas V2-34 & V2-35 concluídas em `2026-12-20`)  
+> **Escopo:** Preset oficial dos 4 ETFs brasileiros, esquema tributário extensível (`taxRegime`), motores puros (`contributionAllocationEngine.ts`, `fireWithdrawalEngine.ts`, **Suíte #34**), UI Simples & Avançada P14 em `src/components/fire/portfolio/`, gráficos SVG puros `src/components/fire/charts/` (`PortfolioDonutAndDriftChart`, `PortfolioSnapshotsTimelineChart` — **Suíte #41**), `fireBackupSchema.ts` e integração CVM no `Copiloto Juntô` (**Suíte #42**).  
+> **Status atual:** **100% concluído (Esqueleto + Motores Puros + UI Simples + Execução Avançada & Saques + Gráficos SVG + Copiloto CVM)** (`FirePortfolioEntryView.tsx` com sub-abas `Carteira | Saques`).
 
 ---
 
@@ -125,3 +125,11 @@ Se uma nova lei entrar em vigor no futuro, basta registrar um novo `FireTaxRegim
   - `computeYellowShieldAutonomy(pillars, monthlyTargetExpenseCents)` (`category === 'fixed_income_short_inflation'`, autonomia pós-IR)
   - `planFireWithdrawal(input)` (water-filling ponto fixo `<= 30` ciclos + `proportional_fallback` + modo crise `yellow_shield_crisis` com overflow opcional)
   - `applyWithdrawalToPortfolioState(state, plan, meta)` (rejeita `__fire_whatif_` — Lei #26; preserva `gross - tax === net` — Lei #24)
+
+---
+
+## 7. Gráficos SVG da Carteira (`V2-34`) & Guardrails CVM no Copiloto (`V2-35`)
+
+- **Rosca Fina (`PortfolioDonutAndDriftChart.tsx`):** Exibe os 4 pilares nas cores WCAG AA (`WRLD11 #4B6BFB`, `IMAB11 #10B981`, `B5P211 #D97706`, `DIVO11 #F15B4C`), respeita o filtro `Casal / Membro 1 / Membro 2` e entra em modo `target_ghost` tracejado com alvo `45/25/15/15` quando o saldo é `R$ 0,00`.
+- **Snapshots Anuais (`PortfolioSnapshotsTimelineChart.tsx`):** Linha do tempo comparando `Valor` vs `Você pôs` com estados explícitos `empty` (0 fotos), `single_point` (1 foto) e `ready` (2+ fotos), sem interpolação artificial.
+- **Copiloto Juntô CVM (`copilotContextAndGuardrails.ts`):** `sanitizeAndAuditCopilotReply` anexa aviso educativo padrão sempre que respostas mencionam ETFs/ativos ou recomendações de compra/venda; contexto enviado omite qualquer registro `__fire_whatif_`.
