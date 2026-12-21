@@ -1151,3 +1151,16 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
   - `CopilotWhatsAppCard.tsx`: toggle opcional `Versão curta (sem nomes)` conectado a `buildWhatsAppBriefText` preservando a mensagem detalhada da Lei #8.
 - **Congelamento respeitado (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `FirePortfolioContext.tsx` (`12.358 B`), `firestore.rules` (`8.275 B`), `firebaseAdapter.ts` (`14.054 B`), `package.json` (`920 B`).
 - **Diagnóstico:** `SettingsScreen.tsx` atualizado para **`44/44 · 26/26`** com **Suíte #43** e **Suíte #44** registradas em `runAllSelfTests.ts`.
+
+## Adendo V2-38 & V2-39 — Selo Oficial Juntô v1.0.0 (`2026-12-21` · `46/46` Suítes · `26/26` Leis)
+- **Arquitetura final offline-first & opt-in:**
+  - `src/domain/syncAndSecurityHelpers.ts` (sanitização profunda sem `__proto__`/`__fire_whatif_`/chaves sensíveis, `<= 900 KB`, `resolveSyncConflict`, backoff `<= 60s`, checksum FNV-1a unificado).
+  - `src/services/fireCloudSyncAdapter.ts` (sync FIRE opcional desacoplado de `FirePortfolioContext.tsx`, zero segunda instância Firebase).
+  - `src/domain/releaseReadinessHelpers.ts` (`JUNTO_APP_VERSION = '1.0.0'`, checks de prontidão, relatório técnico anônimo protegido por `assertZeroSensitiveTokens`).
+  - `firestore.rules` blindado (anti-escalada + `firePortfolio/current` + `hasNoForbiddenKeys` + default deny).
+  - `public/sw.js` (`junto-v1.0.0`) com bypass explícito para Firebase/Firestore/Gemini/`Authorization`.
+  - `SystemDiagnosticsModal.tsx` exibindo **Selo Juntô v1.0.0**, **`46/46 Suítes`**, **`26/26 Leis Invioláveis`** e botão **Copiar diagnóstico técnico (sem dados pessoais)**.
+  - `SettingsScreen.tsx` exibindo `v1.0.0`, **`Backup unificado (.json)`** com checksum FNV-1a e botão **`Refazer onboarding (3 passos)`**.
+- **Parede de Vidro preservada (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `FirePortfolioContext.tsx` (`12.358 B`), `firebaseAdapter.ts` (`14.054 B`), `+0` dependências novas em `package.json` (`"version": "1.0.0"`).
+- **Documentação de release:** `README.md` reescrito e `.ai-docs/15_RELEASE_1_0_CHECKLIST.md` criado.
+

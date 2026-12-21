@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Cloud,
   Database,
+  Download,
   Film,
   HardDrive,
   Keyboard,
@@ -25,7 +26,11 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { useFirePortfolio } from '../../context/FirePortfolioContext';
 import { normalizeDopamineProfile } from '../../domain/dopamineDirector';
+import { JUNTO_APP_VERSION } from '../../domain/releaseReadinessHelpers';
+import { buildUnifiedLocalBackupBundle } from '../../domain/syncAndSecurityHelpers';
+import { exportSnapshotAsJSON } from '../../services/storagePersistence';
 import type {
   DopamineIntensity,
   ProfileMode,
@@ -133,11 +138,38 @@ export const SettingsScreen: React.FC = () => {
     updateDopaminePreferences,
   } = useFinanceActions();
 
+  const { fireState, exportFirePortfolioJson } = useFirePortfolio();
   const [activeTab, setActiveTab] = useState<SettingsTabId>('household');
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
+  const [backupFeedback, setBackupFeedback] = useState<string | null>(null);
 
   const { previewSound, isReducedMotion, openCinemaRoom } = useDopamineStage();
   const [soundPreviewNotice, setSoundPreviewNotice] = useState<string | null>(null);
+
+  const handleExportUnifiedBackup = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const bundle = buildUnifiedLocalBackupBundle({
+        financeJson: exportSnapshotAsJSON(state),
+        fireJson: exportFirePortfolioJson(),
+        appVersion: JUNTO_APP_VERSION,
+      });
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `junto-v${JUNTO_APP_VERSION}-backup-${targetMonth}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setBackupFeedback(
+        `Backup unificado exportado (checksum ${bundle.checksum.slice(0, 8)}…).`,
+      );
+    } catch {
+      setBackupFeedback('Não foi possível gerar o backup unificado agora.');
+    }
+  };
 
   const dopaminePrefs = useMemo(
     () => normalizeDopamineProfile(state.dopamineProfile),
@@ -226,6 +258,9 @@ export const SettingsScreen: React.FC = () => {
               ? 'Obsidian Studio'
               : 'Warm Paper'}
           </span>
+          <span className="px-3 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)]">
+            Juntô v{JUNTO_APP_VERSION}
+          </span>
           <button
             type="button"
             onClick={() => setIsDiagnosticsOpen(true)}
@@ -233,7 +268,7 @@ export const SettingsScreen: React.FC = () => {
             className="px-3 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-xs font-bold text-[#047857] dark:text-[#34D399] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Integridade · 44/44 · 26/26</span>
+            <span>Integridade · 46/46 · 26/26</span>
           </button>
         </div>
       </div>
@@ -651,27 +686,55 @@ export const SettingsScreen: React.FC = () => {
                   </strong>
                 </div>
 
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportUnifiedBackup}
+                    data-testid="settings-export-unified-backup-btn"
+                    className="min-h-[42px] px-4 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4 text-[var(--pop-cobalt)]" />
+                    <span>Backup unificado (.json)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOnboardingOpen(true)}
+                    data-testid="settings-redo-onboarding-btn"
+                    className="min-h-[42px] px-4 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4 text-[var(--pop-violet)]" />
+                    <span>Refazer onboarding (3 passos)</span>
+                  </button>
+                </div>
+
+                {backupFeedback && (
+                  <p role="status" aria-live="polite" className="text-xs font-semibold text-[var(--text-emerald)]">
+                    {backupFeedback}
+                  </p>
+                )}
+
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Você pode baixar ou restaurar seu backup completo na aba{' '}
-                  <strong>Casa &amp; Perfil</strong> quando quiser.
+                  O backup unificado inclui Casa e Carteira (FIRE) com checksum
+                  de integridade — nunca rascunhos de simulação nem chaves.
+                  {' '}Restauração completa disponível em <strong>Casa &amp; Perfil</strong>.
                 </p>
               </div>
             </BentoCard>
 
             <BentoCard
-              title="Checagem das 20 regras de conta"
-              subtitle="Rode os testes de matemática e consistência sobre os dados atuais"
+              title="Saúde & Diagnóstico 1.0"
+              subtitle="Rode os testes de matemática, segurança e prontidão sobre os dados atuais"
             >
               <div className="space-y-4">
                 <div className="bento-subcard p-4 flex items-center gap-3 text-xs">
                   <Database className="w-5 h-5 text-[#10B981] shrink-0" />
                   <div>
                     <p className="font-bold text-[var(--text-primary)]">
-                      Contas exatas em centavos
+                      Selo Juntô v{JUNTO_APP_VERSION} · Contas em centavos
                     </p>
                     <p className="text-[var(--text-secondary)]">
-                      Confere em 1 toque os 44 testes automáticos e as 26 regras
-                      que mantêm seu saldo real.
+                      Confere em 1 toque os 46 testes automáticos e as 26 regras
+                      que mantêm seu saldo real (relatório técnico sem dados pessoais).
                     </p>
                   </div>
                 </div>
@@ -683,7 +746,7 @@ export const SettingsScreen: React.FC = () => {
                   className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:brightness-95 cursor-pointer"
                 >
                   <Activity className="w-4 h-4" />
-                  <span>Rodar checagem (44/44 · 26/26)</span>
+                  <span>Rodar checagem (46/46 · 26/26)</span>
                 </button>
               </div>
             </BentoCard>

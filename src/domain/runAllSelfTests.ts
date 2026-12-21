@@ -35,8 +35,10 @@ import { runPhase9SelfTests } from './phase9.selftest';
 import { runReactiveV2LayerSelfTests } from './reactiveV2Layer.selftest';
 import { runRecurringEngineSelfTests } from './recurringEngine.selftest';
 import { runRefinoCopyContractSelfTests } from './refinoCopyContract.selftest';
+import { runReleaseReadinessContractsSelfTests } from './releaseReadinessContracts.selftest';
 import { runRolloverEngineSelfTests } from './rolloverEngine.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
+import { runSyncAndSecurityHelpersSelfTests } from './syncAndSecurityHelpers.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
 import { runWealthAndFireChartsHelpersSelfTests } from './wealthAndFireChartsHelpers.selftest';
 import { runWealthProjectionEngineSelfTests } from './wealthProjectionEngine.selftest';
@@ -68,7 +70,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 44 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-37)
+ * Executa todas as 46 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 · Selo 1.0)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -122,6 +124,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-35 — Copiloto Juntô (Contexto Sanitizado Sem PII, Voz Oficial, Guardrails CVM & Offline Local)', run: runCopilotContextAndGuardrailsSelfTests },
     { name: 'Etapa V2-36 — Onboarding Cinema Light (3 Passos < 60s, Defaults Neutros, Sanitização & Voz Juntô)', run: runOnboardingCinemaLightSelfTests },
     { name: 'Etapa V2-37 — Performance, ChunkLoadError Offline, Roving Index, Reduced Motion & Brief WhatsApp', run: runPerfAndA11yContractsSelfTests },
+    { name: 'Etapa V2-38 — Segurança Cloud, Sanitização Sem __fire_whatif_, Conflito Offline-First & Backup Unificado', run: runSyncAndSecurityHelpersSelfTests },
+    { name: 'Etapa V2-39 — Selo Juntô 1.0, Diagnóstico Anônimo Anti-PII & Copy Oficial', run: runReleaseReadinessContractsSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

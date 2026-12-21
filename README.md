@@ -1,83 +1,90 @@
-# Juntô — Inteligência Financeira & Patrimonial
+# Juntô v1.0.0 — Finanças do Casal e Liberdade Financeira
 
-> **Sistema Operacional Financeiro Local-First** construído em **React 19 + TypeScript (Strict Mode) + Vite + Tailwind CSS v4**, com **PWA Offline-First**, sincronização opcional via **Firebase (Firestore & Auth)** e **Consultor Contextual via Gemini API** com fallback determinístico offline.
-
----
-
-## 1. Visão Geral & Modos Operacionais
-
-O **Juntô** substitui a ilusão do "saldo total na conta" pela **Liquidez Real Verificável (`Safe-to-Spend`)**: compromissos fixos pendentes, tributos de plantões recebidos e reservas carimbadas são segregados antes de exibir quanto pode ser gasto com segurança no mês.
-
-O aplicativo adapta automaticamente fluxos, métricas e interface para **4 modos operacionais**:
-
-| Modo | Código | Foco Principal |
-| --- | --- | --- |
-| **Casal Padrão** | `couple_standard` | Rateio configurável (`50/50` ou proporcional à renda), Equalização Bilateral, Combinados e Modo Copiloto para WhatsApp. |
-| **Plantonista Médico** | `medical_shift` | Ciclo de vida de plantões (`Agendado` → `Realizado / A Receber` → `Pago e Conciliado`), Cofre Automático de Tributos, Scoreboard de Hospitais (`D+X` e Glosas) e Break-Even de Custos da Carreira. |
-| **Universitário / Rep** | `college_mode` | Ritmo semanal de gastos, divisão de contas/moradia e prevenção de micro-parcelamentos fragmentados. |
-| **Individual Solo** | `individual_solo` | Oculta fluxos bilaterais do parceiro B mantendo Liquidez Verificável, Crédito Tripartite e Protocolo X completos. |
+> **Aplicativo financeiro local-first** para casais e uso solo, focado em **Liquidez Real Verificável**, **3 Potes**, **Liberdade Financeira (FIRE)**, **Carteira de 4 ETFs**, **Ritual do Café** e **Copiloto educativo com guardrails CVM**.
 
 ---
 
-## 2. As 10 Leis Invioláveis do Domínio
+## 1. O que é o Juntô
 
-Toda a matemática financeira vive em motores puros (`src/domain/*`) testados por **12 suítes de regressão** e auditados em tempo real por `src/domain/runtimeInvariantAudit.ts`:
+O **Juntô** substitui a ilusão do "saldo total na conta" pela **Liquidez Real** (`Livre Hoje`): compromissos fixos pendentes, cofre tributário e reservas carimbadas são separados antes de mostrar quanto pode ser gasto com tranquilidade.
 
-1. **Fonte Única (`domainSelectors.ts`)** — A UI nunca calcula saldos, faturas, impostos ou projeções; toda derivação vem exclusivamente da fachada única de seletores.
-2. **Aritmética Estrita em Centavos (`integer cents`)** — Valores monetários trafegam exclusivamente como inteiros em centavos (`R$ 123,45` = `12345`), protegidos por `src/utils/currency.ts`.
-3. **Sem Dinheiro Fantasma** — `SafeToSpend` contabiliza apenas contas líquidas conciliadas, deduzindo compromissos pendentes, reservas carimbadas e cofre tributário.
-4. **Regra Soma Zero** — Transferências internas e pagamentos de fatura possuem saldo líquido zero no patrimônio agregado e não inflam despesas.
-5. **Ocorrência Única de Parcelamento** — Compras parceladas geram **um único registro mestre** (`InstallmentPurchase`), com parcelas `1/N..N/N` projetadas virtualmente em memória segundo o `closingDay` do cartão.
-6. **Competência vs. Caixa nos Plantões** — Plantões agendados ou pendentes nunca inflam a liquidez livre presente; ao conciliar como `paid_reconciled`, a receita entra no caixa e o imposto estimado vai para o `TaxReserveVault`.
-7. **Conservação dos Orçamentos** — Remanejamentos entre categorias preservam o teto total (`totalAllocatedCents`) e registram proveniência rastreável.
-8. **Equalização Bilateral Não-Destrutiva** — O acerto mensal do casal soma exatamente os pesos de renda (`100%`) sem reescrever o passado histórico.
-9. **Protocolo X (Escudo Primeiro)** — Se o Escudo Patrimonial estiver abaixo de `3 meses` blindados, recomendações priorizam recomposição de reserva antes de metas de consumo ou risco.
-10. **Consistência Multi-Escopo** — Escopos `couple`, `partner_a` e `partner_b` preservam o particionamento íntegro de receitas, despesas e equalização.
+**Modos operacionais suportados:**
+- **Casal Padrão (`couple_standard`)** — Rateio `50/50` ou proporcional à renda, acerto bilateral não-destrutivo, combinados e resumo para WhatsApp.
+- **Carreira Médica (`medical_shift`)** — Plantões (`Agendado` → `Realizado` → `Pago e Conciliado`), cofre automático de impostos e break-even da carreira.
+- **Modo Faculdade (`college_mode`)** — Ritmo semanal de gastos, divisão de república e prevenção de micro-parcelamentos.
+- **Individual Solo (`individual_solo`)** — Oculta fluxos de parceiro B mantendo todas as telas de fluxo, crédito, 3 Potes e FIRE.
 
 ---
 
-## 3. Arquitetura Local-First, Firebase Cloud Sync & PWA Offline
+## 2. Stack Exata (verificada em `package.json`)
 
-- **Local-First Resiliente:** O estado completo da família é persistido no navegador (`junto_os_snapshot_v1`) com **checksum FNV-1a**, validação de esquema e exportação/importação JSON auditada em **Ajustes**.
-- **Fila Offline & Sincronização Cloud Opcional:** Quando as variáveis `VITE_FIREBASE_*` são fornecidas, `src/services/firebaseAdapter.ts` ativa autenticação e sincronização com fila offline (`junto_os_offline_queue_v1`), resolução Last-Write-Wins (LWW) e regras restritas de acesso em `firestore.rules`.
-- **PWA Instalável (`public/manifest.webmanifest` + `public/sw.js`):** Cache resiliente de casca estática (`junto-shell-v1`), estratégia *Network-First* para navegações HTML e atalho rápido `?action=omni` para abrir o lançamento inteligente direto da tela inicial.
-
----
-
-## 4. Configuração de Ambiente (`.env.example`)
-
-Copie `.env.example` para `.env.local` caso queira habilitar o **Consultor Contextual Gemini** ou o **Firebase Cloud Sync** (sem configurar nenhuma chave, o aplicativo opera 100% funcional em modo Local-First + fallback determinístico offline):
-
-- **Gemini AI:**
-  - `GEMINI_API_KEY` — Chave injetada automaticamente no runtime server-side do AI Studio (ou `VITE_GEMINI_API_KEY` apenas para testes locais controlados).
-  - `APP_URL` — URL pública da aplicação em execução.
-- **Firebase Web SDK (Opcional):**
-  - `VITE_FIREBASE_API_KEY`
-  - `VITE_FIREBASE_AUTH_DOMAIN`
-  - `VITE_FIREBASE_PROJECT_ID`
-  - `VITE_FIREBASE_STORAGE_BUCKET`
-  - `VITE_FIREBASE_MESSAGING_SENDER_ID`
-  - `VITE_FIREBASE_APP_ID`
+- **UI & Estado:** `react` `^19.0.1`, `react-dom` `^19.0.1`, `lucide-react` `^0.546.0`, `motion` `^12.23.24`
+- **Build & Estilo:** `vite` `^8.3.0`, `@vitejs/plugin-react` `^6.1.1`, `tailwindcss` `^4.3.3`, `@tailwindcss/vite` `^4.3.3`, `typescript` `^7.0.2`
+- **Servidor / Utilitários:** `express` `^4.21.2`, `dotenv` `^17.2.3`, `tsx` `^4.21.0`, `@google/genai` `^2.4.0`
+- **Gráficos:** **Zero libs externas** — 100% primitivas SVG puras e acessíveis em `src/components/charts/`
+- **Nuvem (opcional):** Firebase Auth/Firestore carregado sob demanda em `src/services/firebaseAdapter.ts` e `src/services/fireCloudSyncAdapter.ts` (o app funciona 100% em modo **Somente local** sem instalar `firebase` nem configurar chaves)
 
 ---
 
-## 5. Scripts Locais & Deploy
+## 3. Como rodar localmente
 
 ```bash
 # 1. Instalar dependências
 npm install
 
-# 2. Subir servidor de desenvolvimento (http://localhost:3000)
+# 2. (Opcional) Copiar variáveis de ambiente para modo nuvem/IA
+cp .env.example .env.local
+
+# 3. Subir servidor de desenvolvimento (http://localhost:3000)
 npm run dev
 
-# 3. Validar tipagem estrita TypeScript (tsc --noEmit)
+# 4. Validar tipagem estrita TypeScript
 npm run typecheck
 
-# 4. Gerar build otimizado de produção (dist/)
+# 5. Gerar build de produção (dist/)
 npm run build
+```
 
-# 5. Publicar regras de segurança do Firestore (quando Firebase estiver ativo)
+Sem preencher `.env.local`, o **Juntô** opera integralmente offline-first em **Modo somente local**, com o **Copiloto Juntô** em fallback determinístico local.
+
+---
+
+## 4. Integridade, 46 Suítes & 26 Leis Invioláveis
+
+- Toda a matemática financeira usa **centavos inteiros** e **basis points (`bps`)**, sem float em reais.
+- As **46 Suítes de Auto-Teste** e as **26 Leis Invioláveis** podem ser executadas ao vivo dentro do app em: **Ajustes & Saúde → Saúde & Dados → Rodar checagem (46/46 · 26/26)** (`SystemDiagnosticsModal.tsx`).
+- No mesmo painel você encontra o checklist **Selo Juntô v1.0.0** e o botão **Copiar diagnóstico técnico (sem dados pessoais)**, protegido por validação anti-PII e anti-segredos.
+- O `package.json` não possui `vitest`/`jest` — as suítes são puras e registradas em `src/domain/runAllSelfTests.ts` (executáveis no navegador ou via `tsx` em ambiente de desenvolvimento).
+
+---
+
+## 5. Segurança, Firestore Rules & Deploy
+
+### Regras do Cloud Firestore
+O arquivo `firestore.rules` protege:
+- Isolamento estrito por membro de `households/{householdId}`.
+- Proteção contra escalada de privilégio (`ownerUid` imutável e alteração de `members` restrita ao `owner`).
+- Subcoleção dedicada `households/{householdId}/firePortfolio/current` com validação de schema, `checksum` de 16 caracteres, `updatedByUid == request.auth.uid`, limite de chaves/pilares e bloqueio explícito de chaves proibidas (`__fire_whatif_`, `__whatif_`, `apiKey`, `geminiApiKey`, `token`, `secret`, `password`, `cpf`).
+- Negação padrão explícita (`match /{document=**} { allow read, write: if false; }`).
+
+**Deploy das regras:**
+```bash
 firebase deploy --only firestore:rules
 ```
 
-Para auditar o sistema em tempo real dentro do próprio aplicativo, acesse **Casal & Ajustes → Diagnóstico & Testes de Integridade**, onde são executadas ao vivo as **10 Leis Invioláveis** e as **12 Suítes de Regressão**.
+**Rollback rápido:**
+1. Restaure a revisão anterior das regras no console do Firebase ou via `git checkout <tag> -- firestore.rules` e rode novamente `firebase deploy --only firestore:rules`.
+2. Para dados locais do usuário, o backup unificado exportado em **Ajustes → Saúde & Dados → Backup unificado (.json)** possui checksum FNV-1a e exclui rascunhos de simulação (`__fire_whatif_`, `__whatif_`).
+
+### Service Worker (`public/sw.js` — `junto-v1.0.0`)
+- Cache `cache-first` para chunks com hash `/assets/*.js` e `/assets/*.css` e `network-first` para navegação HTML.
+- Limpeza automática de caches de versões antigas no evento `activate`.
+- **Bypass explícito** (nunca cacheia): `firestore.googleapis.com`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firebaseio.com`, `generativelanguage.googleapis.com`, requisições com header `Authorization` e métodos diferentes de `GET`.
+
+---
+
+## 6. Privacidade & Aviso Educativo (CVM / Tributação ETFs)
+
+- **Privacidade local-first:** seus lançamentos ficam primeiro no aparelho (`localStorage` com `try/catch`). Nenhuma chave de API deve ser commitada (`.gitignore` ignora `.env*` exceto `.env.example`).
+- **Aviso educativo (CVM):** o **Juntô** e o **Copiloto Juntô** organizam números para estudo e planejamento pessoal — **não** fazem recomendação de compra, venda ou troca de ativos.
+- **Regras fiscais de referência (ETFs BR — conferidas em dez/2026):** ETFs de renda variável seguem apuração via **DARF 6015 (15% sobre ganho, sem isenção de R$ 20 mil)**; ETFs de renda fixa de longo prazo têm **IR retido na fonte (15% acima de 720 dias)**. Referência legislativa: **MP 1.303/2025 caducada em out/2025**. Sempre confirme obrigações fiscais com contador ou fonte oficial atualizada.

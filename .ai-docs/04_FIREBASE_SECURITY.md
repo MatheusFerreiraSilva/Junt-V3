@@ -264,5 +264,14 @@ service cloud.firestore {
 
 ## Adendo V2-25 — `junto_fire_portfolio_v1` Local-Only
 - O estado do módulo `Liberdade & Carteira` é persistido exclusivamente na chave local **`junto_fire_portfolio_v1`** (`src/services/fireStoragePersistence.ts`), com validador estrito zero-throw (`fireBackupSchema.ts`) contra *prototype pollution*, `-0`, inteiros inválidos e IDs `__fire_whatif_`.
-- **`firestore.rules` permanece 100% intacto (`8.275 B`).** A função pura `sanitizeFireStateForCloud` já prepara a sanitização `stripUndefinedDeep`, ficando o sync em nuvem e a revisão de regras agendados exclusivamente para a **Etapa V2-38**.
+- **`firestore.rules` permaneceu intacto (`8.275 B`) até a Etapa V2-38.**
 
+## Adendo V2-38 — Hardening Final `firestore.rules`, Sync FIRE Opt-In & `sw.js v1.0.0` (`2026-12-21`)
+- **`firestore.rules` blindado:**
+  - `hasNoForbiddenKeys(data)` bloqueia explicitamente `__fire_whatif_`, `__whatif_`, `apiKey`, `geminiApiKey`, `token`, `secret`, `password` e `cpf`.
+  - Anti-escalada em `households/{householdId}` (`update`): `ownerUid` imutável e alterações em `members` permitidas somente ao `owner`.
+  - Nova subcoleção **`households/{householdId}/firePortfolio/current`**: leitura/escrita restrita a `isHouseholdMember(householdId)` e `docId == 'current'`; valida `schemaVersion == 1`, `householdId == householdId`, `updatedByUid == request.auth.uid`, `checksum` de 16 caracteres, `payload.keys().size() <= 16` e `pillars.size()` em `[1..20]`. Exclusão restrita ao `owner`.
+  - `match /{document=**} { allow read, write: if false; }` mantido como negação padrão explícita.
+- **`src/services/fireCloudSyncAdapter.ts` (100% opt-in e offline-first):** reutiliza `resolveFirebaseRuntimeConfig` de `firebaseAdapter.ts` (zero segunda instância Firebase), sanitiza via `sanitizeCloudPayloadForWrite` + `validateFireCloudEnvelope`, mantém metadados de fila offline em `junto_fire_sync_queue_meta_v1` com backoff exponencial `<= 60_000 ms`, e usa `resolveSyncConflict` para nunca sobrescrever silenciosamente edições concorrentes (`conflict_needs_user`).
+- **`public/sw.js` (`junto-v1.0.0`):** bypass explícito para `firestore.googleapis.com`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firebaseio.com`, `generativelanguage.googleapis.com`, header `Authorization` e métodos `!== 'GET'`, além de limpeza automática de caches legados no evento `activate`.
+- **Deploy das regras:** `firebase deploy --only firestore:rules`.

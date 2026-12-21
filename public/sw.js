@@ -1,4 +1,4 @@
-const CACHE_NAME = 'junto-shell-v2';
+const CACHE_VERSION = 'junto-v1.0.0';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -6,10 +6,26 @@ const SHELL_ASSETS = [
   '/icon.svg',
 ];
 
+const BYPASS_HOSTS = [
+  'firestore.googleapis.com',
+  'identitytoolkit.googleapis.com',
+  'securetoken.googleapis.com',
+  'firebaseio.com',
+  'generativelanguage.googleapis.com',
+];
+
+function shouldBypassRequest(request, url) {
+  if (request.method !== 'GET') return true;
+  if (request.headers.has('Authorization')) return true;
+  if (url.origin !== self.location.origin) return true;
+  const host = url.hostname.toLowerCase();
+  return BYPASS_HOSTS.some((blocked) => host === blocked || host.endsWith(`.${blocked}`));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
-      .open(CACHE_NAME)
+      .open(CACHE_VERSION)
       .then((cache) => cache.addAll(SHELL_ASSETS))
       .then(() => self.skipWaiting()),
   );
@@ -22,7 +38,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key !== CACHE_VERSION)
             .map((legacyKey) => caches.delete(legacyKey)),
         ),
       )
@@ -32,11 +48,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
-  // Ignora chamadas externas (APIs Google/Firebase/Fonts) para nunca interceptar tokens ou streams
-  if (url.origin !== self.location.origin) {
+
+  // Nunca intercepta/cacheia Firestore, Auth, Gemini, headers Authorization ou não-GET
+  if (shouldBypassRequest(request, url)) {
     return;
   }
 
@@ -45,9 +60,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok) {
+          if (response && response.ok && response.type === 'basic') {
             const copy = response.clone();
-            void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            void caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
           }
           return response;
         })
@@ -71,7 +86,7 @@ self.addEventListener('fetch', (event) => {
           if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
             const copy = networkResponse.clone();
             void caches
-              .open(CACHE_NAME)
+              .open(CACHE_VERSION)
               .then((cache) => cache.put(request, copy));
           }
           return networkResponse;
@@ -86,10 +101,10 @@ self.addEventListener('fetch', (event) => {
     caches.match(request).then((cachedResponse) => {
       const networkFetch = fetch(request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.ok) {
+          if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
             const copy = networkResponse.clone();
             void caches
-              .open(CACHE_NAME)
+              .open(CACHE_VERSION)
               .then((cache) => cache.put(request, copy));
           }
           return networkResponse;

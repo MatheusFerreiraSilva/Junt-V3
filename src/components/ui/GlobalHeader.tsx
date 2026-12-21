@@ -256,7 +256,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                 ? 'Alternar para Warm Paper Light'
                 : 'Alternar para Obsidian Dark'
             }
-            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[40px] sm:min-w-[44px] inline-flex items-center justify-center rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors cursor-pointer shrink-0"
           >
             {resolvedTheme === 'obsidian_dark' ? (
               <Sun className="w-4 h-4 text-[var(--text-marigold)]" />
@@ -274,7 +274,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                 ? `Notificações (${unreadNotificationsCount} não lidas)`
                 : 'Notificações'
             }
-            className="relative min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors cursor-pointer shrink-0"
+            className="relative min-h-[44px] min-w-[40px] sm:min-w-[44px] inline-flex items-center justify-center rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors cursor-pointer shrink-0"
           >
             <Bell className="w-4 h-4" />
             {unreadNotificationsCount > 0 && (
@@ -290,7 +290,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
             onClick={onOpenSettings}
             data-testid="mobile-settings-btn"
             aria-label="Abrir Ajustes e Saúde do Sistema"
-            className={`lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 ${
+            className={`lg:hidden min-h-[44px] min-w-[40px] sm:min-w-[44px] inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 ${
               activeViewMode === 'settings'
                 ? 'bg-[var(--pop-lime)] text-[#141518] border-black/15'
                 : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]'
@@ -303,11 +303,11 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
           <button
             type="button"
             onClick={onOpenAssistant}
-            aria-label="Abrir Assistente Juntô"
-            className="min-h-[40px] min-w-[40px] sm:px-3.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--pop-pink)] text-[#141518] font-semibold text-xs whitespace-nowrap shrink-0 hover:brightness-105 active:scale-95 transition-all cursor-pointer"
+            aria-label="Abrir Copiloto Juntô"
+            className="min-h-[44px] min-w-[40px] sm:min-w-[44px] sm:px-3.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--pop-pink)] text-[#141518] font-semibold text-xs whitespace-nowrap shrink-0 hover:brightness-105 active:scale-95 transition-all cursor-pointer"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">Copiloto IA</span>
+            <span className="hidden sm:inline">Copiloto</span>
           </button>
         </div>
       </div>

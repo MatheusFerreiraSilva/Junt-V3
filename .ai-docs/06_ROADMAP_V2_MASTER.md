@@ -1,8 +1,8 @@
 # 06_ROADMAP_V2_MASTER — Documento Mestre do Roadmap V2 (Protocolos 1–14, Etapas V2-01 a V2-39)
 
-> **Versão:** V2.7 (Atualizado em `2026-12-21` após conclusão das Etapas **V2-36** e **V2-37**)  
+> **Versão:** V2.8 — **SELO 1.0 (`Juntô v1.0.0`, `2026-12-21`)** — **ROADMAP V2 100% CONCLUÍDO**  
 > **Grafia Oficial:** **Juntô** (sempre com acento circunflexo).  
-> **Referência Base:** `00_MASTER_INDEX.md` · `01_DESIGN_SYSTEM.md` · `02_MATH_INVARIANTS.md` (Leis #1–#26) · `03_ARCHITECTURE_STATE.md` · `04_FIREBASE_SECURITY.md` · `05_UX_FLOWS_CLICKS.md` · `07_CADENCE_AND_BILLING_SPEC.md` · `08_LASTRO_AND_ORACLE_MATH.md` · `09_ROLLOVER_AND_CLOSING_SPEC.md` · `10_DECISION_AND_CHARTS_SPEC.md` · `11_DOPAMINE_PROTOCOL_SPEC.md` · `12_REFINO_NAMING_PROTOCOL.md` · `13_FIRE_INDEPENDENCE_PROTOCOL.md` · `14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL.md`.
+> **Referência Base:** `00_MASTER_INDEX.md` · `01_DESIGN_SYSTEM.md` · `02_MATH_INVARIANTS.md` (Leis #1–#26) · `03_ARCHITECTURE_STATE.md` · `04_FIREBASE_SECURITY.md` · `05_UX_FLOWS_CLICKS.md` · `07_CADENCE_AND_BILLING_SPEC.md` · `08_LASTRO_AND_ORACLE_MATH.md` · `09_ROLLOVER_AND_CLOSING_SPEC.md` · `10_DECISION_AND_CHARTS_SPEC.md` · `11_DOPAMINE_PROTOCOL_SPEC.md` · `12_REFINO_NAMING_PROTOCOL.md` · `13_FIRE_INDEPENDENCE_PROTOCOL.md` · `14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL.md` · `15_RELEASE_1_0_CHECKLIST.md`.
 
 ---
 
@@ -104,13 +104,15 @@ O Roadmap V2 evolui o núcleo Local-First auditado da V1 (`10/10 Leis`, `12/12 S
 ### Onda E — Acabamento de Lançamento, QA & Selo 1.0 (`V2-36` a `V2-39`)
 - [x] **V2-36 — Onboarding Simplificado `"Cinema Light"` (`< 60s`, `2026-12-21`):** Refatoração de `OnboardingWizardModal.tsx` + `OnboardingStepPanels.tsx` sobre helper puro `onboardingCinemaLightHelpers.ts` (rascunho isolado `junto_onboarding_draft_v1`, 3 passos serenos: *Solo/Casal + Geral/Carreira médica*, *Começar do zero vs Dados de exemplo*, *Liberdade/FIRE opcional + Warm Paper/Obsidian Studio ao vivo*, zero nomes pessoais hardcoded, sempre pulável e retomável, `Esc`/`Enter`, alvo de toque `>= 44px`, zero truncamento em `390px`) & **Suíte #43** (`onboardingCinemaLight.selftest.ts`).
 - [x] **V2-37 — Performance, Code-Splitting, Acessibilidade WCAG AA & Segurança de Chunks PWA (`2026-12-21`):** Helper puro `perfAndA11yHelpers.ts` + `LazyModuleFallback.tsx` anti-CLS, `React.lazy` + `Suspense` em todas as telas secundárias e modais pesados (`index-*.js`: `1.055,89 kB` → **`238,46 kB`**, gzip `191,35 kB` → **`50,54 kB`**, **`-77,4%`**), `vite.config.ts` (`import.meta.dirname`, `manualChunks` real sem deps fictícias, `chunkSizeWarningLimit: 600`), `AppErrorBoundary.tsx` com recuperação graciosa de `ChunkLoadError` offline/update, `public/sw.js` (`junto-shell-v2`, `cache-first` para `/assets/*.js` e `/assets/*.css`), skip link + `#main-content` + `aria-current="page"` + `focus-visible` + `prefers-reduced-motion`, toggle PII-free `Versão curta (sem nomes)` em `CopilotWhatsAppCard.tsx` via `buildWhatsAppBriefText` & **Suíte #44** (`perfAndA11yContracts.selftest.ts`, **`44/44` · `26/26`**). *(Reconciliação de escopo: o hardening de `firestore.rules`, Backup/Restore E2E com checksum e compatibilidade V1 → V2.3 seguem consolidados em **`V2-38`**, mantendo `+0 B` nesta rodada).*
-- [ ] **V2-38 — Segurança Firestore, Backup/Restore E2E com Checksum, Compatibilidade V1 → V2.3 & Sync FIRE.**
-- [ ] **V2-39 — Selo Oficial Juntô 1.0 & Congelamento Documental.**
+- [x] **V2-38 — Segurança Firestore, Backup/Restore E2E com Checksum, Compatibilidade V1 → V2.3 & Sync FIRE (`2026-12-21`):** Hardening de `firestore.rules` (anti-escalada de privilégio, `hasNoForbiddenKeys`, subcoleção `firePortfolio/current` isolada por `householdId` com validação de schema/`checksum`/`updatedByUid`, e `default deny`), helper puro `src/domain/syncAndSecurityHelpers.ts` (sanitização profunda sem `__proto__`/`__fire_whatif_`/API keys, teto `900 KB`, `resolveSyncConflict`, backoff `<= 60s`, backup unificado FNV-1a), adaptador opcional offline-first `src/services/fireCloudSyncAdapter.ts`, `CoupleSyncView.tsx` (status honesto + resolução manual de conflito), `public/sw.js` (`junto-v1.0.0` + bypass explícito Firestore/Auth/Gemini/`Authorization`) & **Suíte #45** (`syncAndSecurityHelpers.selftest.ts`).
+- [x] **V2-39 — Selo Oficial Juntô 1.0 & Congelamento Documental (`2026-12-21`):** Helper puro `src/domain/releaseReadinessHelpers.ts` (`JUNTO_APP_VERSION = '1.0.0'`, checks de prontidão, `buildAnonymousDiagnosticReport`, `assertZeroSensitiveTokens`), passe final de metadados/A11y (`index.html`, `manifest.webmanifest`, `GlobalHeader.tsx` `>= 44px`), `SettingsScreen.tsx` (`v1.0.0`, backup unificado `.json`, `Refazer onboarding (3 passos)`, `46/46 · 26/26`), `SystemDiagnosticsModal.tsx` (Selo Juntô 1.0 + copiar diagnóstico técnico sem dados pessoais), `package.json` (`"version": "1.0.0"`, `+0` deps), `README.md`, `.ai-docs/15_RELEASE_1_0_CHECKLIST.md` & **Suíte #46** (`releaseReadinessContracts.selftest.ts`, **`46/46` · `26/26`**).
+
+> **STATUS FINAL: ROADMAP V2 — 100% CONCLUÍDO (Juntô v1.0.0)**
 
 ---
 
 ## 4. Regras de Integridade Contínua
 1. `02_MATH_INVARIANTS.md` e os motores matemáticos `*Engine.ts` nunca são alterados por etapas visuais ou de copy.
-2. `firestore.rules` permanece intacto enquanto `dopamineProfile` e novos dados continuarem residindo dentro de `households/{householdId}.snapshotPayload` sanitizado por `migrateSnapshotToV2` + `stripUndefinedDeep`.
-3. `src/context/FinanceContext.tsx` deve permanecer `< 104 KB` (zero áudio, zero timers e zero animações dentro do contexto financeiro).
-4. Toda etapa concluída exige: `tsc --noEmit` limpo, `runAllJuntoSelfTests()` 100% verde (`44/44`), `auditSnapshotInvariants()` `26/26` em todos os 4 seeds e verificação real no navegador em Desktop/Tablet/Mobile.
+2. `firestore.rules` protege `households/{householdId}` (anti-escalada + `hasNoForbiddenKeys`), `firePortfolio/current` e aplica negação padrão explícita em qualquer rota desconhecida.
+3. `src/context/FinanceContext.tsx` (`103.297 B`) e `src/context/FirePortfolioContext.tsx` (`12.358 B`) permanecem congelados (`+0 B` na Release 1.0).
+4. Toda verificação de release exige: `tsc --noEmit` limpo, `npm run build` limpo, `runAllJuntoSelfTests()` **`46/46`**, `auditSnapshotInvariants()` **`26/26`** em todos os 4 seeds e verificação real no navegador em Desktop/Tablet/Mobile.

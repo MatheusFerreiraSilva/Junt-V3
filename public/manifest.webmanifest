@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Juntô — Inteligência Financeira & Patrimonial",
+  "name": "Juntô — Finanças do Casal e Liberdade Financeira",
   "short_name": "Juntô",
-  "description": "Planejamento financeiro para casais, médicos plantonistas e patrimônio com Protocolo X.",
+  "description": "Finanças local-first para casais e uso solo: Liquidez Real, 3 Potes, Liberdade (FIRE) e Carteira.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
