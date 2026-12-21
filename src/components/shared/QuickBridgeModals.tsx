@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { FlaskConical, Scale, X } from 'lucide-react';
 import {
   useFinanceActions,
@@ -7,7 +7,13 @@ import {
 } from '../../context/FinanceContext';
 import { simulateWhatIfScenario } from '../../domain/whatIfSandboxEngine';
 import { formatBRL, parseBRLInput } from '../../utils/currency';
-import { CoffeeRitualView } from '../couple/closing/CoffeeRitualView';
+import { LazyModuleFallback } from './LazyModuleFallback';
+
+const LazyCoffeeRitualView = lazy(() =>
+  import('../couple/closing/CoffeeRitualView').then((m) => ({
+    default: m.CoffeeRitualView,
+  })),
+);
 
 export const QuickBridgeModals: React.FC = () => {
   const { state, snapshot } = useFinanceData();
@@ -116,7 +122,11 @@ export const QuickBridgeModals: React.FC = () => {
             onClick={() => setClosingRitualOpen(false)}
             aria-hidden="true"
           />
-          <CoffeeRitualView onClose={() => setClosingRitualOpen(false)} />
+          <Suspense
+            fallback={<LazyModuleFallback variant="modal" label="Ritual do Café" />}
+          >
+            <LazyCoffeeRitualView onClose={() => setClosingRitualOpen(false)} />
+          </Suspense>
         </div>
       )}
 

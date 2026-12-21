@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Cloud, HardDrive, RotateCcw, User } from 'lucide-react';
 import type { SeedScenarioKey } from '../../data/seedHouseholdData';
 import {
@@ -9,10 +9,16 @@ import {
 } from '../../context/FinanceContext';
 import { getSuperTabMeta } from '../../domain/microenvironmentConfig';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
-import { CommandLauncherModal } from './CommandLauncherModal';
+import { LazyModuleFallback } from '../shared/LazyModuleFallback';
 import { FloatingPillDock } from './FloatingPillDock';
 import { GlobalHeader } from './GlobalHeader';
 import type { PartnerAvatarSpec } from './PartnerMonogram';
+
+const LazyCommandLauncherModal = lazy(() =>
+  import('./CommandLauncherModal').then((m) => ({
+    default: m.CommandLauncherModal,
+  })),
+);
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -46,6 +52,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     openOmni,
     setNotificationsOpen,
     setAssistantOpen,
+    isCommandLauncherOpen,
   } = useFinanceUI();
   const { switchScenario, switchProfileMode, resetScenario } =
     useFinanceActions();
@@ -97,6 +104,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       data-theme={resolvedTheme}
       className="junto-canvas min-h-screen font-ui text-[var(--text-primary)]"
     >
+      <a href="#main-content" className="junto-skip-link">
+        Pular para o conteúdo principal
+      </a>
+
       <FloatingPillDock
         activeSuperTab={activeSuperTab}
         activeViewMode={activeViewMode}
@@ -135,7 +146,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           onOpenAssistant={() => setAssistantOpen(true)}
         />
 
-        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-10 space-y-5">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-10 space-y-5 outline-none focus-visible:outline-none"
+        >
           {/* Estúdio de Cenários Juntô (barra discreta conectada ao FinanceContext) */}
           <section
             aria-label="Estúdio de Cenários Juntô"
@@ -249,7 +264,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </main>
       </div>
 
-      <CommandLauncherModal />
+      {isCommandLauncherOpen && (
+        <Suspense fallback={<LazyModuleFallback variant="modal" label="Busca Rápida" />}>
+          <LazyCommandLauncherModal />
+        </Suspense>
+      )}
     </div>
   );
 };

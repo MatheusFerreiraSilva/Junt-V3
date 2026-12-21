@@ -231,3 +231,9 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - **`Patrimônio → 3 Potes → Projeções`:** Exibe `ThreePotsDonutCard` com a distribuição visual entre `Escudo`, `Sonhos` e `Liberdade`.
 - **`Copiloto Juntô` (`GeminiAdvisorDrawer`):** Cabeçalho com selo `Organização educativa · sem recomendação de ativos` e badge ao vivo `IA conectada` / `Modo offline`, chips contextuais (`4–5` prompts conforme saldos/cartão/FIRE/plantões sem termos médicos fora de `medical_shift`), badges por resposta (`Modo offline · cálculo local`, `Educativo CVM`), botão `Copiar`, roteamento direto via `openSubModule(...)` para os blocos do Juntô, rodapé de privacidade de 1 linha e fechamento com `Esc`.
 
+
+
+## Adendo V2-36 & V2-37 — Onboarding `< 60s` & Navegação por Teclado
+- **Onboarding `"Cinema Light"` (`Ajustes → Casa & Perfil → Iniciar Tour & Configurar Perfil`):** 3 passos rápidos (`Solo/Casal + Geral/Carreira médica` → `Começar do zero vs Dados de exemplo` → `Tema ao vivo + Liberdade/FIRE opcional` → `Entrar no Juntô`), com botão `Pular` / `Pular por enquanto` e `Esc` sempre disponíveis e rascunho retomável.
+- **Teclado & Acessibilidade:** Primeiro `Tab` revela `Pular para o conteúdo principal` (salta para `#main-content`); navegação ativa marca `aria-current="page"`; `Esc` fecha modais/drawers; carregamentos sob demanda anunciam via `aria-live="polite"`.
+- **Resumo WhatsApp (`Casal`):** `CopilotWhatsAppCard` agora oferece alternar entre `Com acerto do casal` (Lei #8) e `Versão curta (sem nomes)` (voz oficial Juntô sem PII via `buildWhatsAppBriefText`).

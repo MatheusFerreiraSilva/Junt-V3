@@ -17,6 +17,7 @@ export interface CoupleSyncViewProps {
   accounts: BankAccount[];
   equalization: PartnerEqualizationResult;
   copilotWhatsAppText: string;
+  briefWhatsAppText?: string;
   referenceDate: ISODate;
   targetMonth: MonthKey;
   showCoupleFeatures: boolean;
@@ -32,6 +33,7 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
   accounts,
   equalization,
   copilotWhatsAppText,
+  briefWhatsAppText,
   referenceDate,
   targetMonth,
   showCoupleFeatures,
@@ -112,6 +114,7 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
 
       <CopilotWhatsAppCard
         copilotWhatsAppText={copilotWhatsAppText}
+        briefWhatsAppText={briefWhatsAppText}
         monthKey={targetMonth}
       />
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Lock, Plus, ShieldCheck, Vault } from 'lucide-react';
 import {
   useFinanceActions,
@@ -9,13 +9,23 @@ import type { Cents, PotMovementType, SubModuleId } from '../../types/finance';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
-import { FireFreedomEntryView } from '../fire/FireFreedomEntryView';
-import { FirePortfolioEntryView } from '../fire/FirePortfolioEntryView';
+import { LazyModuleFallback } from '../shared/LazyModuleFallback';
 import { PotMovementModal } from './PotMovementModal';
 import { ShieldDetailView } from './ShieldDetailView';
 import { ThreePotsGrid } from './ThreePotsGrid';
 import { WealthProjectionsView } from './WealthProjectionsView';
 import { WindfallRouterView } from './WindfallRouterView';
+
+const LazyFireFreedomEntryView = lazy(() =>
+  import('../fire/FireFreedomEntryView').then((m) => ({
+    default: m.FireFreedomEntryView,
+  })),
+);
+const LazyFirePortfolioEntryView = lazy(() =>
+  import('../fire/FirePortfolioEntryView').then((m) => ({
+    default: m.FirePortfolioEntryView,
+  })),
+);
 
 export interface WealthProtocolXScreenProps {
   subModule?: SubModuleId;
@@ -350,15 +360,23 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
           )}
 
           {resolvedSubModule === 'fire_freedom' && (
-            <FireFreedomEntryView
-              onOpenPortfolio={() => openSubModule('wealth', 'fire_portfolio')}
-            />
+            <Suspense
+              fallback={<LazyModuleFallback variant="screen" label="Liberdade" />}
+            >
+              <LazyFireFreedomEntryView
+                onOpenPortfolio={() => openSubModule('wealth', 'fire_portfolio')}
+              />
+            </Suspense>
           )}
 
           {resolvedSubModule === 'fire_portfolio' && (
-            <FirePortfolioEntryView
-              onOpenFreedom={() => openSubModule('wealth', 'fire_freedom')}
-            />
+            <Suspense
+              fallback={<LazyModuleFallback variant="screen" label="Carteira" />}
+            >
+              <LazyFirePortfolioEntryView
+                onOpenFreedom={() => openSubModule('wealth', 'fire_freedom')}
+              />
+            </Suspense>
           )}
         </>
       )}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'junto-shell-v1';
+const CACHE_NAME = 'junto-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -59,7 +59,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Assets estáticos de mesma origem: Stale-While-Revalidate
+  // Chunks com hash do Vite (/assets/*.js, /assets/*.css): Cache-First com gravação dinâmica
+  if (
+    url.pathname.startsWith('/assets/') &&
+    (url.pathname.endsWith('.js') || url.pathname.endsWith('.css'))
+  ) {
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        if (cachedResponse) return cachedResponse;
+        return fetch(request).then((networkResponse) => {
+          if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+            const copy = networkResponse.clone();
+            void caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(request, copy));
+          }
+          return networkResponse;
+        });
+      }),
+    );
+    return;
+  }
+
+  // Demais assets estáticos de mesma origem: Stale-While-Revalidate
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const networkFetch = fetch(request)

@@ -1,5 +1,7 @@
 import React, {
+  Suspense,
   createContext,
+  lazy,
   useCallback,
   useContext,
   useEffect,
@@ -43,8 +45,17 @@ import type {
 } from '../../types/dopamine';
 import { JuntoMascot } from '../shared/JuntoMascot';
 import { LivingMeshCanvas } from './LivingMeshCanvas';
-import { CinemaCutsceneOverlay } from './cinema/CinemaCutsceneOverlay';
-import { CinemaRoomDrawer } from './cinema/CinemaRoomDrawer';
+
+const LazyCinemaCutsceneOverlay = lazy(() =>
+  import('./cinema/CinemaCutsceneOverlay').then((m) => ({
+    default: m.CinemaCutsceneOverlay,
+  })),
+);
+const LazyCinemaRoomDrawer = lazy(() =>
+  import('./cinema/CinemaRoomDrawer').then((m) => ({
+    default: m.CinemaRoomDrawer,
+  })),
+);
 
 export interface DopamineStageContextValue {
   emitEvent: (
@@ -509,27 +520,35 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
         </div>
       )}
 
-      {/* Camada Tier 3 — Sala de Cinema & Overlay Full-Screen Letterbox */}
-      <CinemaRoomDrawer
-        isOpen={isCinemaRoomOpen}
-        suspendEscape={Boolean(activeCutscene)}
-        vault={cinemaVault}
-        onClose={closeCinemaRoom}
-        onReplayMilestone={replayCinemaMilestone}
-        onPreviewRoom={playCinemaPreview}
-      />
+      {/* Camada Tier 3 — Sala de Cinema & Overlay Full-Screen Letterbox (sob demanda) */}
+      {(isCinemaRoomOpen || activeCutscene) && (
+        <Suspense fallback={null}>
+          {isCinemaRoomOpen && (
+            <LazyCinemaRoomDrawer
+              isOpen={isCinemaRoomOpen}
+              suspendEscape={Boolean(activeCutscene)}
+              vault={cinemaVault}
+              onClose={closeCinemaRoom}
+              onReplayMilestone={replayCinemaMilestone}
+              onPreviewRoom={playCinemaPreview}
+            />
+          )}
 
-      <CinemaCutsceneOverlay
-        payload={activeCutscene}
-        isReducedMotion={isReducedMotion}
-        soundEnabled={dopamineProfile.soundEnabled}
-        onToggleSound={() =>
-          updateDopaminePreferences({
-            soundEnabled: !dopamineProfile.soundEnabled,
-          })
-        }
-        onClose={() => setActiveCutscene(null)}
-      />
+          {activeCutscene && (
+            <LazyCinemaCutsceneOverlay
+              payload={activeCutscene}
+              isReducedMotion={isReducedMotion}
+              soundEnabled={dopamineProfile.soundEnabled}
+              onToggleSound={() =>
+                updateDopaminePreferences({
+                  soundEnabled: !dopamineProfile.soundEnabled,
+                })
+              }
+              onClose={() => setActiveCutscene(null)}
+            />
+          )}
+        </Suspense>
+      )}
     </DopamineStageContext.Provider>
   );
 };

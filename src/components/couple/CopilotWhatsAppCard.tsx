@@ -5,20 +5,26 @@ import { BentoCard } from '../shared/BentoCard';
 
 export interface CopilotWhatsAppCardProps {
   copilotWhatsAppText: string;
+  briefWhatsAppText?: string;
   monthKey: MonthKey;
 }
 
 export const CopilotWhatsAppCard: React.FC<CopilotWhatsAppCardProps> = ({
   copilotWhatsAppText,
+  briefWhatsAppText,
   monthKey,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [mode, setMode] = useState<'detailed' | 'brief'>('detailed');
+
+  const activeText =
+    mode === 'brief' && briefWhatsAppText ? briefWhatsAppText : copilotWhatsAppText;
 
   const handleCopy = async () => {
     let success = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(copilotWhatsAppText);
+        await navigator.clipboard.writeText(activeText);
         success = true;
       }
     } catch {
@@ -28,7 +34,7 @@ export const CopilotWhatsAppCard: React.FC<CopilotWhatsAppCardProps> = ({
     if (!success && typeof document !== 'undefined') {
       try {
         const textarea = document.createElement('textarea');
-        textarea.value = copilotWhatsAppText;
+        textarea.value = activeText;
         textarea.setAttribute('readonly', 'true');
         textarea.style.position = 'fixed';
         textarea.style.opacity = '0';
@@ -57,12 +63,47 @@ export const CopilotWhatsAppCard: React.FC<CopilotWhatsAppCardProps> = ({
       }
     >
       <div className="space-y-4">
+        {briefWhatsAppText && (
+          <div
+            role="group"
+            aria-label="Formato do resumo para WhatsApp"
+            className="inline-flex items-center p-0.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]"
+          >
+            <button
+              type="button"
+              onClick={() => setMode('detailed')}
+              aria-pressed={mode === 'detailed'}
+              data-testid="whatsapp-mode-detailed"
+              className={`min-h-[34px] px-3 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                mode === 'detailed'
+                  ? 'bg-[var(--pop-lime)] text-[#141518]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Com acerto do casal
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('brief')}
+              aria-pressed={mode === 'brief'}
+              data-testid="whatsapp-mode-brief"
+              className={`min-h-[34px] px-3 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                mode === 'brief'
+                  ? 'bg-[var(--pop-lime)] text-[#141518]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Versão curta (sem nomes)
+            </button>
+          </div>
+        )}
+
         <div
           className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4 sm:p-5 relative"
           aria-label="Prévia da mensagem para WhatsApp"
         >
           <p className="text-xs sm:text-sm text-[var(--text-primary)] whitespace-pre-line leading-relaxed">
-            {copilotWhatsAppText}
+            {activeText}
           </p>
         </div>
 
@@ -70,7 +111,9 @@ export const CopilotWhatsAppCard: React.FC<CopilotWhatsAppCardProps> = ({
           <p className="text-xs text-[var(--text-secondary)]">
             {copied
               ? 'Copiado! Agora é só colar na conversa do WhatsApp com seu par.'
-              : 'Mantém apenas os números essenciais e o próximo passo acordado.'}
+              : mode === 'brief'
+                ? 'Voz oficial Juntô sem nomes pessoais — só os totais essenciais.'
+                : 'Mantém apenas os números essenciais e o próximo passo acordado.'}
           </p>
 
           <button

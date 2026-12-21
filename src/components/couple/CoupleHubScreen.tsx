@@ -1,9 +1,14 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   useFinanceActions,
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { useFirePortfolio } from '../../context/FirePortfolioContext';
+import {
+  buildCopilotFinancialSnapshot,
+  buildWhatsAppBriefText,
+} from '../../domain/copilotContextAndGuardrails';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import type { SubModuleId } from '../../types/finance';
 import { CoupleAgreementsView } from './CoupleAgreementsView';
@@ -19,6 +24,7 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
   subModule = 'couple_sync',
 }) => {
   const { state, snapshot } = useFinanceData();
+  const { fireState } = useFirePortfolio();
   const {
     referenceDate,
     targetMonth,
@@ -39,6 +45,14 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
   const { couple, visibilityFlags, allowanceCommitmentsSummary } = snapshot;
   const { partnerA } = resolveHouseholdPartners(state.household);
   const memberList = Object.values(state.household.members);
+
+  const briefWhatsAppText = useMemo(
+    () =>
+      buildWhatsAppBriefText(
+        buildCopilotFinancialSnapshot(state, fireState, snapshot),
+      ),
+    [fireState, snapshot, state],
+  );
 
   const resolvedSubModule =
     subModule === 'agreements' ||
@@ -71,6 +85,7 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
           accounts={state.accounts}
           equalization={couple.equalization}
           copilotWhatsAppText={couple.copilotWhatsAppText}
+          briefWhatsAppText={briefWhatsAppText}
           referenceDate={referenceDate}
           targetMonth={targetMonth}
           showCoupleFeatures={visibilityFlags.showCoupleFeatures}

@@ -1138,3 +1138,16 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Diagnóstico:** `SettingsScreen.tsx` atualizado para **`42/42 · 26/26`** com **Suíte #41** e **Suíte #42** registradas em `runAllSelfTests.ts`.
 
 
+
+
+## Adendo V2-36 & V2-37 — Code-Splitting, `ChunkLoadError` & SW (`44/44` Suítes · `26/26` Leis)
+- **V2-36 (`src/domain/onboardingCinemaLightHelpers.ts`):** Rascunho isolado `junto_onboarding_draft_v1`, zero impacto em `FinanceContext.tsx` (`+0 B`) nem em `FirePortfolioContext.tsx` (`+0 B`), reuso direto de `completeOnboardingSetup`, `enableFirePortfolio` e `disableFirePortfolio`.
+- **V2-37 (`src/domain/perfAndA11yHelpers.ts` + `LazyModuleFallback.tsx`):**
+  - `React.lazy` + `Suspense` em `App.tsx`, `AppShell.tsx`, `DopamineStageProvider.tsx`, `QuickBridgeModals.tsx` e `WealthProtocolXScreen.tsx`.
+  - **Bundle `dist/assets/index-*.js` (Antes → Depois):** **`1.055,89 kB`** (`191,35 kB` gzip) → **`238,46 kB`** (`50,54 kB` gzip) — redução de **`-77,4%` raw / `-73,6%` gzip**. Chunks separados: `FlowHubScreen` (`130,68 kB`), `CoupleHubScreen` (`126,64 kB`), `WealthProtocolXScreen` (`100,83 kB`), `FirePortfolioEntryView` (`87,09 kB`), `FireFreedomEntryView` (`79,95 kB`), `MedicalCareerScreen` (`65,32 kB`), `SettingsScreen` (`55,14 kB`), `CreditScreen` (`52,43 kB`), `CoffeeRitualView` (`43,49 kB`), `OmniInputDrawer` (`41,44 kB`), `SystemDiagnosticsModal` (`34,04 kB`), `OnboardingWizardModal` (`26,11 kB`), `CommandLauncherModal` (`22,71 kB`), `StatementImportModal` (`22,08 kB`), `GeminiAdvisorDrawer` (`16,68 kB`), `CinemaRoomDrawer` (`8,50 kB`), `CinemaCutsceneOverlay` (`8,30 kB`).
+  - `vite.config.ts`: `import.meta.dirname`, `chunkSizeWarningLimit: 600`, `manualChunks` apenas com pacotes reais de `package.json` (`vendor-react`, `vendor-icons`, `junto-domain`, `junto-seeds`).
+  - `AppErrorBoundary.tsx`: detecção de `ChunkLoadError` / falhas dinâmicas (Chrome, Firefox, Safari) com recuperação calma offline/update.
+  - `public/sw.js` (`junto-shell-v2`): `cache-first` para `/assets/*.js` e `/assets/*.css` com gravação dinâmica, `network-first` para navegação HTML e bypass total para APIs externas.
+  - `CopilotWhatsAppCard.tsx`: toggle opcional `Versão curta (sem nomes)` conectado a `buildWhatsAppBriefText` preservando a mensagem detalhada da Lei #8.
+- **Congelamento respeitado (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `FirePortfolioContext.tsx` (`12.358 B`), `firestore.rules` (`8.275 B`), `firebaseAdapter.ts` (`14.054 B`), `package.json` (`920 B`).
+- **Diagnóstico:** `SettingsScreen.tsx` atualizado para **`44/44 · 26/26`** com **Suíte #43** e **Suíte #44** registradas em `runAllSelfTests.ts`.

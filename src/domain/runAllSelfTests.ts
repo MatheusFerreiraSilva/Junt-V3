@@ -22,8 +22,10 @@ import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
 import { runMonthlyClosingEngineSelfTests } from './monthlyClosingEngine.selftest';
 import { runMotionAndLauncherSelfTests } from './motionAndLauncher.selftest';
+import { runOnboardingCinemaLightSelfTests } from './onboardingCinemaLight.selftest';
 import { runOracleEnginesSelfTests } from './oracleEngines.selftest';
 import { runPatrimonioCasalSettingsScenariosSelfTests } from './patrimonioCasalSettingsScenarios.selftest';
+import { runPerfAndA11yContractsSelfTests } from './perfAndA11yContracts.selftest';
 import { runPhase4SelfTests } from './phase4.selftest';
 import { runPhase5SelfTests } from './phase5.selftest';
 import { runPhase6SelfTests } from './phase6.selftest';
@@ -66,7 +68,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 42 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-35)
+ * Executa todas as 44 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-37)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -118,6 +120,8 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-33 — Primitivas SVG Puras & 3 Gráficos Interativos de Fluxo (Zero Libs, Toque/Teclado WCAG AA)', run: runFlowChartsViewHelpersSelfTests },
     { name: 'Etapa V2-34 — Gráficos SVG de Patrimônio & FIRE (Rosca 4 ETFs, Snapshots, Curva Dupla Fisher & 3 Potes)', run: runWealthAndFireChartsHelpersSelfTests },
     { name: 'Etapa V2-35 — Copiloto Juntô (Contexto Sanitizado Sem PII, Voz Oficial, Guardrails CVM & Offline Local)', run: runCopilotContextAndGuardrailsSelfTests },
+    { name: 'Etapa V2-36 — Onboarding Cinema Light (3 Passos < 60s, Defaults Neutros, Sanitização & Voz Juntô)', run: runOnboardingCinemaLightSelfTests },
+    { name: 'Etapa V2-37 — Performance, ChunkLoadError Offline, Roving Index, Reduced Motion & Brief WhatsApp', run: runPerfAndA11yContractsSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

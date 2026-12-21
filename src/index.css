@@ -127,6 +127,28 @@ body {
   outline-color: var(--pop-lime);
 }
 
+.junto-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 0.75rem;
+  z-index: 90;
+  padding: 0.65rem 1rem;
+  border-radius: 9999px;
+  background-color: var(--pop-lime);
+  color: #141518;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  transition: top 140ms ease;
+}
+
+.junto-skip-link:focus,
+.junto-skip-link:focus-visible {
+  top: 0.75rem;
+  outline: 2px solid #141518;
+  outline-offset: 2px;
+}
+
 /* Motion System Camada 1 — Tactile Spring & Liquid Motion */
 @keyframes juntoBackdropEnter {
   from {

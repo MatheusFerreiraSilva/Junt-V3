@@ -6,21 +6,14 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { DopamineStageProvider } from './components/dopamine/DopamineStageProvider';
 import { CockpitScreen } from './components/cockpit/CockpitScreen';
-import { CoupleHubScreen } from './components/couple/CoupleHubScreen';
-import { CreditScreen } from './components/credit/CreditScreen';
-import {
-  FlowHubScreen,
-  type FlowSubTab,
-} from './components/flow/FlowHubScreen';
-import { MedicalCareerScreen } from './components/medical/MedicalCareerScreen';
-import { SettingsScreen } from './components/settings/SettingsScreen';
+import type { FlowSubTab } from './components/flow/FlowHubScreen';
+import { LazyModuleFallback } from './components/shared/LazyModuleFallback';
 import { NotificationDrawer } from './components/shared/NotificationDrawer';
 import { QuickBridgeModals } from './components/shared/QuickBridgeModals';
 import { ToastFeedback } from './components/shared/ToastFeedback';
 import { AppShell } from './components/ui/AppShell';
 import { SubModuleContextBar } from './components/ui/SubModuleContextBar';
 import { SuperTabHubScreen } from './components/ui/SuperTabHubScreen';
-import { WealthProtocolXScreen } from './components/wealth/WealthProtocolXScreen';
 import {
   FinanceProvider,
   useFinanceData,
@@ -29,6 +22,39 @@ import {
 import { FirePortfolioProvider } from './context/FirePortfolioContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
+// Telas secundárias carregadas sob demanda (Code-Splitting React.lazy)
+const LazyFlowHubScreen = lazy(() =>
+  import('./components/flow/FlowHubScreen').then((m) => ({
+    default: m.FlowHubScreen,
+  })),
+);
+const LazyCreditScreen = lazy(() =>
+  import('./components/credit/CreditScreen').then((m) => ({
+    default: m.CreditScreen,
+  })),
+);
+const LazyMedicalCareerScreen = lazy(() =>
+  import('./components/medical/MedicalCareerScreen').then((m) => ({
+    default: m.MedicalCareerScreen,
+  })),
+);
+const LazyWealthProtocolXScreen = lazy(() =>
+  import('./components/wealth/WealthProtocolXScreen').then((m) => ({
+    default: m.WealthProtocolXScreen,
+  })),
+);
+const LazyCoupleHubScreen = lazy(() =>
+  import('./components/couple/CoupleHubScreen').then((m) => ({
+    default: m.CoupleHubScreen,
+  })),
+);
+const LazySettingsScreen = lazy(() =>
+  import('./components/settings/SettingsScreen').then((m) => ({
+    default: m.SettingsScreen,
+  })),
+);
+
+// Drawers & Modais sob demanda
 const LazyOmniInputDrawer = lazy(() =>
   import('./components/omni/OmniInputDrawer').then((m) => ({
     default: m.OmniInputDrawer,
@@ -85,7 +111,13 @@ const JuntoWorkspace: React.FC = () => {
   return (
     <AppShell>
       {/* ROTA UTILITÁRIA: CENTRAL DE AJUSTES & SAÚDE DO SISTEMA */}
-      {activeViewMode === 'settings' && <SettingsScreen />}
+      {activeViewMode === 'settings' && (
+        <Suspense
+          fallback={<LazyModuleFallback variant="screen" label="Ajustes e Saúde" />}
+        >
+          <LazySettingsScreen />
+        </Suspense>
+      )}
 
       {/* NÍVEL 1: TELA INTERMEDIÁRIA COLORIDA (HUB DA SUPER-ABA) */}
       {activeViewMode === 'hub' && <SuperTabHubScreen />}
@@ -109,40 +141,56 @@ const JuntoWorkspace: React.FC = () => {
             )}
 
             {activeSuperTab === 'operations' && (
-              <>
+              <Suspense
+                fallback={
+                  <LazyModuleFallback variant="screen" label="Fluxo e Operações" />
+                }
+              >
                 {activeSubModule === 'shifts' ? (
-                  <MedicalCareerScreen />
+                  <LazyMedicalCareerScreen />
                 ) : activeSubModule === 'credit' ? (
-                  <CreditScreen />
+                  <LazyCreditScreen />
                 ) : activeSubModule === 'budgets_rollover' ? (
-                  <FlowHubScreen
+                  <LazyFlowHubScreen
                     mode="budgets_rollover"
                     activeTab={ledgerSectionTab}
                     onChangeTab={setLedgerSectionTab}
                   />
                 ) : (
-                  <FlowHubScreen
+                  <LazyFlowHubScreen
                     mode="ledger"
                     activeTab={ledgerSectionTab}
                     onChangeTab={setLedgerSectionTab}
                   />
                 )}
-              </>
+              </Suspense>
             )}
 
             {activeSuperTab === 'wealth' && (
-              <WealthProtocolXScreen subModule={activeSubModule} />
+              <Suspense
+                fallback={
+                  <LazyModuleFallback variant="screen" label="Patrimônio e 3 Potes" />
+                }
+              >
+                <LazyWealthProtocolXScreen subModule={activeSubModule} />
+              </Suspense>
             )}
 
             {activeSuperTab === 'strategy' && (
-              <CoupleHubScreen subModule={activeSubModule} />
+              <Suspense
+                fallback={
+                  <LazyModuleFallback variant="screen" label="Casal e Decisões" />
+                }
+              >
+                <LazyCoupleHubScreen subModule={activeSubModule} />
+              </Suspense>
             )}
           </div>
         </div>
       )}
 
       {/* Drawers & Modais Sob Demanda (Code-Splitting React.lazy) */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<LazyModuleFallback variant="modal" label="painel" />}>
         {isOmniOpen && <LazyOmniInputDrawer />}
         {isImportOpen && <LazyStatementImportModal />}
         {isOnboardingOpen && <LazyOnboardingWizardModal />}
