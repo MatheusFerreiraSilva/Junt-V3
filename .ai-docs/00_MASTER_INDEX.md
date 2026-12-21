@@ -326,6 +326,7 @@ Estas regras têm força de lei arquitetural. Nenhuma tela, modal, hook ou servi
 | `13_FIRE_INDEPENDENCE_PROTOCOL.md` | Filosofia, glossário, contrato matemático `V2-26`, 5 marcos, curva Fisher SVG, CVM & Sandbox `__fire_whatif_` | **V2.6 (`FIRE` — Concluído)** |
 | `14_FIRE_PORTFOLIO_EXECUTION_PROTOCOL.md` | Preset 4 ETFs `10000 bps`, rosca fina SVG, snapshots anuais, Fiscal BR dez/2026, Radar `±5 p.p.`, `Zero-IR`, `Saques`, backup & CVM | **V2.6 (`CARTEIRA` — Concluído)** |
 | `15_RELEASE_1_0_CHECKLIST.md` | Checklist oficial de lançamento Juntô v1.0.0, segurança, PWA offline, A11y e rollback | **V2.8 (`SELO 1.0` — Concluído)** |
+| `16_ROADMAP_V3_MASTER.md` | Fronteira fechada V3, Dicionário Refino, 12 Regras (`V3-01..V3-12`), 15 Rodadas (`V3-01..V3-17`) & Protocolos `24+` | **V3 (`v1.0.1` — Em Execução)** |
 
 ### Roadmap V2.2 — Status Atual
 Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_V2_MASTER.md`**:
@@ -368,3 +369,9 @@ Acompanhe o plano completo de **7 Ondas e 29 Etapas** em **`.ai-docs/06_ROADMAP_
 ## Adendo V2-38 & V2-39 — Selo Oficial Juntô v1.0.0 (`2026-12-21` — `46/46` Suítes · `26/26` Leis)
 - **Novos arquivos:** `src/domain/syncAndSecurityHelpers.ts`, `src/services/fireCloudSyncAdapter.ts`, `src/domain/releaseReadinessHelpers.ts`, `src/domain/syncAndSecurityHelpers.selftest.ts` (Suíte #45), `src/domain/releaseReadinessContracts.selftest.ts` (Suíte #46), `.ai-docs/15_RELEASE_1_0_CHECKLIST.md`.
 - **Checklist atualizado:** `[x] V2-38` (Hardening de Segurança, Firestore Rules FIRE, Sync Offline-First Opcional & Integridade de Backups), `[x] V2-39` (Auditoria Final de Lançamento & Selo 1.0), **`46 Suítes de Auto-Teste`** e **`26 Leis Invioláveis`** registradas e validadas em `src/domain/runAllSelfTests.ts`.
+
+## Adendo V3 — Rodada 1 (`V3-01` + `V3-02` · Protocolo 16 · `v1.0.1` — `47/47` Suítes · `26/26` Leis)
+- **Novos arquivos:** `.github/workflows/ci.yml`, `src/domain/backupReminderHelpers.ts`, `src/domain/backupReminderHelpers.selftest.ts` (Suíte #47), `src/components/ui/BackupReminderBanner.tsx`, `.ai-docs/16_ROADMAP_V3_MASTER.md`.
+- **Atualizações:** `package.json` (`1.0.1`), `FloatingPillDock.tsx` (foco visível e `aria-label` refinados), `BackupReminderBanner` com regra de 7 dias em calendário local + atenção especial iPhone/Safari + supressão em nuvem ativa/onboarding/estado limpo/modais/Sala de Cinema, registro automático de exportação JSON em `SettingsScreen.tsx`, `HouseholdSettingsPanel.tsx`, `PortfolioHistoryAndBackupCard.tsx` e `CockpitScreen.tsx`, proteção extra contra `NaN`/lista vazia nos gráficos SVG e clarificação explícita de uso manual ("copiar e colar", sem robô nem IA) em `CopilotWhatsAppCard.tsx`.
+- **Checklist V3 atualizado:** `[x] V3-01`, `[x] V3-02`, **`47 Suítes de Auto-Teste`** e **`26 Leis Invioláveis`** integradas também ao CI no GitHub Actions.
+

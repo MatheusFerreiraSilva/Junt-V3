@@ -1,5 +1,6 @@
 import { runSecurityResilienceSelfTests } from '../services/securityResilience.test';
 import { runCurrencySelfTests } from '../utils/currency.test';
+import { runBackupReminderHelpersSelfTests } from './backupReminderHelpers.selftest';
 import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
 import { runCinemaVaultAndTier3SelfTests } from './cinemaVaultAndTier3.selftest';
 import { runCockpitFluxoScenariosSelfTests } from './cockpitFluxoScenarios.selftest';
@@ -70,7 +71,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 46 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 · Selo 1.0)
+ * Executa todas as 47 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapa V3-02)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -126,6 +127,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V2-37 — Performance, ChunkLoadError Offline, Roving Index, Reduced Motion & Brief WhatsApp', run: runPerfAndA11yContractsSelfTests },
     { name: 'Etapa V2-38 — Segurança Cloud, Sanitização Sem __fire_whatif_, Conflito Offline-First & Backup Unificado', run: runSyncAndSecurityHelpersSelfTests },
     { name: 'Etapa V2-39 — Selo Juntô 1.0, Diagnóstico Anônimo Anti-PII & Copy Oficial', run: runReleaseReadinessContractsSelfTests },
+    { name: 'Etapa V3-02 — Lembrete Local de Backup, Calendário Local & Regra iPhone/Safari', run: runBackupReminderHelpersSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

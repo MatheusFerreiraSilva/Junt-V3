@@ -19,14 +19,23 @@ import {
 } from '../../context/FinanceContext';
 import { useFirePortfolio } from '../../context/FirePortfolioContext';
 import {
+  getTodayLocalDate,
+  markBackupExported,
+} from '../../domain/backupReminderHelpers';
+import {
   buildCockpitFreedomPillText,
   buildFreedomScreenViewModel,
 } from '../../domain/fireFreedomViewHelpers';
+import { JUNTO_APP_VERSION } from '../../domain/releaseReadinessHelpers';
+import { buildUnifiedLocalBackupBundle } from '../../domain/syncAndSecurityHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
+import { exportSnapshotAsJSON } from '../../services/storagePersistence';
 import type { SubModuleId, SuperTabId } from '../../types/finance';
 import { formatBRL, formatPercent } from '../../utils/currency';
+import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
+import { BackupReminderBanner } from '../ui/BackupReminderBanner';
 import type { FlowSubTab } from '../flow/FlowHubScreen';
 import { FixedCommitmentsView } from './FixedCommitmentsView';
 import { PacingDetailView } from './PacingDetailView';
@@ -46,15 +55,64 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
   onNavigateFlow,
   onNavigateCredit,
 }) => {
-  const { state, snapshot } = useFinanceData();
+  const { state, snapshot, isFirebaseConfigured } = useFinanceData();
   const {
     targetMonth,
     openOmni,
     openSubModule,
     setClosingRitualOpen,
+    isCommandLauncherOpen,
+    isClosingRitualOpen,
+    isWhatIfDrawerOpen,
+    reconcilingAccountId,
+    isOmniOpen,
+    isNotificationsOpen,
+    isAssistantOpen,
+    isGeminiOpen,
+    isImportOpen,
+    isOnboardingOpen,
+    isShortcutsOpen,
   } = useFinanceUI();
   const { toggleFixedBillStatus, switchScenario } = useFinanceActions();
-  const { fireState, isFireEnabled } = useFirePortfolio();
+  const { fireState, isFireEnabled, exportFirePortfolioJson } = useFirePortfolio();
+  const { isCinemaActive } = useDopamineStage();
+
+  const isAnyModalOrCinemaOpen =
+    isCinemaActive ||
+    isCommandLauncherOpen ||
+    isClosingRitualOpen ||
+    isWhatIfDrawerOpen ||
+    Boolean(reconcilingAccountId) ||
+    isOmniOpen ||
+    isNotificationsOpen ||
+    isAssistantOpen ||
+    isGeminiOpen ||
+    isImportOpen ||
+    isOnboardingOpen ||
+    isShortcutsOpen;
+
+  const handleDownloadCockpitBackup = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const bundle = buildUnifiedLocalBackupBundle({
+        financeJson: exportSnapshotAsJSON(state),
+        fireJson: exportFirePortfolioJson(),
+        appVersion: JUNTO_APP_VERSION,
+      });
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `junto-v${JUNTO_APP_VERSION}-backup-${targetMonth}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      markBackupExported(getTodayLocalDate());
+    } catch {
+      // Silencioso em caso de bloqueio de download
+    }
+  };
 
   const navigateSub = onNavigateSubModule ?? openSubModule;
 
@@ -281,6 +339,16 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
             onNavigateToFlow={() => onNavigateFlow('ledger')}
             onQuickExpense={() => openOmni('expense')}
             onOpenDetail={() => navigateSub('cockpit', 'safe_to_spend')}
+          />
+
+          {/* Lembrete discreto de backup apenas no iPhone/Safari após 7 dias sem cópia */}
+          <BackupReminderBanner
+            variant="cockpit"
+            testId="cockpit-backup-reminder-banner"
+            isCloudSyncActive={isFirebaseConfigured}
+            isSandboxOrOnboarding={!hasMonthActivity || isOnboardingOpen}
+            isModalOrCinemaOpen={isAnyModalOrCinemaOpen}
+            onDownloadBackup={handleDownloadCockpitBackup}
           />
 
           {/* Faixa Contextual Inteligente (apenas com sinais reais) */}

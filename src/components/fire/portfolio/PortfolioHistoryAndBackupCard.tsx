@@ -10,6 +10,10 @@ import {
   Upload,
 } from 'lucide-react';
 import { useFirePortfolio } from '../../../context/FirePortfolioContext';
+import {
+  getTodayLocalDate,
+  markBackupExported,
+} from '../../../domain/backupReminderHelpers';
 import { formatBRL } from '../../../utils/currency';
 import { BentoCard } from '../../shared/BentoCard';
 
@@ -57,6 +61,9 @@ export const PortfolioHistoryAndBackupCard: React.FC = () => {
       `junto-carteira-fire-v1.${kind}`,
       kind === 'json' ? 'application/json' : 'text/csv',
     );
+    if (kind === 'json') {
+      markBackupExported(getTodayLocalDate());
+    }
     setFeedback({
       ok: true,
       msg: kind === 'json' ? 'Backup JSON exportado.' : 'Planilha CSV exportada.',

@@ -78,6 +78,7 @@ export interface DopamineStageContextValue {
   activeBanner: DopamineStageItem | null;
   dismissActiveBanner: () => void;
   cinemaVault: CinemaVaultState;
+  isCinemaActive: boolean;
   openCinemaRoom: () => void;
   closeCinemaRoom: () => void;
   playCinemaPreview: () => void;
@@ -401,6 +402,8 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
     tempMascotMood ??
     (safeToSpendCents <= 0 ? 'coral_care' : 'cloud_calm');
 
+  const isCinemaActive = Boolean(activeCutscene || isCinemaRoomOpen);
+
   const value = useMemo<DopamineStageContextValue>(
     () => ({
       emitEvent,
@@ -413,6 +416,7 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
       activeBanner,
       dismissActiveBanner,
       cinemaVault,
+      isCinemaActive,
       openCinemaRoom,
       closeCinemaRoom,
       playCinemaPreview,
@@ -426,6 +430,7 @@ export const DopamineStageProvider: React.FC<{ children: React.ReactNode }> = ({
       currentMascotMood,
       dismissActiveBanner,
       emitEvent,
+      isCinemaActive,
       isReducedMotion,
       openCinemaRoom,
       playCinemaPreview,

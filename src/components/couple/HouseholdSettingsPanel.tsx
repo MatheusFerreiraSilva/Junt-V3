@@ -13,6 +13,10 @@ import {
   Upload,
 } from 'lucide-react';
 import type { SeedScenarioKey } from '../../data/seedHouseholdData';
+import {
+  getTodayLocalDate,
+  markBackupExported,
+} from '../../domain/backupReminderHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import { computeSyncedIncomeWeights } from '../../domain/wealthCoupleHelpers';
 import {
@@ -205,6 +209,7 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
     link.download = `junto-backup-${targetMonth}.json`;
     link.click();
     URL.revokeObjectURL(url);
+    markBackupExported(getTodayLocalDate());
     setBackupMessage({
       tone: 'ok',
       text: `Backup exportado com sucesso (junto-backup-${targetMonth}.json).`,

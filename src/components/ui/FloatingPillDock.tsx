@@ -144,8 +144,9 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
           <button
             type="button"
             onClick={onOpenOmniInput}
+            aria-label="Novo lançamento (atalho N)"
             data-testid="sidebar-new-entry-btn"
-            className="w-full min-h-[48px] px-4 rounded-2xl bg-[var(--pop-lime)] text-[#141518] font-bold text-sm flex items-center justify-between gap-2 hover:brightness-95 active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer shadow-sm"
+            className="w-full min-h-[48px] px-4 rounded-2xl bg-[var(--pop-lime)] text-[#141518] font-bold text-sm flex items-center justify-between gap-2 hover:brightness-95 active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)] focus-visible:ring-offset-2"
           >
             <span className="inline-flex items-center gap-2">
               <Plus className="w-5 h-5 stroke-[2.5]" />
@@ -169,7 +170,7 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
                   onClick={() => onSelectSuperTab(tab.id)}
                   aria-current={isActive ? 'page' : undefined}
                   data-testid={`sidebar-tab-${tab.id}`}
-                  className={`w-full px-3 py-2.5 rounded-2xl border flex items-start justify-between gap-2.5 text-left transition-all cursor-pointer ${
+                  className={`w-full px-3 py-2.5 rounded-2xl border flex items-start justify-between gap-2.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)] focus-visible:ring-offset-1 ${
                     isActive
                       ? ACTIVE_ROW_RING[tab.accentColor]
                       : 'border-transparent hover:bg-[var(--bg-surface-elevated)] hover:border-[var(--border-subtle)]'
@@ -216,7 +217,7 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
             type="button"
             onClick={onOpenClosingRitual}
             data-testid="sidebar-coffee-ritual-btn"
-            className="w-full min-h-[44px] px-3 py-2 rounded-2xl bg-[var(--bg-surface-elevated)]/70 border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+            className="w-full min-h-[44px] px-3 py-2 rounded-2xl bg-[var(--bg-surface-elevated)]/70 border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex items-center justify-between gap-2 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)] focus-visible:ring-offset-1"
           >
             <span className="inline-flex items-center gap-2.5 min-w-0">
               <Coffee className="w-4 h-4 text-[var(--text-marigold)] shrink-0" />
@@ -235,9 +236,10 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
           <button
             type="button"
             onClick={onOpenSettings}
+            aria-label="Ajustes e saúde do Juntô"
             aria-current={activeViewMode === 'settings' ? 'page' : undefined}
             data-testid="sidebar-settings-btn"
-            className={`w-full min-h-[44px] px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+            className={`w-full min-h-[44px] px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)] focus-visible:ring-offset-1 ${
               activeViewMode === 'settings'
                 ? 'bg-[var(--pop-lime)] text-[#141518] border-black/15 font-bold'
                 : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] font-semibold'
@@ -273,9 +275,10 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
                 key={`tablet_${tab.id}`}
                 type="button"
                 onClick={() => onSelectSuperTab(tab.id)}
+                aria-label={tab.label}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`tablet-dock-${tab.id}`}
-                className={`min-h-[44px] px-3.5 rounded-full inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[44px] px-3.5 rounded-full inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)] ${
                   isActive
                     ? 'bg-[var(--pop-lime)] text-[#141518] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -291,7 +294,7 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
             type="button"
             onClick={onOpenOmniInput}
             aria-label="Novo lançamento rápido"
-            className="min-h-[44px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-md hover:brightness-95 active:scale-95 transition-all whitespace-nowrap cursor-pointer shrink-0"
+            className="min-h-[44px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-md hover:brightness-95 active:scale-95 transition-all whitespace-nowrap cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)]"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Novo</span>
@@ -305,9 +308,10 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
                 key={`tablet_${tab.id}`}
                 type="button"
                 onClick={() => onSelectSuperTab(tab.id)}
+                aria-label={tab.label}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`tablet-dock-${tab.id}`}
-                className={`min-h-[44px] px-3.5 rounded-full inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[44px] px-3.5 rounded-full inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)] ${
                   isActive
                     ? 'bg-[var(--pop-lime)] text-[#141518] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -339,7 +343,7 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
                 aria-label={tab.label}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`mobile-dock-${tab.id}`}
-                className={`flex-1 min-w-0 min-h-[44px] px-1 rounded-full flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                className={`flex-1 min-w-0 min-h-[44px] px-1 rounded-full flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)] ${
                   isActive
                     ? 'bg-[var(--pop-lime)] text-[#141518]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -359,7 +363,7 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
             onClick={onOpenOmniInput}
             aria-label="Novo lançamento rápido"
             data-testid="mobile-dock-omni-btn"
-            className="shrink-0 w-12 h-12 -mt-4 mx-0.5 rounded-full bg-[var(--pop-lime)] text-[#141518] shadow-lg ring-4 ring-[var(--bg-canvas)] flex items-center justify-center hover:brightness-95 active:scale-95 transition-transform cursor-pointer"
+            className="shrink-0 w-12 h-12 -mt-4 mx-0.5 rounded-full bg-[var(--pop-lime)] text-[#141518] shadow-lg ring-4 ring-[var(--bg-canvas)] flex items-center justify-center hover:brightness-95 active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)]"
           >
             <Plus className="w-6 h-6 stroke-[2.5]" />
           </button>
@@ -375,7 +379,7 @@ export const FloatingPillDock: React.FC<FloatingPillDockProps> = ({
                 aria-label={tab.label}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`mobile-dock-${tab.id}`}
-                className={`flex-1 min-w-0 min-h-[44px] px-1 rounded-full flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                className={`flex-1 min-w-0 min-h-[44px] px-1 rounded-full flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)] ${
                   isActive
                     ? 'bg-[var(--pop-lime)] text-[#141518]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

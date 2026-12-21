@@ -1,0 +1,73 @@
+name: Juntô CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, Build, Suítes e 26 Leis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Verificar tipos TypeScript
+        run: npm run typecheck
+
+      - name: Gerar build de produção
+        run: npm run build
+
+      - name: Executar 47 suítes determinísticas e 26 Leis Invioláveis
+        run: |
+          ./node_modules/.bin/tsx -e "
+            import { runAllJuntoSelfTests } from './src/domain/runAllSelfTests';
+            import { createSeedSnapshot } from './src/data/seedHouseholdData';
+            import { selectFullAppSnapshot } from './src/domain/domainSelectors';
+            import { createDefaultFirePortfolioState } from './src/domain/firePortfolioDefaults';
+            import { auditSnapshotInvariants } from './src/domain/runtimeInvariantAudit';
+
+            const report = runAllJuntoSelfTests();
+            console.log('Suites:', report.passedSuites + '/' + report.totalSuites, 'Assertions:', report.totalAssertions);
+            if (!report.allPassed) {
+              const failed = report.suites.filter((s) => !s.passed);
+              console.error('Failed suites:', failed);
+              process.exit(1);
+            }
+
+            const fire = createDefaultFirePortfolioState();
+            const scenarios = ['couple_standard', 'medical_shift', 'college_mode', 'clean_slate'] as const;
+            for (const key of scenarios) {
+              const state = createSeedSnapshot(key);
+              const snap = selectFullAppSnapshot(state, {
+                targetMonth: '2026-12',
+                referenceDate: '2026-12-21',
+                viewScope: 'couple',
+              });
+              const audit = auditSnapshotInvariants(state, snap, fire);
+              if (!audit.allPassed) {
+                console.error('Failed invariants for', key, audit.laws.filter((l) => !l.passed));
+                process.exit(1);
+              }
+            }
+            console.log('All 26 invariant laws passed across all 4 seed scenarios.');
+          "

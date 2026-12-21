@@ -114,67 +114,74 @@ export const SvgThinDonutChart: React.FC<SvgThinDonutChartProps> = ({
 
       {/* Legenda WCAG AA + Tooltip */}
       <div className="min-w-0 space-y-3">
-        <div className="space-y-2">
-          {segments.map((seg, idx) => {
-            const isSelected = idx === safeIdx;
-            const actualPct = Math.min(100, Math.max(0, seg.shareBps / 100));
-            const targetPct = Math.min(100, Math.max(0, seg.targetBps / 100));
+        {segments.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4 text-xs text-[var(--text-secondary)]">
+            Ainda não há itens ativos para distribuir neste gráfico. Quando você
+            registrar o primeiro valor, a divisão aparece aqui automaticamente.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {segments.map((seg, idx) => {
+              const isSelected = idx === safeIdx;
+              const actualPct = Math.min(100, Math.max(0, seg.shareBps / 100));
+              const targetPct = Math.min(100, Math.max(0, seg.targetBps / 100));
 
-            return (
-              <button
-                key={seg.id}
-                type="button"
-                onClick={() => setSelectedIdx(idx)}
-                onMouseEnter={() => setSelectedIdx(idx)}
-                className={`w-full text-left rounded-2xl border px-3 py-2.5 transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-[var(--bg-surface-elevated)] border-[var(--border-strong)]'
-                    : 'bg-transparent border-[var(--border-subtle)] hover:bg-[var(--bg-surface-elevated)]/60'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: seg.color }}
-                    />
-                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
-                      {seg.ticker ? `${seg.ticker} · ${seg.label}` : seg.label}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                    <span className="text-xs font-extrabold text-[var(--text-primary)]">
-                      {isGhost ? `Alvo ${seg.sharePercentLabel}` : seg.sharePercentLabel}
-                    </span>
-                    <span className="text-[11px] text-[var(--text-secondary)]">
-                      {seg.formattedValue}
-                    </span>
-                  </div>
-                </div>
-
-                {showTargetDriftBars && (
-                  <div className="mt-2 relative h-1.5 rounded-full bg-[var(--bg-canvas)] overflow-visible">
-                    <div
-                      className="h-full rounded-full transition-all duration-200"
-                      style={{
-                        width: `${isGhost ? targetPct : actualPct}%`,
-                        backgroundColor: seg.color,
-                        opacity: isGhost ? 0.45 : 0.9,
-                      }}
-                    />
-                    {!isGhost && (
+              return (
+                <button
+                  key={seg.id}
+                  type="button"
+                  onClick={() => setSelectedIdx(idx)}
+                  onMouseEnter={() => setSelectedIdx(idx)}
+                  className={`w-full text-left rounded-2xl border px-3 py-2.5 transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[var(--bg-surface-elevated)] border-[var(--border-strong)]'
+                      : 'bg-transparent border-[var(--border-subtle)] hover:bg-[var(--bg-surface-elevated)]/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span
-                        title={`Alvo: ${targetPct.toFixed(0)}%`}
-                        className="absolute -top-0.5 bottom-[-2px] w-0.5 bg-[var(--text-primary)]/70 rounded-full"
-                        style={{ left: `${targetPct}%` }}
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: seg.color }}
                       />
-                    )}
+                      <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+                        {seg.ticker ? `${seg.ticker} · ${seg.label}` : seg.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                      <span className="text-xs font-extrabold text-[var(--text-primary)]">
+                        {isGhost ? `Alvo ${seg.sharePercentLabel}` : seg.sharePercentLabel}
+                      </span>
+                      <span className="text-[11px] text-[var(--text-secondary)]">
+                        {seg.formattedValue}
+                      </span>
+                    </div>
                   </div>
-                )}
-              </button>
-            );
-          })}
-        </div>
+
+                  {showTargetDriftBars && (
+                    <div className="mt-2 relative h-1.5 rounded-full bg-[var(--bg-canvas)] overflow-visible">
+                      <div
+                        className="h-full rounded-full transition-all duration-200"
+                        style={{
+                          width: `${isGhost ? targetPct : actualPct}%`,
+                          backgroundColor: seg.color,
+                          opacity: isGhost ? 0.45 : 0.9,
+                        }}
+                      />
+                      {!isGhost && (
+                        <span
+                          title={`Alvo: ${targetPct.toFixed(0)}%`}
+                          className="absolute -top-0.5 bottom-[-2px] w-0.5 bg-[var(--text-primary)]/70 rounded-full"
+                          style={{ left: `${targetPct}%` }}
+                        />
+                      )}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {activeSegment && (
           <ChartTooltipPill

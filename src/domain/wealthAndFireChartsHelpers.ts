@@ -641,6 +641,9 @@ export function buildThreePotsDonutModel(
   const dreamsCents = cleanNonNegInt(shieldStatus.dreamsBalanceCents);
   const freedomCents = cleanNonNegInt(shieldStatus.freedomBalanceCents);
   const total = shieldCents + dreamsCents + freedomCents;
+  const shieldedMonths = Math.max(0, cleanFinite(shieldStatus.shieldedMonths, 0));
+  const targetMonths = cleanNonNegInt(shieldStatus.targetMonths);
+  const coveragePercent = Math.max(0, cleanFinite(shieldStatus.coveragePercent, 0));
 
   const slices: ThinDonutInputSlice[] = [
     {
@@ -650,12 +653,11 @@ export function buildThreePotsDonutModel(
       targetBps: 3500,
       color: '#4B6BFB',
       subtitle:
-        shieldStatus.targetMonths > 0
-          ? `Cobre ${shieldStatus.shieldedMonths.toFixed(1).replace('.', ',')} de ${shieldStatus.targetMonths} meses planejados`
+        targetMonths > 0
+          ? `Cobre ${shieldedMonths.toFixed(1).replace('.', ',')} de ${targetMonths} meses planejados`
           : 'Reserva imediata da casa',
-      badgeText:
-        shieldStatus.coveragePercent >= 100 ? 'Meta completa' : 'Em construção',
-      tone: shieldStatus.coveragePercent >= 100 ? 'emerald' : 'cobalt',
+      badgeText: coveragePercent >= 100 ? 'Meta completa' : 'Em construção',
+      tone: coveragePercent >= 100 ? 'emerald' : 'cobalt',
     },
     {
       id: 'pot_dreams',
@@ -684,7 +686,7 @@ export function buildThreePotsDonutModel(
     centerValue: formatBRL(total),
     centerHint:
       total > 0
-        ? `${shieldStatus.shieldedMonths.toFixed(1).replace('.', ',')}m no Escudo`
+        ? `${shieldedMonths.toFixed(1).replace('.', ',')}m no Escudo`
         : 'Aguardando 1º aporte',
   });
 }

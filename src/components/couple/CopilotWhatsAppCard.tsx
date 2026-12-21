@@ -53,16 +53,25 @@ export const CopilotWhatsAppCard: React.FC<CopilotWhatsAppCardProps> = ({
 
   return (
     <BentoCard
-      title="Modo Copiloto · Resumo WhatsApp"
-      subtitle={`Conversa empática do fechamento ${monthKey} para compartilhar sem planilhas`}
+      title="Resumo pronto para WhatsApp"
+      subtitle={`Texto montado no próprio Juntô para o fechamento ${monthKey} — sem robô nem envio automático`}
       rightAction={
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--text-emerald)]/15 text-[var(--text-emerald)] text-xs font-bold">
           <MessageCircle className="w-3.5 h-3.5" />
-          <span>Pronto para enviar</span>
+          <span>Copiar e colar</span>
         </span>
       }
     >
       <div className="space-y-4">
+        <p
+          data-testid="whatsapp-manual-only-note"
+          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]/70 px-3.5 py-2.5 text-xs text-[var(--text-secondary)] leading-relaxed"
+        >
+          Aqui não existe robô no WhatsApp, leitura automática de conversas nem
+          dependência de IA: o Juntô só organiza um resumo calmo para você
+          copiar com um toque e colar na conversa quando quiser.
+        </p>
+
         {briefWhatsAppText && (
           <div
             role="group"
@@ -108,29 +117,37 @@ export const CopilotWhatsAppCard: React.FC<CopilotWhatsAppCardProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p
+            role="status"
+            aria-live="polite"
+            className={`text-xs ${
+              copied
+                ? 'font-bold text-[var(--text-emerald)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
             {copied
-              ? 'Copiado! Agora é só colar na conversa do WhatsApp com seu par.'
+              ? 'Mensagem copiada — agora é só colar na conversa do WhatsApp com seu par.'
               : mode === 'brief'
-                ? 'Voz oficial Juntô sem nomes pessoais — só os totais essenciais.'
-                : 'Mantém apenas os números essenciais e o próximo passo acordado.'}
+                ? 'Versão direta sem nomes pessoais — apenas os totais do mês.'
+                : 'Traz apenas os números essenciais e o próximo passo combinado.'}
           </p>
 
           <button
             type="button"
             onClick={handleCopy}
             data-testid="copy-copilot-whatsapp-btn"
-            className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:brightness-95 transition-all cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:brightness-95 transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)]"
           >
             {copied ? (
               <>
                 <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>Resumo copiado!</span>
+                <span>Mensagem copiada</span>
               </>
             ) : (
               <>
                 <Copy className="w-4 h-4" />
-                <span>Copiar Resumo para WhatsApp</span>
+                <span>Copiar texto para WhatsApp</span>
               </>
             )}
           </button>

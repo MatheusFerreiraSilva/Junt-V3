@@ -1,0 +1,81 @@
+# 16 · ROADMAP V3 MASTER — Onda Pós-V2 / Expansão Calma do Juntô (`v1.0.1` → `V3`)
+
+**Grafia oficial obrigatória:** **Juntô** (sempre com acento circunflexo).  
+**Documento de referência:** `.ai-docs/16_ROADMAP_V3_MASTER.md`  
+**Princípio-guia:** Evoluir o **Juntô** sem perder a serenidade do *Warm Paper* & *Obsidian Studio*, sem dependência de bancos ou IA externa, mantendo cada centavo em inteiro (`Cents`) e pesos em pontos-base (`Bps`).
+
+---
+
+## 1. Fronteira Fechada da V3 (O que NÃO entra na V3)
+
+Estes limites são permanentes na V3 — nenhuma rodada deve quebrá-los:
+
+1. **Zero bot de WhatsApp e zero leitura automática de mensagens:** o Juntô apenas monta texto calmo pronto para copiar e colar manualmente na conversa.
+2. **Zero Open Finance / conexão bancária automática:** lançamentos entram por registro rápido (`N`), importação local de extrato (CSV/OFX) ou revisão do casal.
+3. **Zero funil de aquisição, plano estudante obrigatório ou travas por dias de uso:** todos os perfis e telas continuam abertos sem bloqueios comerciais.
+4. **Preservação integral da identidade V2:** manter *Warm Paper*, *Obsidian Studio*, *Protocolo Dopamina*, *Protocolo Refino*, *Sala de Cinema* e alíquota configurável da caixinha de impostos intactos.
+5. **Zero novas dependências pesadas de gráficos ou runtime:** gráficos seguem em SVG puro (`src/components/charts/`) e testes determinísticos rodam em Node/navegador sem peso extra.
+
+---
+
+## 2. Dicionário Oficial V3 (Protocolo Refino)
+
+Toda cópia visível ao usuário deve usar português do Brasil simples, humano e profissional, mantendo eventuais sinônimos técnicos apenas ocultos no buscador `⌘K`:
+
+| Termo Técnico / Interno | Termo Oficial Visível na UI do **Juntô** |
+|---|---|
+| `Backup Reminder / Local Snapshot` | **Lembrete de backup / Hora de guardar uma cópia** |
+| `Snooze` | **Ocultar por hoje** |
+| `Copilot WhatsApp Export` | **Resumo pronto para WhatsApp (Copiar e colar)** |
+| `CI Pipeline / Self-tests` | **Checagem automática de integridade** |
+| `Drift / Allocation` | **Divisão Atual vs. Alvo** |
+| `FIRE Portfolio / Independence` | **Carteira de Longo Prazo & Liberdade** |
+| `What-If Sandbox` | **Simulação "E se?"** |
+
+---
+
+## 3. As 12 Regras Invioláveis da V3 (`V3-01` .. `V3-12`)
+
+1. **`V3-01` — Integridade Contínua:** toda alteração passa por `typecheck`, `vite build`, todas as suítes determinísticas (47+) e as 26 Leis Invioláveis.
+2. **`V3-02` — Calendário Local Sem Desvio UTC:** lembretes de data e dia local usam sempre ano/mês/dia do aparelho (`AAAA-MM-DD`), nunca `toISOString().slice(0, 10)`.
+3. **`V3-03` — Aviso Calmo de Backup (Sem Alarmismo):** o lembrete local de backup aparece só após 7+ dias sem cópia, é suprimido na nuvem ativa, no onboarding, no estado limpo, em modais e na Sala de Cinema.
+4. **`V3-04` — Transparência WhatsApp:** o cartão de resumo deixa explícito que não existe robô, leitura automática de mensagens nem dependência de IA.
+5. **`V3-05` — Gráficos SVG Resilientes:** zero `NaN` ou `Infinity`, estado vazio calmo quando a soma é zero e acessibilidade (`role="img"`, `aria-label` e teclado).
+6. **`V3-06` — Parede de Vidro em Motores:** motores financeiros e persistência base (`Cents`/`Bps`, `storagePersistence`, `firestore.rules`) só evoluem quando houver contrato explícito e suíte dedicada.
+7. **`V3-07` — Isolamento Absoluto de Rascunhos:** simulações (`__whatif_`, `__fire_whatif_`) jamais contaminam saldos reais, snapshots ou backups.
+8. **`V3-08` — Zero PII em Diagnósticos e Telemetria Local:** relatórios técnicos jamais expõem nomes, CPF, e-mail, saldos ou chaves.
+9. **`V3-09` — Orçamento Mobile 390px:** nenhuma aba, pílula ou banner quebra linha de forma feia ou ultrapassa a largura da tela em `390px`.
+10. **`V3-10` — Dualidade Warm Paper & Obsidian Studio:** todo componente novo nasce compatível com os dois temas e contraste WCAG AA.
+11. **`V3-11` — Ações Seguras em Exportação/Restauração:** exportação JSON atualiza o marco de cópia segura sem bloquear caso o `localStorage` esteja indisponível.
+12. **`V3-12` — Documentação Sincronizada:** `.ai-docs/00_MASTER_INDEX.md` e `README.md` refletem sempre o estado real de suítes, protocolos e versão.
+
+---
+
+## 4. Mapa das 15 Rodadas V3 (`V3-01` .. `V3-17`)
+
+- **Rodada 1 (`V3-01` + `V3-02` · Protocolo 16 — `v1.0.1`) `[x]`**
+  - `[x]` `V3-01`: Higiene técnica, `version: 1.0.1`, revisão de foco/ARIA no dock, validação de code-splitting e pipeline CI (`.github/workflows/ci.yml`) rodando `typecheck`, `build`, 47 suítes e 26 leis.
+  - `[x]` `V3-02`: Lembrete local de backup (`backupReminderHelpers.ts` + Suíte #47 + `BackupReminderBanner` com regra iPhone/Safari e supressão em modais/Sala de Cinema), blindagem extra dos gráficos SVG e clarificação do cartão de resumo para WhatsApp.
+- **Rodada 2 (`V3-03` + `V3-04` · Protocolo 17) `[ ]`** — Lembretes recorrentes e vencimentos do mês com calendário calmo.
+- **Rodada 3 (`V3-05`) `[ ]`** — Conciliação simplificada de extrato CSV/OFX com regras aprendidas mais claras.
+- **Rodada 4 (`V3-06`) `[ ]`** — Comparativo mensal silencioso (mês atual vs. média móvel de 3 meses em `Cents`).
+- **Rodada 5 (`V3-07`) `[ ]`** — Metas do casal e Potes com marcos intermediários visuais em `Bps`.
+- **Rodada 6 (`V3-08`) `[ ]`** — Evolução do Ritual do Café com histórico comparável de fechamentos anteriores.
+- **Rodada 7 (`V3-09`) `[ ]`** — Melhorias de leitura do Escudo da Casa (cobertura em meses e liquidez D+0).
+- **Rodada 8 (`V3-10`) `[ ]`** — Experiência guiada de importação e restauração de backup unificado com pré-checagem visual.
+- **Rodada 9 (`V3-11`) `[ ]`** — Carteira de Longo Prazo: histórico enriquecido de aportes, dividendos e snapshots anuais.
+- **Rodada 10 (`V3-12`) `[ ]`** — Liberdade: cenários comparativos de SWR e horizonte de aposentadoria mais didáticos.
+- **Rodada 11 (`V3-13`) `[ ]`** — Modo Médico / Renda Variável: fechamento mensal de plantões vs. impostos em linguagem direta.
+- **Rodada 12 (`V3-14`) `[ ]`** — Acessibilidade avançada (leitores de tela, atalhos de teclado e contraste em gráficos).
+- **Rodada 13 (`V3-15`) `[ ]`** — Polimento PWA offline, recuperação resiliente de chunks e fila offline visível apenas sob demanda.
+- **Rodada 14 (`V3-16`) `[ ]`** — Auditoria cruzada de consistência entre os 4 super-módulos e todas as suítes V1–V3.
+- **Rodada 15 (`V3-17` · Selo `v1.1.0`) `[ ]`** — Fechamento da V3, validação final em dispositivos `390px`/`768px`/`1440px` e auditoria de release.
+
+---
+
+## 5. Próximos Protocolos (`24+ / V3-18+`)
+
+Ideias registradas para ciclos futuros além da V3 (somente após fechamento de `V3-17`):
+- **Protocolo 24+:** Relatórios anuais imprimíveis em PDF nativo do navegador (Zero PII opcional para contador/planejador).
+- **Protocolo 25+:** Planejamento sucessório e documentos essenciais do casal (checklist offline sem upload sensível).
+- **Protocolo 26+:** Simulador de grandes transições de vida (sabático, residência, chegada de filhos) plugado ao motor em `Cents`/`Bps`.

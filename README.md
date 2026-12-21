@@ -1,4 +1,4 @@
-# Juntô v1.0.0 — Finanças do Casal e Liberdade Financeira
+# Juntô v1.0.1 — Finanças do Casal e Liberdade Financeira
 
 > **Aplicativo financeiro local-first** para casais e uso solo, focado em **Liquidez Real Verificável**, **3 Potes**, **Liberdade Financeira (FIRE)**, **Carteira de 4 ETFs**, **Ritual do Café** e **Copiloto educativo com guardrails CVM**.
 
@@ -49,12 +49,12 @@ Sem preencher `.env.local`, o **Juntô** opera integralmente offline-first em **
 
 ---
 
-## 4. Integridade, 46 Suítes & 26 Leis Invioláveis
+## 4. Integridade, 47 Suítes, 26 Leis Invioláveis & CI
 
 - Toda a matemática financeira usa **centavos inteiros** e **basis points (`bps`)**, sem float em reais.
-- As **46 Suítes de Auto-Teste** e as **26 Leis Invioláveis** podem ser executadas ao vivo dentro do app em: **Ajustes & Saúde → Saúde & Dados → Rodar checagem (46/46 · 26/26)** (`SystemDiagnosticsModal.tsx`).
-- No mesmo painel você encontra o checklist **Selo Juntô v1.0.0** e o botão **Copiar diagnóstico técnico (sem dados pessoais)**, protegido por validação anti-PII e anti-segredos.
-- O `package.json` não possui `vitest`/`jest` — as suítes são puras e registradas em `src/domain/runAllSelfTests.ts` (executáveis no navegador ou via `tsx` em ambiente de desenvolvimento).
+- As **47 Suítes de Auto-Teste** e as **26 Leis Invioláveis** podem ser executadas ao vivo dentro do app em: **Ajustes & Saúde → Saúde & Dados → Rodar checagem (47/47 · 26/26)** (`SystemDiagnosticsModal.tsx`).
+- No mesmo painel você encontra o checklist **Selo Juntô**, o lembrete local de backup após 7 dias sem cópia (com atenção especial no iPhone/Safari) e o botão **Copiar diagnóstico técnico (sem dados pessoais)**, protegido por validação anti-PII e anti-segredos.
+- O `package.json` não possui `vitest`/`jest` — as suítes são puras e registradas em `src/domain/runAllSelfTests.ts` (executáveis no navegador ou via `tsx`), além de rodarem automaticamente em **`.github/workflows/ci.yml`** (`typecheck`, `build`, 47 suítes e 26 leis).
 
 ---
 
