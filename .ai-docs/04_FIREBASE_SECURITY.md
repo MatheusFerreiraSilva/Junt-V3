@@ -275,3 +275,11 @@ service cloud.firestore {
 - **`src/services/fireCloudSyncAdapter.ts` (100% opt-in e offline-first):** reutiliza `resolveFirebaseRuntimeConfig` de `firebaseAdapter.ts` (zero segunda instância Firebase), sanitiza via `sanitizeCloudPayloadForWrite` + `validateFireCloudEnvelope`, mantém metadados de fila offline em `junto_fire_sync_queue_meta_v1` com backoff exponencial `<= 60_000 ms`, e usa `resolveSyncConflict` para nunca sobrescrever silenciosamente edições concorrentes (`conflict_needs_user`).
 - **`public/sw.js` (`junto-v1.0.0`):** bypass explícito para `firestore.googleapis.com`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firebaseio.com`, `generativelanguage.googleapis.com`, header `Authorization` e métodos `!== 'GET'`, além de limpeza automática de caches legados no evento `activate`.
 - **Deploy das regras:** `firebase deploy --only firestore:rules`.
+
+## Adendo V3-03 — Sync FIRE Suave Opt-In & Escolha Humana em Conflitos (`2026-12-21`)
+- **`src/domain/fireAutoSyncController.ts`:** controlador 100% puro e opt-in (`junto_fire_auto_sync_pref_v1` inicia `false`).
+  - **Bloqueios rígidos:** usuário não autenticado, modo demonstração/`clean_slate`, onboarding aberto ou qualquer ocorrência de `__fire_whatif_` impedem envio automático.
+  - **Estabilidade de rede:** agrupa edições por `2.500 ms`, permite apenas 1 envio em andamento por vez (com 1 envio adicional se houver edição durante o envio), evita reenvio por checksum canônico (`computeStablePayloadChecksum`) e aplica fila offline com novas tentativas `5 s → 15 s → 45 s → 120 s` (teto `120 s`).
+  - **Conflito sem sobrescrita silenciosa:** divergência remota pausa o envio automático (`conflict`) e exige ação humana em `CoupleSyncView.tsx` (**Baixar cópia antes**, **Usar versão deste aparelho** ou **Usar versão da nuvem**).
+- **Cobertura parcial no aviso de backup:** `backupReminderHelpers.ts` aceita `isFireCloudSyncActive` opcional e não silencia o lembrete quando apenas a Casa ou apenas a Carteira de Longo Prazo está na nuvem.
+- **`firestore.rules` e `firebaseAdapter.ts` permaneceram intactos.**

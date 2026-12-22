@@ -1164,3 +1164,10 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Parede de Vidro preservada (`+0 B`):** `FinanceContext.tsx` (`103.297 B`), `FirePortfolioContext.tsx` (`12.358 B`), `firebaseAdapter.ts` (`14.054 B`), `+0` dependências novas em `package.json` (`"version": "1.0.0"`).
 - **Documentação de release:** `README.md` reescrito e `.ai-docs/15_RELEASE_1_0_CHECKLIST.md` criado.
 
+## Adendo V3-03 — Sync FIRE Suave & Ponte de Leitura Unificada (`2026-12-21` · `49/49` Suítes · `26/26` Leis)
+- **`src/domain/fireAutoSyncController.ts`:** controlador puro com injeção de relógio/timers/rede/storage (opt-in `junto_fire_auto_sync_pref_v1`, espera `2.500 ms`, single-flight + 1 reenvio se editado em voo, dedupe via `computeStablePayloadChecksum`, backoff `5 s → 15 s → 45 s → 120 s` e pausa em conflito).
+- **`src/domain/familyFinancialSnapshot.ts` (`schemaVersion: 'v3-bridge-1'`):** contrato puro somente leitura unindo Casa + Carteira (FIRE) em centavos inteiros e `bps`, com ponte explícita `potsAndFireBridge` (`pot3LegacyCents` vs `firePortfolioTotalCents` sem dupla contagem), `reservedForInvoiceCents: 0`, `allowanceReadiness.status = 'inactive_until_v3_11'` e `syncCoverage` (`local_only | partial | full`).
+- **`src/hooks/useFamilyFinancialSnapshot.ts`:** hook fino com `useMemo` compondo `useFinanceData()`, `useFinanceUI()` e `useFirePortfolio()` sem acoplar um contexto dentro do outro.
+- **`src/context/FirePortfolioContext.tsx` + `src/App.tsx`:** `FirePortfolioProvider` recebe `syncEnv` opcional via `FirePortfolioSyncBridge` em `App.tsx`, mantendo `FinanceContext.tsx` intacto (`+0 B`) e com cleanup seguro de `online`/`offline`/`visibilitychange`.
+- **Suítes #48 e #49** registradas em `src/domain/runAllSelfTests.ts` (`49/49` suítes).
+

@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -30,6 +31,20 @@ import {
   upsertAnnualSnapshot,
   type ManualBalanceUpdateInput,
 } from '../domain/firePortfolioViewHelpers';
+import {
+  createFireAutoSyncController,
+  getFireAutoSyncDisplayMeta,
+  loadFireAutoSyncEnabled,
+  type FireAutoSyncController,
+  type FireAutoSyncDisplayMeta,
+  type FireAutoSyncStatus,
+  type FireSyncConflictChoice,
+  type FireSyncConflictInfo,
+} from '../domain/fireAutoSyncController';
+import {
+  isFireCloudSyncAvailable,
+  pushFirePortfolioSnapshot,
+} from '../services/fireCloudSyncAdapter';
 import {
   loadFirePortfolioState,
   saveFirePortfolioState,
@@ -61,6 +76,13 @@ export interface UpdatePillarTargetsAndCadenceInput {
   targetsById: Readonly<Record<string, Bps>>;
   driftBandBps: Bps;
   checkInCadenceMonths: number;
+}
+
+export interface FirePortfolioSyncEnv {
+  householdId: string;
+  uid: string | null;
+  isSandboxOrOnboarding: boolean;
+  isCloudConfigured?: boolean;
 }
 
 export interface FirePortfolioContextValue {
@@ -100,6 +122,19 @@ export interface FirePortfolioContextValue {
   ) => { ok: true } | { ok: false; error: string };
   exportFirePortfolioJson: () => string;
   exportFirePortfolioCsv: () => string;
+  // Sincronização automática suave (Etapa V3-03)
+  autoSyncEnabled: boolean;
+  setAutoSyncEnabled: (enabled: boolean) => void;
+  autoSyncStatus: FireAutoSyncStatus;
+  autoSyncDisplay: FireAutoSyncDisplayMeta;
+  lastFireSyncedAtLocal: string | null;
+  fireSyncConflict: FireSyncConflictInfo | null;
+  fireSyncBusy: boolean;
+  isFireCloudConfigured: boolean;
+  triggerManualFireSync: () => Promise<void>;
+  resolveFireSyncConflict: (
+    choice: FireSyncConflictChoice,
+  ) => Promise<{ ok: boolean }>;
 }
 
 const FirePortfolioContext = createContext<FirePortfolioContextValue | null>(
@@ -112,17 +147,164 @@ function generateContributionId(occurredAtIso: string): string {
   return `fire_contrib_${datePart}_${Date.now().toString(36)}_${rand}`;
 }
 
-export const FirePortfolioProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+export const FirePortfolioProvider: React.FC<{
+  children: React.ReactNode;
+  syncEnv?: FirePortfolioSyncEnv;
+}> = ({ children, syncEnv }) => {
   const [fireState, setFireState] = useState<FirePortfolioState>(() =>
     loadFirePortfolioState(),
   );
   const [ownerFilter, setOwnerFilter] = useState<FireAssetOwnerScope>('joint');
 
+  const syncEnvRef = useRef<FirePortfolioSyncEnv>({
+    householdId: syncEnv?.householdId ?? 'local',
+    uid: syncEnv?.uid ?? null,
+    isSandboxOrOnboarding: syncEnv?.isSandboxOrOnboarding ?? true,
+    isCloudConfigured: syncEnv?.isCloudConfigured,
+  });
+  syncEnvRef.current = {
+    householdId: syncEnv?.householdId ?? 'local',
+    uid: syncEnv?.uid ?? null,
+    isSandboxOrOnboarding: syncEnv?.isSandboxOrOnboarding ?? true,
+    isCloudConfigured: syncEnv?.isCloudConfigured,
+  };
+
+  const skipNextAutoNotifyRef = useRef(false);
+  const controllerRef = useRef<FireAutoSyncController | null>(null);
+
+  const [autoSyncEnabled, setAutoSyncEnabledState] = useState<boolean>(() =>
+    loadFireAutoSyncEnabled(),
+  );
+  const [autoSyncStatus, setAutoSyncStatus] = useState<FireAutoSyncStatus>('local_only');
+  const [autoSyncDisplay, setAutoSyncDisplay] = useState<FireAutoSyncDisplayMeta>(() =>
+    getFireAutoSyncDisplayMeta('local_only', null, null),
+  );
+  const [lastFireSyncedAtLocal, setLastFireSyncedAtLocal] = useState<string | null>(null);
+  const [fireSyncConflict, setFireSyncConflict] = useState<FireSyncConflictInfo | null>(null);
+  const [fireSyncBusy, setFireSyncBusy] = useState(false);
+
+  const isFireCloudConfigured = useMemo(
+    () => Boolean(syncEnv?.isCloudConfigured ?? isFireCloudSyncAvailable()),
+    [syncEnv?.isCloudConfigured],
+  );
+
+  // Cria o controlador puro 1 única vez e faz cleanup dos listeners
+  useEffect(() => {
+    const controller = createFireAutoSyncController({
+      isOnline: () => (typeof navigator !== 'undefined' ? navigator.onLine !== false : true),
+      isCloudAvailable: () =>
+        Boolean(syncEnvRef.current.isCloudConfigured ?? isFireCloudSyncAvailable()),
+      isAuthenticated: () => Boolean(syncEnvRef.current.uid),
+      isSandboxOrOnboarding: () => Boolean(syncEnvRef.current.isSandboxOrOnboarding),
+      uploadFn: async (candidateState, options) => {
+        const env = syncEnvRef.current;
+        if (!env.uid || env.isSandboxOrOnboarding) {
+          return { ok: false, status: 'local_only' };
+        }
+        const res = await pushFirePortfolioSnapshot(
+          env.householdId,
+          env.uid,
+          candidateState,
+          { forceOverwrite: options?.forceOverwrite },
+        );
+        if (res.ok && res.status === 'synced') {
+          return { ok: true, status: 'synced', message: res.message };
+        }
+        if (res.status === 'conflict' && res.remoteState) {
+          return {
+            ok: false,
+            status: 'conflict',
+            message: res.message,
+            remoteState: res.remoteState,
+            remoteUpdatedAtIso: res.remoteUpdatedAtIso,
+            remoteChecksum: res.remoteChecksum,
+          };
+        }
+        if (res.status === 'offline_pending') {
+          return { ok: false, status: 'offline_queued', message: res.message };
+        }
+        if (res.status === 'local_only') {
+          return { ok: false, status: 'local_only', message: res.message };
+        }
+        return { ok: false, status: 'error', message: res.message };
+      },
+      onStateChange: (snap) => {
+        setAutoSyncEnabledState(snap.autoSyncEnabled);
+        setAutoSyncStatus(snap.status);
+        setAutoSyncDisplay(snap.display);
+        setLastFireSyncedAtLocal(snap.lastSyncedAtLocal);
+        setFireSyncConflict(snap.pendingConflict);
+        setFireSyncBusy(snap.isBusy);
+      },
+    });
+    controllerRef.current = controller;
+
+    const handleOnline = () => controller.handleOnline();
+    const handleOffline = () => controller.handleOffline();
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        void controller.flushIfPending();
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', handleOnline);
+      window.addEventListener('offline', handleOffline);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+      controller.dispose();
+      controllerRef.current = null;
+    };
+  }, []);
+
+  // Persistência primária local-first + notificação suave ao controlador
   useEffect(() => {
     saveFirePortfolioState(fireState);
+    if (skipNextAutoNotifyRef.current) {
+      skipNextAutoNotifyRef.current = false;
+      return;
+    }
+    controllerRef.current?.notifyLocalChange(fireState);
   }, [fireState]);
+
+  const setAutoSyncEnabled = useCallback((enabled: boolean) => {
+    controllerRef.current?.setEnabled(enabled);
+  }, []);
+
+  const triggerManualFireSync = useCallback(async () => {
+    if (!controllerRef.current) return;
+    await controllerRef.current.triggerManualSync(fireState);
+  }, [fireState]);
+
+  const resolveFireSyncConflict = useCallback(
+    async (choice: FireSyncConflictChoice): Promise<{ ok: boolean }> => {
+      if (!controllerRef.current) return { ok: false };
+      const res = await controllerRef.current.resolveConflict(choice);
+      if (res.ok && choice === 'use_remote' && res.appliedRemoteState) {
+        const revalidated = validateAndParseFirePortfolioJson(
+          exportFirePortfolioToJson(res.appliedRemoteState),
+        );
+        if (revalidated.ok) {
+          skipNextAutoNotifyRef.current = true;
+          setFireState(revalidated.state);
+          controllerRef.current.markRemoteBaselineApplied(revalidated.state);
+        }
+      }
+      return { ok: res.ok };
+    },
+    [],
+  );
 
   const enableFirePortfolio = useCallback(() => {
     setFireState((prev) => ({
@@ -381,6 +563,16 @@ export const FirePortfolioProvider: React.FC<{ children: React.ReactNode }> = ({
       importFirePortfolioJson,
       exportFirePortfolioJson,
       exportFirePortfolioCsv,
+      autoSyncEnabled,
+      setAutoSyncEnabled,
+      autoSyncStatus,
+      autoSyncDisplay,
+      lastFireSyncedAtLocal,
+      fireSyncConflict,
+      fireSyncBusy,
+      isFireCloudConfigured,
+      triggerManualFireSync,
+      resolveFireSyncConflict,
     }),
     [
       fireState,
@@ -405,6 +597,16 @@ export const FirePortfolioProvider: React.FC<{ children: React.ReactNode }> = ({
       importFirePortfolioJson,
       exportFirePortfolioJson,
       exportFirePortfolioCsv,
+      autoSyncEnabled,
+      setAutoSyncEnabled,
+      autoSyncStatus,
+      autoSyncDisplay,
+      lastFireSyncedAtLocal,
+      fireSyncConflict,
+      fireSyncBusy,
+      isFireCloudConfigured,
+      triggerManualFireSync,
+      resolveFireSyncConflict,
     ],
   );
 

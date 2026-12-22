@@ -5,6 +5,7 @@ import {
   Cloud,
   CloudOff,
   Coffee,
+  Download,
   HeartHandshake,
   RefreshCw,
   Settings2,
@@ -12,12 +13,10 @@ import {
 } from 'lucide-react';
 import { useFirePortfolio } from '../../context/FirePortfolioContext';
 import {
-  getFireCloudSyncStatusLabel,
-  isFireCloudSyncAvailable,
-  pullFirePortfolioSnapshot,
-  pushFirePortfolioSnapshot,
-  type FireCloudSyncStateLabel,
-} from '../../services/fireCloudSyncAdapter';
+  getTodayLocalDate,
+  markBackupExported,
+} from '../../domain/backupReminderHelpers';
+import type { FireAutoSyncDisplayMeta } from '../../domain/fireAutoSyncController';
 import type {
   BankAccount,
   Household,
@@ -26,7 +25,6 @@ import type {
   PartnerEqualizationResult,
   Transaction,
 } from '../../types/finance';
-import type { FirePortfolioState } from '../../types/fire';
 import { BentoCard } from '../shared/BentoCard';
 import { CopilotWhatsAppCard } from './CopilotWhatsAppCard';
 import { PartnerEqualizationCard } from './PartnerEqualizationCard';
@@ -47,176 +45,187 @@ export interface CoupleSyncViewProps {
   onOpenClosingRitual?: () => void;
 }
 
-const SYNC_BADGE_MAP: Record<
-  FireCloudSyncStateLabel,
-  { label: string; tone: string }
-> = {
-  local_only: {
-    label: 'Somente local',
-    tone: 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]',
-  },
-  offline_pending: {
-    label: 'Offline · pendente',
-    tone: 'bg-[#F9C846]/18 border-[#F59E0B]/40 text-[#92400E] dark:text-[#FCD34D]',
-  },
-  ready: {
-    label: 'Pronto para sincronizar',
-    tone: 'bg-[#4B6BFB]/12 border-[#4B6BFB]/35 text-[#2D4AE0] dark:text-[#93C5FD]',
-  },
-  synced: {
-    label: 'Sincronizado',
-    tone: 'bg-[#10B981]/14 border-[#10B981]/35 text-[#047857] dark:text-[#34D399]',
-  },
-  conflict: {
-    label: 'Escolha uma versão',
-    tone: 'bg-[#F15B4C]/12 border-[#F15B4C]/35 text-[#B91C1C] dark:text-[#FCA5A5]',
-  },
+const SYNC_TONE_CLASSES: Record<FireAutoSyncDisplayMeta['tone'], string> = {
+  neutral:
+    'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]',
+  emerald:
+    'bg-[#10B981]/14 border-[#10B981]/35 text-[#047857] dark:text-[#34D399]',
+  cobalt:
+    'bg-[#4B6BFB]/12 border-[#4B6BFB]/35 text-[#2D4AE0] dark:text-[#93C5FD]',
+  amber:
+    'bg-[#F9C846]/18 border-[#F59E0B]/40 text-[#92400E] dark:text-[#FCD34D]',
+  coral:
+    'bg-[#F15B4C]/12 border-[#F15B4C]/35 text-[#B91C1C] dark:text-[#FCA5A5]',
 };
 
-const FireCloudSyncStatusCard: React.FC<{ household: Household }> = ({ household }) => {
-  const { fireState, importFirePortfolioJson, exportFirePortfolioJson } = useFirePortfolio();
-  const [syncState, setSyncState] = useState<FireCloudSyncStateLabel>(() =>
-    getFireCloudSyncStatusLabel(),
-  );
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  const [conflictRemote, setConflictRemote] = useState<FirePortfolioState | null>(null);
-  const [busy, setBusy] = useState(false);
+const FireCloudSyncStatusCard: React.FC = () => {
+  const {
+    autoSyncEnabled,
+    setAutoSyncEnabled,
+    autoSyncDisplay,
+    lastFireSyncedAtLocal,
+    fireSyncConflict,
+    fireSyncBusy,
+    isFireCloudConfigured,
+    triggerManualFireSync,
+    resolveFireSyncConflict,
+    exportFirePortfolioJson,
+  } = useFirePortfolio();
+  const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
-  const cloudAvailable = isFireCloudSyncAvailable();
-  const badge = SYNC_BADGE_MAP[syncState];
-  const actorUid = Object.keys(household.members)[0] ?? 'owner';
+  const badgeTone = SYNC_TONE_CLASSES[autoSyncDisplay.tone];
 
-  const handleSyncPush = async (forceOverwrite = false) => {
-    setBusy(true);
+  const handleExportBeforeConflict = () => {
+    if (typeof window === 'undefined') return;
     try {
-      const res = await pushFirePortfolioSnapshot(
-        household.id,
-        actorUid,
-        fireState,
-        { forceOverwrite },
-      );
-      setSyncState(res.status);
-      setSyncMessage(res.message);
-      setConflictRemote(res.status === 'conflict' && res.remoteState ? res.remoteState : null);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleKeepLocal = async () => {
-    setConflictRemote(null);
-    await handleSyncPush(true);
-  };
-
-  const handleUseCloud = async () => {
-    const candidate = conflictRemote;
-    setBusy(true);
-    try {
-      const target =
-        candidate ?? (await pullFirePortfolioSnapshot(household.id)).remoteState ?? null;
-      if (!target) {
-        setSyncMessage('Não foi possível validar a versão da nuvem.');
-        return;
-      }
-      const wrapped = exportFirePortfolioJson();
-      const envelope = JSON.parse(wrapped) as Record<string, unknown>;
-      const importRes = importFirePortfolioJson(
-        JSON.stringify({ ...envelope, payload: target }),
-      );
-      if (importRes.ok) {
-        setConflictRemote(null);
-        setSyncState('synced');
-        setSyncMessage('Versão da nuvem aplicada com segurança.');
-      } else {
-        setSyncMessage(importRes.error);
-      }
+      const json = exportFirePortfolioJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const today = getTodayLocalDate();
+      link.href = url;
+      link.download = `junto-carteira-antes-da-escolha-${today}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      markBackupExported(today);
+      void resolveFireSyncConflict('export_first');
+      setDownloadNotice('Cópia salva neste aparelho. Agora escolha qual versão manter.');
     } catch {
-      setSyncMessage('Não foi possível aplicar a versão da nuvem.');
-    } finally {
-      setBusy(false);
+      setDownloadNotice('Não foi possível baixar a cópia agora.');
     }
   };
 
   return (
     <div
       data-testid="fire-cloud-sync-card"
-      className="bento-subcard p-4 space-y-3"
+      className="bento-subcard p-4 sm:p-5 space-y-3.5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
-          {cloudAvailable ? (
+          {isFireCloudConfigured ? (
             <Cloud className="w-4 h-4 text-[#4B6BFB] shrink-0 mt-0.5" />
           ) : (
             <CloudOff className="w-4 h-4 text-[var(--text-secondary)] shrink-0 mt-0.5" />
           )}
-          <div className="space-y-0.5 text-xs">
+          <div className="space-y-1 text-xs min-w-0">
             <p className="font-bold text-[var(--text-primary)]">
-              Sincronização opcional da Carteira (FIRE)
+              Cópia na nuvem da Carteira de Longo Prazo
             </p>
-            <p className="text-[var(--text-secondary)]">
-              {cloudAvailable
-                ? 'Envia apenas a carteira validada (nunca rascunhos de simulação nem chaves).'
-                : 'Seus dados ficam seguros somente neste aparelho. A nuvem é 100% opcional.'}
+            <p className="text-[var(--text-secondary)] leading-relaxed">
+              {autoSyncDisplay.description}
             </p>
+            {lastFireSyncedAtLocal && (
+              <p className="text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
+                Último envio bem-sucedido neste aparelho: {lastFireSyncedAtLocal}
+              </p>
+            )}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <span
             data-testid="fire-sync-status-badge"
-            className={`px-3 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap ${badge.tone}`}
+            className={`px-3 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap ${badgeTone}`}
           >
-            {badge.label}
+            {autoSyncDisplay.label}
           </span>
-          {cloudAvailable && (
+          {isFireCloudConfigured && (
             <button
               type="button"
-              disabled={busy}
-              onClick={() => void handleSyncPush(false)}
+              disabled={fireSyncBusy}
+              onClick={() => void triggerManualFireSync()}
               data-testid="fire-sync-now-btn"
-              className="min-h-[38px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)]"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} />
-              <span>Sincronizar</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${fireSyncBusy ? 'animate-spin' : ''}`} />
+              <span>Sincronizar agora</span>
             </button>
           )}
         </div>
       </div>
 
-      {syncMessage && (
-        <p role="status" aria-live="polite" className="text-[11px] text-[var(--text-secondary)]">
-          {syncMessage}
+      {/* Interruptor opt-in suave (padrão desligado) */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={autoSyncEnabled}
+        data-testid="fire-auto-sync-toggle"
+        onClick={() => setAutoSyncEnabled(!autoSyncEnabled)}
+        className="w-full min-h-[44px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-cobalt)]"
+      >
+        <div className="min-w-0 space-y-0.5">
+          <span className="block text-xs font-bold text-[var(--text-primary)]">
+            Sincronizar Carteira FIRE automaticamente
+          </span>
+          <span className="block text-[11px] text-[var(--text-secondary)]">
+            {isFireCloudConfigured
+              ? 'Envia suas alterações após uma pequena pausa. Você continua no controle.'
+              : 'Ative quando a nuvem estiver configurada. Hoje tudo fica só neste aparelho.'}
+          </span>
+        </div>
+        <span
+          className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 whitespace-nowrap ${
+            autoSyncEnabled
+              ? 'bg-[var(--pop-lime)] text-[#141518]'
+              : 'bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
+          }`}
+        >
+          {autoSyncEnabled ? 'Ligado' : 'Desligado'}
+        </span>
+      </button>
+
+      {downloadNotice && (
+        <p role="status" aria-live="polite" className="text-[11px] font-semibold text-[var(--text-emerald)]">
+          {downloadNotice}
         </p>
       )}
 
-      {conflictRemote && (
+      {fireSyncConflict && (
         <div
           role="alert"
           data-testid="fire-sync-conflict-banner"
-          className="rounded-xl border border-[#F15B4C]/35 bg-[#F15B4C]/10 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs"
+          className="rounded-xl border border-[#F15B4C]/35 bg-[#F15B4C]/10 p-3.5 space-y-3 text-xs"
         >
-          <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)]">
-            <AlertTriangle className="w-4 h-4 text-[var(--text-coral)] shrink-0" />
-            <span>Duas versões diferentes encontradas — nada foi sobrescrito.</span>
-          </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-[var(--text-coral)] shrink-0 mt-0.5" />
+            <div className="space-y-0.5 min-w-0">
+              <p className="font-bold text-[var(--text-primary)]">
+                Encontramos duas versões diferentes da sua carteira
+              </p>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
+                Nada foi substituído automaticamente. Você pode baixar uma cópia antes e decidir com calma qual versão manter.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={busy}
-              onClick={() => void handleKeepLocal()}
-              data-testid="fire-sync-keep-local-btn"
-              className="min-h-[36px] px-3 rounded-full bg-[var(--pop-lime)] text-[#141518] font-bold cursor-pointer"
+              disabled={fireSyncBusy}
+              onClick={handleExportBeforeConflict}
+              data-testid="fire-sync-export-first-btn"
+              className="min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              Manter local
+              <Download className="w-3.5 h-3.5" />
+              <span>Baixar cópia antes</span>
             </button>
             <button
               type="button"
-              disabled={busy}
-              onClick={() => void handleUseCloud()}
-              data-testid="fire-sync-use-cloud-btn"
-              className="min-h-[36px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-bold cursor-pointer"
+              disabled={fireSyncBusy}
+              onClick={() => void resolveFireSyncConflict('keep_local')}
+              data-testid="fire-sync-keep-local-btn"
+              className="min-h-[40px] px-3.5 rounded-full bg-[var(--pop-lime)] text-[#141518] font-bold cursor-pointer disabled:opacity-50"
             >
-              Usar nuvem
+              Usar versão deste aparelho
+            </button>
+            <button
+              type="button"
+              disabled={fireSyncBusy}
+              onClick={() => void resolveFireSyncConflict('use_remote')}
+              data-testid="fire-sync-use-cloud-btn"
+              className="min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-bold cursor-pointer disabled:opacity-50"
+            >
+              Usar versão da nuvem
             </button>
           </div>
         </div>
@@ -271,7 +280,7 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
             </div>
           </div>
         </BentoCard>
-        <FireCloudSyncStatusCard household={household} />
+        <FireCloudSyncStatusCard />
         {onOpenClosingRitual && (
           <div className="bento-subcard p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -316,10 +325,10 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
         monthKey={targetMonth}
       />
 
-      <FireCloudSyncStatusCard household={household} />
+      <FireCloudSyncStatusCard />
 
       {/* Nota de Paz + Atalho para Ajustes -> Casa & Perfil */}
-      <div className="bento-subcard p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bento-subcard p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <HeartHandshake className="w-5 h-5 text-[var(--pop-violet)] shrink-0 mt-0.5" />
           <div className="space-y-0.5 text-xs">
@@ -336,7 +345,7 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
           type="button"
           onClick={onOpenSettings}
           data-testid="couple-sync-open-settings-btn"
-          className="min-h-[38px] px-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          className="min-h-[40px] px-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap self-start sm:self-center shrink-0"
         >
           <Settings2 className="w-3.5 h-3.5" />
           <span>Editar Pesos em Ajustes</span>
@@ -345,7 +354,7 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
       </div>
 
       {onOpenClosingRitual && (
-        <div className="bento-subcard p-4 flex flex-wrap items-center justify-between gap-3 border border-[#F9C846]/30 bg-[#F9C846]/6">
+        <div className="bento-subcard p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#F9C846]/30 bg-[#F9C846]/6">
           <div className="flex items-start gap-3 min-w-0 flex-1">
             <span className="w-9 h-9 rounded-xl bg-[#F9C846]/20 text-[var(--text-marigold)] flex items-center justify-center shrink-0">
               <Coffee className="w-4 h-4" />
@@ -363,7 +372,7 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
             type="button"
             onClick={onOpenClosingRitual}
             data-testid="couple-sync-open-coffee-btn"
-            className="min-h-[38px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap self-start sm:self-center shrink-0"
           >
             <span>Abrir Ritual</span>
             <ArrowRight className="w-3.5 h-3.5" />

@@ -74,7 +74,15 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
     isShortcutsOpen,
   } = useFinanceUI();
   const { toggleFixedBillStatus, switchScenario } = useFinanceActions();
-  const { fireState, isFireEnabled, exportFirePortfolioJson } = useFirePortfolio();
+  const {
+    fireState,
+    isFireEnabled,
+    exportFirePortfolioJson,
+    autoSyncEnabled,
+    autoSyncStatus,
+  } = useFirePortfolio();
+  const isFireCloudSyncActive =
+    autoSyncEnabled && autoSyncStatus === 'idle_synced';
   const { isCinemaActive } = useDopamineStage();
 
   const isAnyModalOrCinemaOpen =
@@ -346,6 +354,7 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
             variant="cockpit"
             testId="cockpit-backup-reminder-banner"
             isCloudSyncActive={isFirebaseConfigured}
+            isFireCloudSyncActive={isFireCloudSyncActive}
             isSandboxOrOnboarding={!hasMonthActivity || isOnboardingOpen}
             isModalOrCinemaOpen={isAnyModalOrCinemaOpen}
             onDownloadBackup={handleDownloadCockpitBackup}

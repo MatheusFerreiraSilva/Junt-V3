@@ -25,6 +25,8 @@ export interface BackupReminderEvaluationInput {
   firstUseDateLocal: string | null;
   snoozedDateLocal: string | null;
   isCloudSyncActive: boolean;
+  /** Quando informado, permite detectar cobertura parcial entre Casa e Carteira de Longo Prazo. */
+  isFireCloudSyncActive?: boolean;
   isSandboxOrOnboarding: boolean;
   isIosOrSafari: boolean;
   thresholdDays?: number;
@@ -161,15 +163,34 @@ export function evaluateBackupReminder(
     Boolean(input.snoozedDateLocal) &&
     input.snoozedDateLocal === input.todayLocal;
 
+  const hasFireFlag = typeof input.isFireCloudSyncActive === 'boolean';
+  const coreSynced = Boolean(input.isCloudSyncActive);
+  const fireSynced = hasFireFlag ? Boolean(input.isFireCloudSyncActive) : coreSynced;
+  const isFullySynced = coreSynced && fireSynced;
+  const isPartialCoverage = hasFireFlag && coreSynced !== fireSynced;
+
   const shouldShow =
     validToday &&
     Boolean(referenceDate) &&
-    !input.isCloudSyncActive &&
+    !isFullySynced &&
     !input.isSandboxOrOnboarding &&
     !isSnoozedToday &&
     daysSinceReference >= threshold;
 
   const daysLabel = `${daysSinceReference} ${daysSinceReference === 1 ? 'dia' : 'dias'}`;
+
+  if (isPartialCoverage) {
+    const missingSide = coreSynced
+      ? 'Carteira de Longo Prazo'
+      : 'Casa e lançamentos do mês';
+    return {
+      shouldShow,
+      daysSinceReference,
+      isIosOrSafari: input.isIosOrSafari,
+      title: 'Cópia parcial na nuvem',
+      message: `Faz ${daysLabel} sem salvar backup completo. A parte de ${missingSide} ainda fica só neste aparelho.`,
+    };
+  }
 
   if (input.isIosOrSafari) {
     return {

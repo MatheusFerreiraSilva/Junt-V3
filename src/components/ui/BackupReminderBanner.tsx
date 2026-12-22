@@ -12,6 +12,7 @@ import {
 
 export interface BackupReminderBannerProps {
   isCloudSyncActive: boolean;
+  isFireCloudSyncActive?: boolean;
   isSandboxOrOnboarding: boolean;
   isModalOrCinemaOpen: boolean;
   onDownloadBackup: () => void;
@@ -21,6 +22,7 @@ export interface BackupReminderBannerProps {
 
 export const BackupReminderBanner: React.FC<BackupReminderBannerProps> = ({
   isCloudSyncActive,
+  isFireCloudSyncActive,
   isSandboxOrOnboarding,
   isModalOrCinemaOpen,
   onDownloadBackup,
@@ -57,11 +59,13 @@ export const BackupReminderBanner: React.FC<BackupReminderBannerProps> = ({
         firstUseDateLocal: meta.firstUseDateLocal,
         snoozedDateLocal: meta.snoozedDateLocal,
         isCloudSyncActive,
+        isFireCloudSyncActive,
         isSandboxOrOnboarding,
         isIosOrSafari,
       }),
     [
       isCloudSyncActive,
+      isFireCloudSyncActive,
       isIosOrSafari,
       isSandboxOrOnboarding,
       meta.firstUseDateLocal,

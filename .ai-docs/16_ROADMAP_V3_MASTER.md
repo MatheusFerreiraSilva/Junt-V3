@@ -56,8 +56,9 @@ Toda cópia visível ao usuário deve usar português do Brasil simples, humano 
 - **Rodada 1 (`V3-01` + `V3-02` · Protocolo 16 — `v1.0.1`) `[x]`**
   - `[x]` `V3-01`: Higiene técnica, `version: 1.0.1`, revisão de foco/ARIA no dock, validação de code-splitting e pipeline CI (`.github/workflows/ci.yml`) rodando `typecheck`, `build`, 47 suítes e 26 leis.
   - `[x]` `V3-02`: Lembrete local de backup (`backupReminderHelpers.ts` + Suíte #47 + `BackupReminderBanner` com regra iPhone/Safari e supressão em modais/Sala de Cinema), blindagem extra dos gráficos SVG e clarificação do cartão de resumo para WhatsApp.
-- **Rodada 2 (`V3-03` + `V3-04` · Protocolo 17) `[ ]`** — Lembretes recorrentes e vencimentos do mês com calendário calmo.
-- **Rodada 3 (`V3-05`) `[ ]`** — Conciliação simplificada de extrato CSV/OFX com regras aprendidas mais claras.
+- **Rodada 2 (`V3-03` · Protocolo 16: Sync FIRE Suave & Ponte de Leitura) `[x]`**
+  - `[x]` `V3-03`: Controlador puro `fireAutoSyncController.ts` (opt-in, espera 2,5 s, envio único, dedupe, fila offline, backoff `5s → 15s → 45s → 120s` e escolha humana em conflitos), ponte de leitura `familyFinancialSnapshot.ts` + `useFamilyFinancialSnapshot.ts` (Pote 3 vs. FIRE sem dupla contagem), cobertura parcial no `BackupReminderBanner`, painel atualizado em `CoupleSyncView.tsx` & Suítes #48 e #49 (`49/49` suítes, `26/26` leis).
+- **Rodada 3 (`V3-04` · Dinheiro da Família) `[ ]`** — Rateio e equalização refinados sobre a ponte de leitura.
 - **Rodada 4 (`V3-06`) `[ ]`** — Comparativo mensal silencioso (mês atual vs. média móvel de 3 meses em `Cents`).
 - **Rodada 5 (`V3-07`) `[ ]`** — Metas do casal e Potes com marcos intermediários visuais em `Bps`.
 - **Rodada 6 (`V3-08`) `[ ]`** — Evolução do Ritual do Café com histórico comparável de fechamentos anteriores.

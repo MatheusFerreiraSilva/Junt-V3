@@ -19,7 +19,10 @@ import {
   useFinanceData,
   useFinanceUI,
 } from './context/FinanceContext';
-import { FirePortfolioProvider } from './context/FirePortfolioContext';
+import {
+  FirePortfolioProvider,
+  type FirePortfolioSyncEnv,
+} from './context/FirePortfolioContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
 // Telas secundárias carregadas sob demanda (Code-Splitting React.lazy)
@@ -216,14 +219,33 @@ const JuntoWorkspace: React.FC = () => {
   );
 };
 
+const FirePortfolioSyncBridge: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const { state, scenarioKey, isFirebaseConfigured } = useFinanceData();
+  const { isOnboardingOpen } = useFinanceUI();
+  const firstMemberUid = Object.keys(state.household.members)[0] ?? null;
+
+  const syncEnv: FirePortfolioSyncEnv = {
+    householdId: state.household.id,
+    uid: firstMemberUid,
+    isSandboxOrOnboarding: isOnboardingOpen || scenarioKey === 'clean_slate',
+    isCloudConfigured: isFirebaseConfigured,
+  };
+
+  return (
+    <FirePortfolioProvider syncEnv={syncEnv}>{children}</FirePortfolioProvider>
+  );
+};
+
 export default function App() {
   return (
     <FinanceProvider>
-      <FirePortfolioProvider>
+      <FirePortfolioSyncBridge>
         <DopamineStageProvider>
           <JuntoWorkspace />
         </DopamineStageProvider>
-      </FirePortfolioProvider>
+      </FirePortfolioSyncBridge>
     </FinanceProvider>
   );
 }

@@ -154,7 +154,14 @@ export const SettingsScreen: React.FC = () => {
     updateDopaminePreferences,
   } = useFinanceActions();
 
-  const { fireState, exportFirePortfolioJson } = useFirePortfolio();
+  const {
+    fireState,
+    exportFirePortfolioJson,
+    autoSyncEnabled,
+    autoSyncStatus,
+  } = useFirePortfolio();
+  const isFireCloudSyncActive =
+    autoSyncEnabled && autoSyncStatus === 'idle_synced';
   const [activeTab, setActiveTab] = useState<SettingsTabId>('household');
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
   const [backupFeedback, setBackupFeedback] = useState<string | null>(null);
@@ -301,7 +308,7 @@ export const SettingsScreen: React.FC = () => {
             className="px-3 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-xs font-bold text-[#047857] dark:text-[#34D399] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Integridade · 47/47 · 26/26</span>
+            <span>Integridade · 49/49 · 26/26</span>
           </button>
         </div>
       </div>
@@ -311,6 +318,7 @@ export const SettingsScreen: React.FC = () => {
         variant="settings"
         testId="settings-backup-reminder-banner"
         isCloudSyncActive={isFirebaseConfigured}
+        isFireCloudSyncActive={isFireCloudSyncActive}
         isSandboxOrOnboarding={isOnboardingOpen}
         isModalOrCinemaOpen={isAnyModalOrCinemaOpen}
         onDownloadBackup={handleExportUnifiedBackup}
@@ -776,7 +784,7 @@ export const SettingsScreen: React.FC = () => {
                       Selo Juntô v{JUNTO_APP_VERSION} · Contas em centavos
                     </p>
                     <p className="text-[var(--text-secondary)]">
-                      Confere em 1 toque os 47 testes automáticos e as 26 regras
+                      Confere em 1 toque os 49 testes automáticos e as 26 regras
                       que mantêm seu saldo real (relatório técnico sem dados pessoais).
                     </p>
                   </div>
@@ -789,7 +797,7 @@ export const SettingsScreen: React.FC = () => {
                   className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:brightness-95 cursor-pointer"
                 >
                   <Activity className="w-4 h-4" />
-                  <span>Rodar checagem (47/47 · 26/26)</span>
+                  <span>Rodar checagem (49/49 · 26/26)</span>
                 </button>
               </div>
             </BentoCard>

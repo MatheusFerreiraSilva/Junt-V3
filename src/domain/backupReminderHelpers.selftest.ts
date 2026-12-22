@@ -177,5 +177,45 @@ export function runBackupReminderHelpersSelfTests(): {
       !desktopChrome,
   );
 
+  // 9. Cobertura parcial entre Casa e Carteira (FIRE) não silencia o lembrete
+  const onlyCoreSynced = evaluateBackupReminder({
+    todayLocal: '2026-12-30',
+    firstUseDateLocal: '2026-12-01',
+    lastExportDateLocal: null,
+    snoozedDateLocal: null,
+    isCloudSyncActive: true,
+    isFireCloudSyncActive: false,
+    isSandboxOrOnboarding: false,
+    isIosOrSafari: false,
+  });
+  const onlyFireSynced = evaluateBackupReminder({
+    todayLocal: '2026-12-30',
+    firstUseDateLocal: '2026-12-01',
+    lastExportDateLocal: null,
+    snoozedDateLocal: null,
+    isCloudSyncActive: false,
+    isFireCloudSyncActive: true,
+    isSandboxOrOnboarding: false,
+    isIosOrSafari: false,
+  });
+  const bothSynced = evaluateBackupReminder({
+    todayLocal: '2026-12-30',
+    firstUseDateLocal: '2026-12-01',
+    lastExportDateLocal: null,
+    snoozedDateLocal: null,
+    isCloudSyncActive: true,
+    isFireCloudSyncActive: true,
+    isSandboxOrOnboarding: false,
+    isIosOrSafari: true,
+  });
+  check(
+    '9. Cobertura parcial entre Casa e Carteira mantém aviso claro; apenas ambas silenciam',
+    onlyCoreSynced.shouldShow &&
+      onlyCoreSynced.message.includes('Carteira de Longo Prazo') &&
+      onlyFireSynced.shouldShow &&
+      onlyFireSynced.message.includes('Casa e lançamentos') &&
+      !bothSynced.shouldShow,
+  );
+
   return { passed, results };
 }
