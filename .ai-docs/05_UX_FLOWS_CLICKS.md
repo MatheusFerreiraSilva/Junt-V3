@@ -237,3 +237,11 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - **Onboarding `"Cinema Light"` (`Ajustes → Casa & Perfil → Iniciar Tour & Configurar Perfil`):** 3 passos rápidos (`Solo/Casal + Geral/Carreira médica` → `Começar do zero vs Dados de exemplo` → `Tema ao vivo + Liberdade/FIRE opcional` → `Entrar no Juntô`), com botão `Pular` / `Pular por enquanto` e `Esc` sempre disponíveis e rascunho retomável.
 - **Teclado & Acessibilidade:** Primeiro `Tab` revela `Pular para o conteúdo principal` (salta para `#main-content`); navegação ativa marca `aria-current="page"`; `Esc` fecha modais/drawers; carregamentos sob demanda anunciam via `aria-live="polite"`.
 - **Resumo WhatsApp (`Casal`):** `CopilotWhatsAppCard` agora oferece alternar entre `Com acerto do casal` (Lei #8) e `Versão curta (sem nomes)` (voz oficial Juntô sem PII via `buildWhatsAppBriefText`).
+
+## Adendo V3-05 — Fluxos Visuais do *Dinheiro da Família* & *Divisão entre bancos*
+- **`Casal → Dinheiro da Família` (`CoupleSyncView` + `PartnerEqualizationCard`):** Exibe o total reunido nas contas operacionais da casa (`Caixa da família`), resumo do mês (`Entrou no mês`, `Saiu no mês`, `Aportado juntos`), badge `Sem acerto entre vocês` e a lista horizontal *"Em qual banco está o dinheiro hoje"* ordenada por saldo decrescente.
+- **`Ajustes → Casa & Perfil → Organização do dinheiro`:** Explica o padrão *Dinheiro da Família* e oferece em nível secundário o botão `Reativar modo antigo` (`50/50`, `Proporcional à renda`, `Por categoria`). Quando ativo, tanto `Ajustes` quanto o card de `Casal` exibem o botão `Voltar ao Dinheiro da Família`.
+- **`Omni-Input` (`+` / `N`) → `Divisão entre bancos`:** Ao marcar `"Saiu de mais de um banco?"` (ou `"Entrou em mais de um banco?"`), abre `<SplitPaymentEditor />` com seletor de contas, `Preencher restante` e bloqueio de envio se a soma não bater exatamente com o valor total.
+- **`Fluxo → Extrato & Fixas` (`UnifiedLedgerList`):** Lançamentos com múltiplas pernas exibem o badge clicável `Divisão entre bancos · N bancos` para inspecionar quanto saiu/entrou em cada conta mantendo 1 único lançamento no razão.
+- **`Ritual do Café` (`Ato 4 · Resultado da Família`):** Mostra entradas, saídas e resultado líquido do mês com o selo `Sem acerto entre vocês` no modo padrão.
+

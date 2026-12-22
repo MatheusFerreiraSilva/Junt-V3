@@ -7,12 +7,14 @@ export interface CopilotWhatsAppCardProps {
   copilotWhatsAppText: string;
   briefWhatsAppText?: string;
   monthKey: MonthKey;
+  detailedLabel?: string;
 }
 
 export const CopilotWhatsAppCard: React.FC<CopilotWhatsAppCardProps> = ({
   copilotWhatsAppText,
   briefWhatsAppText,
   monthKey,
+  detailedLabel = 'Resumo da família',
 }) => {
   const [copied, setCopied] = useState(false);
   const [mode, setMode] = useState<'detailed' | 'brief'>('detailed');
@@ -89,7 +91,7 @@ export const CopilotWhatsAppCard: React.FC<CopilotWhatsAppCardProps> = ({
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              Com acerto do casal
+              <span>{detailedLabel}</span>
             </button>
             <button
               type="button"

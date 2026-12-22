@@ -19,6 +19,7 @@ import {
   sanitizeIntentionNote,
   type CoffeeRitualCoupleAction,
 } from '../../../domain/coffeeRitualHelpers';
+import { isFamilyPoolMode } from '../../../domain/familyPoolHelpers';
 import type {
   BudgetElasticityMode,
   CarryoverRoutingMode,
@@ -138,6 +139,7 @@ export const CoffeeRitualView: React.FC<CoffeeRitualViewProps> = ({
       coupleAction: draft.isCoupleMode ? coupleAction : 'skip_solo',
       elasticityMode,
       intentionNote,
+      splitRuleMode: state.household.settings.splitRuleMode,
     });
   }, [
     coupleAction,
@@ -148,6 +150,7 @@ export const CoffeeRitualView: React.FC<CoffeeRitualViewProps> = ({
     selectedRouting,
     state.household.name,
     state.household.profileMode,
+    state.household.settings.splitRuleMode,
   ]);
 
   const handleSealNow = () => {
@@ -301,6 +304,7 @@ export const CoffeeRitualView: React.FC<CoffeeRitualViewProps> = ({
             closings={state.monthlyClosings ?? []}
             householdName={state.household.name}
             profileMode={state.household.profileMode}
+            splitRuleMode={state.household.settings.splitRuleMode}
             onClose={() => setShowHistory(false)}
             onReviewLetter={(letter, label) => {
               setReviewLetterOverride({ text: letter, label });
@@ -321,6 +325,7 @@ export const CoffeeRitualView: React.FC<CoffeeRitualViewProps> = ({
           <ActsCoupleIntentionAndSeal
             actIndex={actIndex as 3 | 4 | 5 | 6}
             draft={draft}
+            isFamilyPool={isFamilyPoolMode(state.household)}
             coupleAction={coupleAction}
             onChangeCoupleAction={setCoupleAction}
             elasticityMode={elasticityMode}

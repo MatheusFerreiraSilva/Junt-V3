@@ -14,6 +14,7 @@ import { runDopamineDirectorSelfTests } from './dopamineDirector.selftest';
 import { runFlowChartsViewHelpersSelfTests } from './flowChartsViewHelpers.selftest';
 import { runFamilyFinancialSnapshotSelfTests } from './familyFinancialSnapshot.selftest';
 import { runFamilyPoolEngineSelfTests } from './familyPoolEngine.selftest';
+import { runFamilyPoolUiContractsSelfTests } from './familyPoolUiContracts.selftest';
 import { runFireAutoSyncControllerSelfTests } from './fireAutoSyncController.selftest';
 import { runFireExecutionAndWithdrawalUiSelfTests } from './fireExecutionAndWithdrawalUi.selftest';
 import { runFireFreedomUiHelpersSelfTests } from './fireFreedomUiHelpers.selftest';
@@ -74,7 +75,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 50 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-04)
+ * Executa todas as 51 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-05)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -134,6 +135,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V3-03 — Controlador Auto-Sync Suave FIRE (Opt-in, Debounce, Single-flight, Backoff & Conflito)', run: runFireAutoSyncControllerSelfTests },
     { name: 'Etapa V3-03 — Ponte de Leitura Unificada da Família (Pote 3 vs. FIRE, Sem Dupla Contagem)', run: runFamilyFinancialSnapshotSelfTests },
     { name: 'Etapa V3-04 — Engine Dinheiro da Família (Pool Sem Acerto, splitPayments, Migração Idempotente & Refino)', run: runFamilyPoolEngineSelfTests },
+    { name: 'Etapa V3-05 — UI Dinheiro da Família (Cards, Divisão entre Bancos, Modo Antigo & Refino)', run: runFamilyPoolUiContractsSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

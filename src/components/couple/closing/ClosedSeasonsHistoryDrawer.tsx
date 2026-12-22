@@ -4,20 +4,32 @@ import {
   formatMonthKeyHuman,
   generateCoffeeRitualWhatsAppText,
 } from '../../../domain/coffeeRitualHelpers';
-import type { MonthlyClosingRecord, ProfileMode } from '../../../types/finance';
+import type {
+  MonthlyClosingRecord,
+  ProfileMode,
+  SplitRuleMode,
+} from '../../../types/finance';
 import { formatBRL } from '../../../utils/currency';
 
 export interface ClosedSeasonsHistoryDrawerProps {
   closings: MonthlyClosingRecord[];
   householdName: string;
   profileMode: ProfileMode;
+  splitRuleMode?: SplitRuleMode;
   onClose: () => void;
   onReviewLetter: (letterText: string, label: string) => void;
 }
 
 export const ClosedSeasonsHistoryDrawer: React.FC<
   ClosedSeasonsHistoryDrawerProps
-> = ({ closings, householdName, profileMode, onClose, onReviewLetter }) => {
+> = ({
+  closings,
+  householdName,
+  profileMode,
+  splitRuleMode,
+  onClose,
+  onReviewLetter,
+}) => {
   return (
     <div
       data-testid="coffee-history-panel"
@@ -77,6 +89,7 @@ export const ClosedSeasonsHistoryDrawer: React.FC<
               coupleAction: 'carry_to_next_month',
               elasticityMode: rec.elasticityMode ?? 'balanced_50_50',
               intentionNote: rec.intentionNote,
+              splitRuleMode,
             });
             return (
               <li

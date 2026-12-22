@@ -214,12 +214,12 @@ export function getSuperTabMeta(
         label: 'Casal',
         sidebarSubtitle: isSolo
           ? 'Acordos, compras e "E Se?"'
-          : 'Rateio, acordos, compras e "E Se?"',
+          : 'Família, acordos, compras e "E Se?"',
         hubEyebrow: isSolo ? 'Plano & Decisões' : 'Casa, Acordos & Decisões',
         hubTitle: isSolo ? 'Meu Espaço' : 'Casal',
         hubSubtitle: isSolo
           ? 'Combinados pessoais, compras grandes com calma e testes "E Se?" sem mexer no saldo.'
-          : 'Acerto do casal, combinados da casa, compras com calma e testes "E Se?".',
+          : 'Dinheiro da Família, combinados da casa, compras com calma e testes "E Se?".',
         accentColor: 'violet',
         iconName: 'Users',
         shortcutKey: '4',
@@ -578,23 +578,37 @@ export function buildMicroenvironmentsMap(
         {
           id: 'couple_sync',
           superTab: 'strategy',
-          label: isSolo ? 'Meu Espaço' : 'Acerto & Rateio',
-          shortLabel: isSolo ? 'Espaço' : 'Acerto',
+          label: isSolo
+            ? 'Meu Espaço'
+            : state.household.settings.splitRuleMode === 'family_pool'
+              ? 'Dinheiro da Família'
+              : 'Modo Antigo',
+          shortLabel: isSolo
+            ? 'Espaço'
+            : state.household.settings.splitRuleMode === 'family_pool'
+              ? 'Família'
+              : 'Antigo',
           description: isSolo
             ? 'Metas individuais e resumo completo do ciclo.'
-            : 'Quem deve a quem no mês e resumo pronto para WhatsApp.',
+            : state.household.settings.splitRuleMode === 'family_pool'
+              ? 'Caixa da família por banco e resumo pronto para WhatsApp.'
+              : 'Diferença do modo antigo e resumo pronto para WhatsApp.',
           accentColor: 'violet',
           iconName: 'Users',
           badgeText: isSolo
             ? 'Solo'
-            : equalization.settlementAmountCents > 0
-              ? formatBRL(equalization.settlementAmountCents)
-              : 'Tudo em dia',
+            : state.household.settings.splitRuleMode === 'family_pool'
+              ? 'Sem acerto'
+              : equalization.settlementAmountCents > 0
+                ? formatBRL(equalization.settlementAmountCents)
+                : 'Tudo em dia',
           badgeTone: isSolo
             ? 'neutral'
-            : equalization.settlementAmountCents > 0
-              ? 'warning'
-              : 'positive',
+            : state.household.settings.splitRuleMode === 'family_pool'
+              ? 'positive'
+              : equalization.settlementAmountCents > 0
+                ? 'warning'
+                : 'positive',
           hidden: false,
         },
         {

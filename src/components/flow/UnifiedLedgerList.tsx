@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Landmark,
   Layers,
   Plus,
   Search,
@@ -17,6 +18,7 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { FAMILY_POOL_COPY } from '../../domain/familyPoolHelpers';
 import {
   filterLedgerEntries,
   groupLedgerEntriesByDate,
@@ -372,15 +374,21 @@ export const UnifiedLedgerList: React.FC = () => {
                       : undefined;
                   const splits = sourceTx?.splits;
                   const hasSplits = Boolean(splits && splits.length > 0);
+                  const splitPayments = sourceTx?.splitPayments;
+                  const hasSplitPayments = Boolean(
+                    splitPayments && splitPayments.length > 1,
+                  );
                   const isSplitExpanded = Boolean(expandedSplitIds[entry.id]);
 
                   const member = state.household.members[entry.paidByUid];
                   const cardName = entry.creditCardId
                     ? cardNameMap.get(entry.creditCardId)
                     : undefined;
-                  const accountName = sourceTx?.accountId
-                    ? accountNameMap.get(sourceTx.accountId)
-                    : undefined;
+                  const accountName = hasSplitPayments
+                    ? `${splitPayments!.length} bancos`
+                    : sourceTx?.accountId
+                      ? accountNameMap.get(sourceTx.accountId)
+                      : undefined;
                   const categoryName =
                     categoryNameMap.get(entry.categoryId) ?? 'Geral';
 
@@ -443,6 +451,27 @@ export const UnifiedLedgerList: React.FC = () => {
                                 </span>
                               )}
 
+                              {hasSplitPayments && splitPayments && (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleSplitDetails(entry.id)}
+                                  aria-expanded={isSplitExpanded}
+                                  data-testid={`ledger-bank-split-badge-${entry.id}`}
+                                  className="px-2 py-0.5 rounded-md bg-[var(--pop-cobalt)]/14 text-[11px] font-bold text-[#2D4AE0] dark:text-[#93C5FD] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                >
+                                  <Landmark className="w-3 h-3" />
+                                  <span>
+                                    {FAMILY_POOL_COPY.splitLegsLabel} ·{' '}
+                                    {splitPayments.length} bancos
+                                  </span>
+                                  {isSplitExpanded ? (
+                                    <ChevronUp className="w-3 h-3" />
+                                  ) : (
+                                    <ChevronDown className="w-3 h-3" />
+                                  )}
+                                </button>
+                              )}
+
                               {hasSplits && (
                                 <button
                                   type="button"
@@ -451,7 +480,7 @@ export const UnifiedLedgerList: React.FC = () => {
                                   className="px-2 py-0.5 rounded-md bg-[var(--pop-violet)]/15 text-[11px] font-bold text-[var(--pop-violet)] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                                 >
                                   <Layers className="w-3 h-3" />
-                                  <span>Rateio Misto (Split)</span>
+                                  <span>Divisão por categoria</span>
                                   {isSplitExpanded ? (
                                     <ChevronUp className="w-3 h-3" />
                                   ) : (
@@ -527,11 +556,42 @@ export const UnifiedLedgerList: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Expansão de PurchaseSplit */}
+                      {/* Expansão de Divisão entre bancos (splitPayments) */}
+                      {hasSplitPayments && isSplitExpanded && splitPayments && (
+                        <div
+                          data-testid={`ledger-bank-split-details-${entry.id}`}
+                          className="ml-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2"
+                        >
+                          <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                            {FAMILY_POOL_COPY.splitLegsLabel} ({splitPayments.length} contas)
+                          </p>
+                          <ul className="space-y-1">
+                            {splitPayments.map((leg, legIdx) => (
+                              <li
+                                key={`${entry.id}-leg-${leg.accountId}-${legIdx}`}
+                                className="flex items-center justify-between gap-2 text-xs"
+                              >
+                                <span className="text-[var(--text-primary)] truncate">
+                                  {accountNameMap.get(leg.accountId) ??
+                                    leg.accountId}
+                                </span>
+                                <span className="font-bold tabular-nums text-[var(--text-primary)] shrink-0">
+                                  {formatBRL(leg.amountCents)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="text-[11px] text-[var(--text-secondary)] pt-1 border-t border-[var(--border-subtle)]">
+                            Lançamento único da família — dividido só para bater o saldo dos bancos.
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Expansão de PurchaseSplit por categoria */}
                       {hasSplits && isSplitExpanded && splits && (
                         <div className="ml-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-1.5">
                           <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                            Fatias do Rateio Misto ({splits.length})
+                            Divisão por categoria ({splits.length})
                           </p>
                           <ul className="space-y-1">
                             {splits.map((slice) => (
@@ -545,10 +605,10 @@ export const UnifiedLedgerList: React.FC = () => {
                                   <span className="text-[var(--text-secondary)]">
                                     (
                                     {slice.paidForScope === 'couple'
-                                      ? 'Casal'
+                                      ? 'Família'
                                       : slice.paidForScope === 'partnerA'
-                                        ? 'Parceiro A'
-                                        : 'Parceiro B'}
+                                        ? 'Pessoa A'
+                                        : 'Pessoa B'}
                                     )
                                     {slice.note ? ` · ${slice.note}` : ''}
                                   </span>

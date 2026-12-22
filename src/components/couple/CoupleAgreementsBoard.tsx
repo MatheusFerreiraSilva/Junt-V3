@@ -7,6 +7,8 @@ export interface CoupleAgreementsBoardProps {
   agreements: CoupleAgreement[];
   members: Member[];
   currentAuthorUid: string;
+  isFamilyPool?: boolean;
+  isSolo?: boolean;
   onSaveAgreement: (
     agreement: Omit<
       CoupleAgreement,
@@ -18,14 +20,16 @@ export interface CoupleAgreementsBoardProps {
 const RULE_TYPE_LABELS: Record<CoupleAgreement['ruleType'], string> = {
   installment_cap: 'Teto de Parcelas',
   unilateral_spend: 'Gasto Unilateral',
-  split_rule: 'Regra de Rateio',
-  custom: 'Combinado do Casal',
+  split_rule: 'Organização antiga',
+  custom: 'Combinado da Casa',
 };
 
 export const CoupleAgreementsBoard: React.FC<CoupleAgreementsBoardProps> = ({
   agreements,
   members,
   currentAuthorUid,
+  isFamilyPool = true,
+  isSolo = false,
   onSaveAgreement,
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -91,7 +95,7 @@ export const CoupleAgreementsBoard: React.FC<CoupleAgreementsBoardProps> = ({
 
   return (
     <BentoCard
-      title="Combinados do Casal"
+      title={isSolo ? 'Metas & Travas Pessoais' : 'Combinados da Casa'}
       subtitle="Acordos transparentes com registro automático de revisões"
       rightAction={
         <button
@@ -111,7 +115,7 @@ export const CoupleAgreementsBoard: React.FC<CoupleAgreementsBoardProps> = ({
             className="bento-subcard p-4 space-y-3 border-[var(--border-strong)]"
           >
             <p className="text-xs font-bold text-[var(--text-primary)]">
-              Novo Combinado Bilateral
+              {isSolo ? 'Novo Combinado Pessoal' : 'Novo Combinado da Casa'}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
@@ -142,8 +146,12 @@ export const CoupleAgreementsBoard: React.FC<CoupleAgreementsBoardProps> = ({
               >
                 <option value="custom">Combinado Livre</option>
                 <option value="installment_cap">Teto de Parcelas</option>
-                <option value="unilateral_spend">Gasto Unilateral</option>
-                <option value="split_rule">Regra de Rateio</option>
+                {!isSolo && (
+                  <option value="unilateral_spend">Gasto Unilateral</option>
+                )}
+                {!isFamilyPool && !isSolo && (
+                  <option value="split_rule">Modo antigo (divisão)</option>
+                )}
               </select>
             </div>
             <input

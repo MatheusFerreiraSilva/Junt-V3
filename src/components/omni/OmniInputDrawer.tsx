@@ -18,7 +18,12 @@ import {
 } from '../../context/FinanceContext';
 import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import { simulatePurchaseDecision } from '../../domain/creditDebitEngine';
+import { buildSplitEditorSummary } from '../../domain/familyPoolViewHelpers';
 import { addMonthsToMonthKey } from '../../domain/occurrenceProjection';
+import {
+  SplitPaymentEditor,
+  type SplitPaymentDraftLeg,
+} from './SplitPaymentEditor';
 import {
   parseOmniInputText,
   type OmniEntryKind,
@@ -149,6 +154,11 @@ export const OmniInputDrawer: React.FC = () => {
   // PurchaseSplit State
   const [isSplitEnabled, setIsSplitEnabled] = useState(false);
   const [splitRows, setSplitRows] = useState<SplitDraftRow[]>([]);
+  // Divisão entre bancos (splitPayments)
+  const [isBankSplitEnabled, setIsBankSplitEnabled] = useState(false);
+  const [bankSplitLegs, setBankSplitLegs] = useState<SplitPaymentDraftLeg[]>(
+    [],
+  );
 
   // Medical Shift State
   const [hospitalName, setHospitalName] = useState('');
@@ -185,6 +195,8 @@ export const OmniInputDrawer: React.FC = () => {
     setInstallmentCount(1);
     setIsSplitEnabled(false);
     setSplitRows([]);
+    setIsBankSplitEnabled(false);
+    setBankSplitLegs([]);
     setHospitalName(knownHospitals[0] ?? '');
     setShiftType('night_12h');
     setShiftStatus('completed_pending');
@@ -368,6 +380,57 @@ export const OmniInputDrawer: React.FC = () => {
     }
   };
 
+  // Divisão entre bancos (splitPayments)
+  const validBankIds = useMemo(
+    () => new Set(nonVaultAccounts.map((a) => a.id)),
+    [nonVaultAccounts],
+  );
+  const canSplitByBank =
+    nonVaultAccounts.length >= 2 &&
+    (activeTab === 'income' ||
+      (activeTab === 'expense' &&
+        paymentMethod !== 'credit' &&
+        installmentCount === 1));
+  const effectiveBankSplit = canSplitByBank && isBankSplitEnabled;
+  const bankSplitSummary = useMemo(
+    () =>
+      effectiveBankSplit
+        ? buildSplitEditorSummary(
+            amountCents,
+            bankSplitLegs.map((l) => ({
+              accountId: l.accountId,
+              amountCents: Math.max(0, parseBRLInput(l.rawAmount)),
+            })),
+            validBankIds,
+          )
+        : null,
+    [amountCents, bankSplitLegs, effectiveBankSplit, validBankIds],
+  );
+  const handleToggleBankSplit = () => {
+    setFormError(null);
+    const next = !isBankSplitEnabled;
+    setIsBankSplitEnabled(next);
+    if (next && bankSplitLegs.length === 0 && nonVaultAccounts.length >= 2) {
+      const a0 = accountId || nonVaultAccounts[0].id;
+      const a1 =
+        nonVaultAccounts.find((a) => a.id !== a0)?.id ?? nonVaultAccounts[1].id;
+      const halfA = amountCents > 0 ? Math.round(amountCents / 2) : 0;
+      const halfB = amountCents > 0 ? safeSub(amountCents, halfA) : 0;
+      setBankSplitLegs([
+        {
+          id: 'bank_leg_1',
+          accountId: a0,
+          rawAmount: halfA > 0 ? (halfA / 100).toFixed(2).replace('.', ',') : '',
+        },
+        {
+          id: 'bank_leg_2',
+          accountId: a1,
+          rawAmount: halfB > 0 ? (halfB / 100).toFixed(2).replace('.', ',') : '',
+        },
+      ]);
+    }
+  };
+
   if (!isOmniOpen) return null;
 
   const canShowMedicalTab =
@@ -476,6 +539,10 @@ export const OmniInputDrawer: React.FC = () => {
     }
 
     if (activeTab === 'income') {
+      if (effectiveBankSplit && bankSplitSummary && !bankSplitSummary.isBalanced) {
+        setFormError(bankSplitSummary.statusLabel);
+        return;
+      }
       addTransaction({
         type: 'income',
         description: description.trim() || 'Receita',
@@ -483,7 +550,13 @@ export const OmniInputDrawer: React.FC = () => {
         date,
         categoryId,
         paymentMethod: paymentMethod === 'credit' ? 'pix' : paymentMethod,
-        accountId: accountId || defaultAccount?.id,
+        accountId:
+          effectiveBankSplit && bankSplitSummary?.normalizedLegs[0]
+            ? bankSplitSummary.normalizedLegs[0].accountId
+            : accountId || defaultAccount?.id,
+        ...(effectiveBankSplit && bankSplitSummary?.isBalanced
+          ? { splitPayments: bankSplitSummary.normalizedLegs }
+          : {}),
         paidByUid: paidByUid || partnerA?.uid || 'u_owner',
         scope: effectiveScope,
         isSettled: true,
@@ -534,7 +607,7 @@ export const OmniInputDrawer: React.FC = () => {
     if (isSplitEnabled) {
       if (!splitTotals.isExactMatch) {
         setFormError(
-          `Ajuste os valores do rateio misto até zerar a diferença (${formatBRL(splitTotals.remainingCents)}).`,
+          `Ajuste os valores da divisão por categoria até zerar a diferença (${formatBRL(splitTotals.remainingCents)}).`,
         );
         return;
       }
@@ -550,6 +623,10 @@ export const OmniInputDrawer: React.FC = () => {
       setFormError('Cadastre ou selecione um cartão de crédito.');
       return;
     }
+    if (effectiveBankSplit && bankSplitSummary && !bankSplitSummary.isBalanced) {
+      setFormError(bankSplitSummary.statusLabel);
+      return;
+    }
 
     addTransaction({
       type: 'expense',
@@ -561,7 +638,12 @@ export const OmniInputDrawer: React.FC = () => {
       accountId:
         paymentMethod === 'credit'
           ? undefined
-          : accountId || defaultAccount?.id,
+          : effectiveBankSplit && bankSplitSummary?.normalizedLegs[0]
+            ? bankSplitSummary.normalizedLegs[0].accountId
+            : accountId || defaultAccount?.id,
+      ...(effectiveBankSplit && bankSplitSummary?.isBalanced
+        ? { splitPayments: bankSplitSummary.normalizedLegs }
+        : {}),
       creditCardId: paymentMethod === 'credit' ? creditCardId : undefined,
       paidByUid: paidByUid || partnerA?.uid || 'u_owner',
       scope: effectiveScope,
@@ -1121,7 +1203,7 @@ export const OmniInputDrawer: React.FC = () => {
                     ))}
                   </select>
                 </div>
-              ) : (
+              ) : !effectiveBankSplit ? (
                 <div className="space-y-1.5">
                   <label
                     htmlFor="omni-account"
@@ -1142,7 +1224,7 @@ export const OmniInputDrawer: React.FC = () => {
                     ))}
                   </select>
                 </div>
-              )}
+              ) : null}
 
               {/* Parcelamento 1x a 24x */}
               {activeTab === 'expense' &&
@@ -1283,7 +1365,41 @@ export const OmniInputDrawer: React.FC = () => {
               </div>
             )}
 
-            {/* Toggle Rateio Misto (PurchaseSplit) */}
+            {/* Toggle Divisão entre bancos (splitPayments) */}
+            {canSplitByBank && (
+              <div className="space-y-3 pt-1">
+                <button
+                  type="button"
+                  onClick={handleToggleBankSplit}
+                  aria-pressed={effectiveBankSplit}
+                  data-testid="omni-bank-split-toggle"
+                  className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
+                    effectiveBankSplit
+                      ? 'bg-[var(--pop-cobalt)] text-white border-transparent'
+                      : 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]'
+                  }`}
+                >
+                  <Split className="w-4 h-4" />
+                  <span>
+                    {activeTab === 'income'
+                      ? 'Entrou em mais de um banco?'
+                      : 'Saiu de mais de um banco?'}
+                  </span>
+                </button>
+
+                {effectiveBankSplit && (
+                  <SplitPaymentEditor
+                    totalAmountCents={amountCents}
+                    accounts={nonVaultAccounts}
+                    legs={bankSplitLegs}
+                    modeLabel={activeTab === 'income' ? 'income' : 'expense'}
+                    onChange={setBankSplitLegs}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Toggle Divisão por categoria (PurchaseSplit) */}
             {activeTab === 'expense' && installmentCount === 1 && (
               <div className="space-y-3 pt-1">
                 <div className="flex items-center justify-between gap-2">
@@ -1298,7 +1414,7 @@ export const OmniInputDrawer: React.FC = () => {
                     }`}
                   >
                     <Split className="w-4 h-4" />
-                    <span>Dividir Compra (Rateio Misto / Split)</span>
+                    <span>Dividir compra por categorias</span>
                   </button>
 
                   {isSplitEnabled && (
@@ -1452,7 +1568,14 @@ export const OmniInputDrawer: React.FC = () => {
           </button>
           <button
             type="submit"
-            disabled={isSplitEnabled && !splitTotals.isExactMatch}
+            disabled={
+              (isSplitEnabled && !splitTotals.isExactMatch) ||
+              Boolean(
+                effectiveBankSplit &&
+                  bankSplitSummary &&
+                  !bankSplitSummary.isBalanced,
+              )
+            }
             className="min-h-[44px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] font-bold text-sm inline-flex items-center gap-2 hover:brightness-95 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />

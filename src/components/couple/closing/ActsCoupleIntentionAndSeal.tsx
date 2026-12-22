@@ -20,6 +20,7 @@ import { JuntoMascot } from '../../shared/JuntoMascot';
 export interface ActsCoupleIntentionAndSealProps {
   actIndex: 3 | 4 | 5 | 6;
   draft: CoffeeRitualDraft;
+  isFamilyPool?: boolean;
   coupleAction: CoffeeRitualCoupleAction;
   onChangeCoupleAction: (action: CoffeeRitualCoupleAction) => void;
   elasticityMode: BudgetElasticityMode;
@@ -60,6 +61,7 @@ export const ActsCoupleIntentionAndSeal: React.FC<
 > = ({
   actIndex,
   draft,
+  isFamilyPool = true,
   coupleAction,
   onChangeCoupleAction,
   elasticityMode,
@@ -107,6 +109,7 @@ export const ActsCoupleIntentionAndSeal: React.FC<
   };
 
   if (actIndex === 3) {
+    const showLegacySettlement = !isFamilyPool && draft.isCoupleMode;
     return (
       <section
         data-testid="coffee-act-4"
@@ -114,52 +117,111 @@ export const ActsCoupleIntentionAndSeal: React.FC<
       >
         <div className="space-y-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-marigold)]">
-            Ato 4 · Acerto do Casal
+            {!draft.isCoupleMode
+              ? 'Ato 4 · Fechamento do Mês'
+              : showLegacySettlement
+                ? 'Ato 4 · Modo Antigo'
+                : 'Ato 4 · Resultado da Família'}
           </p>
           <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
             {!draft.isCoupleMode
               ? 'Tudo sob seu cuidado'
-              : draft.isCoupleAlreadyEven
-                ? 'Tudo certinho entre vocês'
-                : 'Combinar o acerto sem climão'}
+              : !showLegacySettlement
+                ? 'Dinheiro da Família · Sem acerto entre vocês'
+                : draft.isCoupleAlreadyEven
+                  ? 'Tudo certinho entre vocês'
+                  : 'Ajuste sugerido no modo antigo'}
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
             {!draft.isCoupleMode
-              ? 'No modo individual não existe divisão com parceiro — podemos seguir.'
-              : draft.isCoupleAlreadyEven
-                ? 'A divisão do mês ficou equilibrada: saldo de acerto em R$ 0,00.'
-                : 'Escolha se preferem deixar quitado agora ou levar pro próximo mês.'}
+              ? 'Todas as suas contas somam em um caixa único — pronto para seguir.'
+              : !showLegacySettlement
+                ? `Em ${closedLabel}, tudo somou no caixa único da casa. Agora é só olhar o resultado juntos.`
+                : draft.isCoupleAlreadyEven
+                  ? 'As despesas conjuntas deste mês fecharam em equilíbrio (R$ 0,00).'
+                  : 'Escolha se preferem registrar essa transferência agora ou deixar para o próximo mês.'}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-4 flex items-center gap-3.5">
-          <span className="w-11 h-11 rounded-2xl bg-[var(--pop-violet)]/15 text-[var(--pop-violet)] flex items-center justify-center shrink-0">
-            <HeartHandshake className="w-5 h-5" />
-          </span>
-          <div className="min-w-0 flex-1 space-y-0.5">
-            {!draft.isCoupleMode ? (
-              <p className="text-sm font-bold text-[var(--text-primary)]">
-                Conta individual · sem pendência de rateio
-              </p>
-            ) : draft.isCoupleAlreadyEven ? (
-              <p className="text-sm font-bold text-[var(--text-emerald)] tabular-nums">
-                Acerto zerado: R$ 0,00
-              </p>
-            ) : (
-              <>
+        {!showLegacySettlement ? (
+          <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="w-10 h-10 rounded-2xl bg-[#10B981]/15 text-[var(--text-emerald)] flex items-center justify-center shrink-0">
+                <HeartHandshake className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[var(--text-primary)]">
+                  {draft.isCoupleMode
+                    ? 'Caixa consolidado da casa'
+                    : 'Caixa consolidado do mês'}
+                </p>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Diferença proporcional de {closedLabel}
+                  {draft.isCoupleMode
+                    ? 'Sem acerto entre vocês · contas separadas apenas por banco'
+                    : 'Resumo limpo de entradas, saídas e sobra do mês'}
                 </p>
-                <p className="text-sm sm:text-base font-bold text-[var(--text-primary)] tabular-nums">
-                  {draft.couplePayerName} → {draft.coupleReceiverName}:{' '}
-                  {formatBRL(eqAmount)}
-                </p>
-              </>
-            )}
-          </div>
-        </div>
+              </div>
+            </div>
 
-        {draft.isCoupleMode && !draft.isCoupleAlreadyEven && (
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border-subtle)] text-center">
+              <div className="rounded-xl bg-[var(--bg-surface)] p-2.5">
+                <span className="block text-[10px] text-[var(--text-secondary)]">
+                  Entradas
+                </span>
+                <span className="text-xs sm:text-sm font-bold text-[var(--text-emerald)] tabular-nums">
+                  {formatBRL(preview.act1_Wrapped.realInflowsCents)}
+                </span>
+              </div>
+              <div className="rounded-xl bg-[var(--bg-surface)] p-2.5">
+                <span className="block text-[10px] text-[var(--text-secondary)]">
+                  Saídas
+                </span>
+                <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                  {formatBRL(preview.act1_Wrapped.realOutflowsCents)}
+                </span>
+              </div>
+              <div className="rounded-xl bg-[var(--bg-surface)] p-2.5">
+                <span className="block text-[10px] text-[var(--text-secondary)]">
+                  Saldo reunido
+                </span>
+                <span
+                  className={`text-xs sm:text-sm font-bold tabular-nums ${
+                    preview.act1_Wrapped.netSavedCents >= 0
+                      ? 'text-[var(--text-emerald)]'
+                      : 'text-[var(--text-coral)]'
+                  }`}
+                >
+                  {formatBRL(preview.act1_Wrapped.netSavedCents)}
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-4 flex items-center gap-3.5">
+            <span className="w-11 h-11 rounded-2xl bg-[var(--pop-violet)]/15 text-[var(--pop-violet)] flex items-center justify-center shrink-0">
+              <HeartHandshake className="w-5 h-5" />
+            </span>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              {draft.isCoupleAlreadyEven ? (
+                <p className="text-sm font-bold text-[var(--text-emerald)] tabular-nums">
+                  Sem diferença pendente: R$ 0,00
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Diferença do modo antigo em {closedLabel}
+                  </p>
+                  <p className="text-sm sm:text-base font-bold text-[var(--text-primary)] tabular-nums">
+                    {draft.couplePayerName} → {draft.coupleReceiverName}:{' '}
+                    {formatBRL(eqAmount)}
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {showLegacySettlement && !draft.isCoupleAlreadyEven && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
@@ -173,7 +235,7 @@ export const ActsCoupleIntentionAndSeal: React.FC<
               }`}
             >
               <span className="block text-xs font-bold text-[var(--text-primary)]">
-                Marcar como acertado
+                Marcar transferência feita
               </span>
               <span className="block text-[11px] text-[var(--text-secondary)]">
                 {availability.mode === 'preview'

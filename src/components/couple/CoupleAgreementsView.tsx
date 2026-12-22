@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Flame, ShieldCheck, Sparkles } from 'lucide-react';
 import { evaluateAllowanceBurnGauge } from '../../domain/decisionEngine';
+import { isFamilyPoolMode } from '../../domain/familyPoolHelpers';
 import type {
   AllowanceCommitment,
   AllowanceFundingSource,
@@ -30,9 +31,9 @@ export interface CoupleAgreementsViewProps {
 }
 
 const SOURCE_OPTIONS: Array<{ id: AllowanceFundingSource; label: string }> = [
-  { id: 'couple_allowance_pool', label: 'Mesada do Casal (Pool)' },
-  { id: 'partner_a_allowance', label: 'Mesada Parceiro A' },
-  { id: 'partner_b_allowance', label: 'Mesada Parceiro B' },
+  { id: 'couple_allowance_pool', label: 'Mesada conjunta' },
+  { id: 'partner_a_allowance', label: 'Mesada Pessoa A' },
+  { id: 'partner_b_allowance', label: 'Mesada Pessoa B' },
   { id: 'dreams_pot', label: 'Pote 2 · Sonhos' },
 ];
 
@@ -253,12 +254,14 @@ export const CoupleAgreementsView: React.FC<CoupleAgreementsViewProps> = ({
         </div>
       </BentoCard>
 
-      {/* Combinados do Casal / Metas Pessoais */}
+      {/* Combinados da Casa / Metas Pessoais */}
       {showCoupleFeatures ? (
         <CoupleAgreementsBoard
           agreements={agreements}
           members={members}
           currentAuthorUid={currentAuthorUid}
+          isFamilyPool={isFamilyPoolMode(state.household)}
+          isSolo={false}
           onSaveAgreement={onSaveAgreement}
         />
       ) : (
@@ -281,6 +284,8 @@ export const CoupleAgreementsView: React.FC<CoupleAgreementsViewProps> = ({
               agreements={agreements}
               members={members}
               currentAuthorUid={currentAuthorUid}
+              isFamilyPool={isFamilyPoolMode(state.household)}
+              isSolo
               onSaveAgreement={onSaveAgreement}
             />
           </div>

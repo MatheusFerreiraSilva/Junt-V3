@@ -304,4 +304,16 @@ As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva para 
 26. **Lei #26 — Isolamento Estrito do Sandbox `__fire_whatif_`:**
     - Nenhum registro persistido real (`pillars`, `contributions`, `withdrawals`, `annualSnapshots` ou `taxRegime.id`) pode iniciar com o prefixo reservado `__fire_whatif_`.
 
+---
+
+## 7. Expansão V3 (Protocolo 17 · Etapas V3-04 & V3-05) — *Dinheiro da Família* & `splitPayments`
+
+- **Modo Oficial `Dinheiro da Família` (`splitRuleMode: 'family_pool'`):**
+  - `interPartnerDebtCents === 0`, `settlementAmountCents === 0`, `debtorRole === 'settled'` e `dueQuotaPartnerA/BCents === paidByPartnerA/BCents` (**Lei #8** sem geração de dívida nem lançamento de acerto entre parceiros).
+  - No escopo `'couple'`, `safeToSpendEngine.ts`, `calendarEngine.ts` e `cashflowForecastEngine.ts` somam integralmente todas as contas operacionais não-cofre da casa (`computeFamilyCashPoolSummary`), independentemente de `ownerUid`.
+  - O **Modo antigo** (`'50_50'`, `'proportional'`, `'custom_category'`) só permanece ativo mediante opt-in explícito (`legacySplitOptIn: true`), preservando a fórmula clássica de diferença mensal.
+- **Conservação Exata de `splitPayments` (*Divisão entre bancos*):**
+  - Toda transação com `splitPayments` valida `sum(leg.amountCents) === tx.amountCents` em inteiros estritos `> 0` (**Lei #1** + `normalizeAndValidateSplitPayments`).
+  - Cada perna ajusta exclusivamente o saldo da sua conta bancária (`resolveTransactionBankDeltas`), enquanto o ledger (`buildUnifiedLedger`), orçamentos, calendário e projeções contabilizam o valor total `tx.amountCents` **uma única vez** (sem dupla contagem).
+
 

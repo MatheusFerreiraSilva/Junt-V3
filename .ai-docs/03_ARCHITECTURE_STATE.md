@@ -1177,3 +1177,9 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Equalização & Leis:** `partnerEqualizationEngine.ts` mantém atribuição informativa preservando Lei #8 (`dueQuota = paidBy`, `settlementAmountCents = 0`, `debtorRole = 'settled'`); Lei #1 em `runtimeInvariantAudit.ts` audita conservação exata de `splitPayments`.
 - **Suíte #50** (`src/domain/familyPoolEngine.selftest.ts`) registrada em `src/domain/runAllSelfTests.ts` (`50/50` suítes).
 
+## Adendo V3-05 — Telas do Dinheiro da Família (`2026-12-21` · `51/51` Suítes · `26/26` Leis)
+- **`src/domain/familyPoolViewHelpers.ts`:** helpers puros `buildSplitEditorSummary` (validação em tempo real da `Divisão entre bancos`), `buildBankLiquidityBarItems` (ordenação e % por conta operacional), `getHouseholdModeCopy` (`Dinheiro da Família`, `Modo antigo`, `Individual Solo`) e `summarizeFamilyPoolMonthFlow`.
+- **UI Desacoplada:** `src/components/omni/SplitPaymentEditor.tsx` (`< 9 KB`) acoplado via gancho mínimo no `OmniInputDrawer.tsx`, exibindo erro quando desbalanceado e `Preencher restante` em 1 clique; `UnifiedLedgerList.tsx` exibe badge clicável `Divisão entre bancos · N bancos` com detalhamento por conta mantendo entrada única no razão.
+- **Casal, Ajustes & Ritual do Café:** `PartnerEqualizationCard.tsx` (4 estados: Default, Carregando, Vazio, Erro; hero consolidado + resumo do mês + barras por banco; Modo antigo opt-in com botão `Voltar ao Dinheiro da Família`), `HouseholdSettingsPanel.tsx` (`Organização do dinheiro` + `Reativar modo antigo`), `CoupleAgreementsBoard/View`, `CoffeeRitualView` / `ActsCoupleIntentionAndSeal` (`Ato 4 · Resultado da Família`) e `microenvironmentConfig.ts` (`couple_sync`).
+- **Suíte #51** (`src/domain/familyPoolUiContracts.selftest.ts` + `familyPoolUiContracts.test.ts`) registrada em `src/domain/runAllSelfTests.ts` (`51/51` suítes · `26/26` Leis).
+

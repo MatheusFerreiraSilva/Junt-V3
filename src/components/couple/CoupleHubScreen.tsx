@@ -9,6 +9,8 @@ import {
   buildCopilotFinancialSnapshot,
   buildWhatsAppBriefText,
 } from '../../domain/copilotContextAndGuardrails';
+import { isFamilyPoolMode } from '../../domain/familyPoolHelpers';
+import { summarizeFamilyPoolMonthFlow } from '../../domain/familyPoolViewHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import type { SubModuleId } from '../../types/finance';
 import { CoupleAgreementsView } from './CoupleAgreementsView';
@@ -36,6 +38,7 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
   const {
     addTransaction,
     saveCoupleAgreement,
+    updateHouseholdSettings,
     commitDecisionPurchase,
     addWishToQuarantine,
     updateWishQuarantineStatus,
@@ -45,6 +48,7 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
   const { couple, visibilityFlags, allowanceCommitmentsSummary } = snapshot;
   const { partnerA } = resolveHouseholdPartners(state.household);
   const memberList = Object.values(state.household.members);
+  const isFamilyPool = isFamilyPoolMode(state.household);
 
   const briefWhatsAppText = useMemo(
     () =>
@@ -52,6 +56,16 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
         buildCopilotFinancialSnapshot(state, fireState, snapshot),
       ),
     [fireState, snapshot, state],
+  );
+
+  const monthlyFlowSummary = useMemo(
+    () =>
+      summarizeFamilyPoolMonthFlow(
+        snapshot.flowHub.ledgerEntries,
+        state.potMovements,
+        targetMonth,
+      ),
+    [snapshot.flowHub.ledgerEntries, state.potMovements, targetMonth],
   );
 
   const resolvedSubModule =
@@ -65,7 +79,9 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
     ? 'Casal & Decisões'
     : 'Meu Espaço & Decisões';
   const headerSubtitle = visibilityFlags.showCoupleFeatures
-    ? 'Rateio justo, mesada, decisão com calma e testes "E Se?"'
+    ? isFamilyPool
+      ? 'Dinheiro da Família, mesada, decisões com calma e testes "E Se?"'
+      : 'Modo antigo, mesada, decisões com calma e testes "E Se?"'
     : 'Combinados, mesada, pausa de 48h e testes "E Se?"';
 
   return (
@@ -89,9 +105,16 @@ export const CoupleHubScreen: React.FC<CoupleHubScreenProps> = ({
           referenceDate={referenceDate}
           targetMonth={targetMonth}
           showCoupleFeatures={visibilityFlags.showCoupleFeatures}
+          monthlySummary={monthlyFlowSummary}
           onRegisterSettlement={addTransaction}
           onOpenSettings={openSettingsPanel}
           onOpenClosingRitual={() => setClosingRitualOpen(true)}
+          onSwitchToFamilyPool={() =>
+            updateHouseholdSettings({
+              splitRuleMode: 'family_pool',
+              legacySplitOptIn: false,
+            })
+          }
         />
       )}
 

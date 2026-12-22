@@ -16,6 +16,8 @@ import {
   getTodayLocalDate,
   markBackupExported,
 } from '../../domain/backupReminderHelpers';
+import { isFamilyPoolMode } from '../../domain/familyPoolHelpers';
+import type { FamilyPoolMonthFlowSummary } from '../../domain/familyPoolViewHelpers';
 import type { FireAutoSyncDisplayMeta } from '../../domain/fireAutoSyncController';
 import type {
   BankAccount,
@@ -43,6 +45,8 @@ export interface CoupleSyncViewProps {
   ) => void;
   onOpenSettings: () => void;
   onOpenClosingRitual?: () => void;
+  monthlySummary?: FamilyPoolMonthFlowSummary;
+  onSwitchToFamilyPool?: () => void;
 }
 
 const SYNC_TONE_CLASSES: Record<FireAutoSyncDisplayMeta['tone'], string> = {
@@ -246,13 +250,17 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
   onRegisterSettlement,
   onOpenSettings,
   onOpenClosingRitual,
+  monthlySummary,
+  onSwitchToFamilyPool,
 }) => {
+  const isFamilyPool = isFamilyPoolMode(household);
+
   if (!showCoupleFeatures) {
     return (
       <div data-testid="couple-sync-solo-view" className="space-y-4">
         <BentoCard
           title="Modo Individual Ativo"
-          subtitle="No perfil individual solo, não existe acerto bilateral entre parceiros"
+          subtitle="No perfil individual solo, todas as suas contas somam em um só lugar"
           rightAction={
             <button
               type="button"
@@ -317,12 +325,20 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
         equalization={equalization}
         referenceDate={referenceDate}
         onRegisterSettlement={onRegisterSettlement}
+        monthlyInflowsCents={monthlySummary?.inflowsCents}
+        monthlyOutflowsCents={monthlySummary?.outflowsCents}
+        monthlyContributedCents={monthlySummary?.contributedToPotsCents}
+        onSwitchToFamilyPool={onSwitchToFamilyPool}
+        onOpenSettings={onOpenSettings}
       />
 
       <CopilotWhatsAppCard
         copilotWhatsAppText={copilotWhatsAppText}
         briefWhatsAppText={briefWhatsAppText}
         monthKey={targetMonth}
+        detailedLabel={
+          isFamilyPool ? 'Resumo da família' : 'Com diferença do modo antigo'
+        }
       />
 
       <FireCloudSyncStatusCard />
@@ -333,11 +349,14 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
           <HeartHandshake className="w-5 h-5 text-[var(--pop-violet)] shrink-0 mt-0.5" />
           <div className="space-y-0.5 text-xs">
             <p className="font-bold text-[var(--text-primary)]">
-              Mesada individual não entra no acerto do casal
+              {isFamilyPool
+                ? 'Dinheiro da Família ativo'
+                : 'Modo antigo ativado'}
             </p>
             <p className="text-[var(--text-secondary)]">
-              Apenas lançamentos de escopo conjunto compõem o rateio acima. Para
-              alterar pesos de renda ou regra 50/50, use Casa &amp; Perfil.
+              {isFamilyPool
+                ? 'Todas as contas operacionais somam no caixa da casa — sem acerto entre vocês. Cada banco segue separado só para consulta.'
+                : 'Você pode voltar ao Dinheiro da Família ou ajustar pesos deste modo antigo em Casa & Perfil.'}
             </p>
           </div>
         </div>
@@ -345,10 +364,12 @@ export const CoupleSyncView: React.FC<CoupleSyncViewProps> = ({
           type="button"
           onClick={onOpenSettings}
           data-testid="couple-sync-open-settings-btn"
-          className="min-h-[40px] px-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap self-start sm:self-center shrink-0"
+          className="min-h-[44px] px-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap self-start sm:self-center shrink-0"
         >
           <Settings2 className="w-3.5 h-3.5" />
-          <span>Editar Pesos em Ajustes</span>
+          <span>
+            {isFamilyPool ? 'Organização do dinheiro' : 'Editar em Ajustes'}
+          </span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>

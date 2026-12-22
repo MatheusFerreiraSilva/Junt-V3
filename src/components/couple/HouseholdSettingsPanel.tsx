@@ -17,6 +17,11 @@ import {
   getTodayLocalDate,
   markBackupExported,
 } from '../../domain/backupReminderHelpers';
+import {
+  FAMILY_POOL_COPY,
+  isFamilyPoolMode,
+} from '../../domain/familyPoolHelpers';
+import { getHouseholdModeCopy } from '../../domain/familyPoolViewHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import { computeSyncedIncomeWeights } from '../../domain/wealthCoupleHelpers';
 import {
@@ -71,7 +76,7 @@ const PROFILE_MODES: Array<{
   {
     id: 'couple_standard',
     label: 'Casal Padrão',
-    hint: 'Rateio bilateral, combinados e metas juntos',
+    hint: 'Dinheiro da Família, combinados e metas juntos',
   },
   {
     id: 'medical_shift',
@@ -86,14 +91,14 @@ const PROFILE_MODES: Array<{
   {
     id: 'individual_solo',
     label: 'Individual Solo',
-    hint: 'Foco solo, oculta fluxos de parceiro B',
+    hint: 'Foco individual, oculta fluxos conjuntos',
   },
 ];
 
-const SPLIT_MODES: Array<{ id: SplitRuleMode; label: string }> = [
-  { id: '50_50', label: '50 / 50' },
-  { id: 'proportional', label: 'Proporcional à Renda' },
-  { id: 'custom_category', label: 'Por Categoria' },
+const LEGACY_SPLIT_MODES: Array<{ id: SplitRuleMode; label: string }> = [
+  { id: '50_50', label: 'Divisão 50/50' },
+  { id: 'proportional', label: 'Proporcional à renda' },
+  { id: 'custom_category', label: 'Por categoria' },
 ];
 
 const SCENARIO_BUTTONS: Array<{ id: SeedScenarioKey; label: string }> = [
@@ -254,7 +259,7 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
       {/* Perfil, Experiência & Regras do Espaço */}
       <BentoCard
         title="Perfil de Uso & Preferências do Espaço"
-        subtitle="Adapta os módulos visíveis, nível de profundidade e regras de rateio"
+        subtitle="Adapta os módulos visíveis, nível de profundidade e organização do dinheiro"
         rightAction={
           <div className="flex flex-wrap items-center gap-2">
             {onOpenOnboarding && (
@@ -351,112 +356,200 @@ export const HouseholdSettingsPanel: React.FC<HouseholdSettingsPanelProps> = ({
             </div>
           </div>
 
-          {/* 3. Regras de Rateio & Pesos de Renda (Casal) */}
-          {showCoupleFeatures && (
-            <div className="pt-4 border-t border-[var(--border-subtle)] space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    Regra de Rateio das Despesas Compartilhadas
-                  </p>
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    Recalcula a equalização do mês imediatamente sem alterar lançamentos passados.
-                  </p>
-                </div>
+          {/* 3. Organização do dinheiro (Dinheiro da Família padrão + Modo antigo opcional) */}
+          {showCoupleFeatures && (() => {
+            const isFamilyPool = isFamilyPoolMode(state.household);
+            const modeCopy = getHouseholdModeCopy(
+              state.household.settings.splitRuleMode,
+              state.household.profileMode,
+            );
+            const defaultLegacyMode: SplitRuleMode =
+              state.household.settings.migratedFromSplitMode === 'equal'
+                ? '50_50'
+                : 'proportional';
 
-                <div className="inline-flex flex-wrap items-center gap-1.5">
-                  {SPLIT_MODES.map((m) => {
-                    const active = state.household.settings.splitRuleMode === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => onUpdateSettings({ splitRuleMode: m.id })}
-                        aria-pressed={active}
-                        data-testid={`split-mode-${m.id}`}
-                        className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${
-                          active
-                            ? 'bg-[var(--pop-cobalt)] text-white border-[var(--pop-cobalt)]'
-                            : 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]'
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {state.household.settings.splitRuleMode === 'proportional' && (
-                <div className="bento-subcard p-4 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
-                    <span className="text-[var(--text-primary)]">
-                      {partnerA?.name ?? 'Parceiro A'}: {syncedWeights.partnerAPercent}%
-                    </span>
-                    <span className="text-[var(--text-secondary)]">
-                      Soma garantida 100%
-                    </span>
-                    <span className="text-[var(--text-primary)]">
-                      {partnerB?.name ?? 'Parceiro B'}: {syncedWeights.partnerBPercent}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={5}
-                    max={95}
-                    step={5}
-                    value={syncedWeights.partnerAPercent}
-                    onChange={(e) => {
-                      const next = computeSyncedIncomeWeights(
-                        Number(e.target.value),
-                      );
-                      onUpdatePartnerIncomeWeights(next.partnerAWeight);
-                    }}
-                    aria-label="Peso de renda do Parceiro A para rateio proporcional"
-                    data-testid="partner-income-weight-slider"
-                    className="w-full accent-[var(--pop-lime)] cursor-pointer"
-                  />
-                </div>
-              )}
-
-              <form
-                onSubmit={handleSaveCoupleRules}
-                className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
+            return (
+              <div
+                data-testid="household-money-organization"
+                className="pt-4 border-t border-[var(--border-subtle)] space-y-4"
               >
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-[var(--text-secondary)]">
-                    Alerta gasto unilateral (R$)
-                  </span>
-                  <input
-                    type="text"
-                    value={alertInput}
-                    onChange={(e) => setAlertInput(e.target.value)}
-                    className="w-full min-h-[40px] rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-3 text-sm font-semibold text-[var(--text-primary)] tabular-nums"
-                  />
-                </label>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1 max-w-xl">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                      Organização do dinheiro
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {modeCopy.subtitle}
+                    </p>
+                  </div>
 
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-[var(--text-secondary)]">
-                    Dia de fechamento do ciclo (1–28)
+                  <span
+                    className={`px-3 py-1 rounded-full border text-xs font-bold whitespace-nowrap ${
+                      isFamilyPool
+                        ? 'bg-[#10B981]/14 border-[#10B981]/35 text-[var(--text-emerald)]'
+                        : 'bg-[#F9C846]/18 border-[#F59E0B]/40 text-[#92400E] dark:text-[#FCD34D]'
+                    }`}
+                  >
+                    {modeCopy.statusBadge}
                   </span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={28}
-                    value={closingDayInput}
-                    onChange={(e) => setClosingDayInput(e.target.value)}
-                    className="w-full min-h-[40px] rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-3 text-sm font-semibold text-[var(--text-primary)] tabular-nums"
-                  />
-                </label>
+                </div>
 
-                <button
-                  type="submit"
-                  className="min-h-[40px] px-4 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
-                >
-                  {settingsFeedback ?? 'Salvar Regras'}
-                </button>
-              </form>
-            </div>
+                <div className="bento-subcard p-4 space-y-2.5">
+                  <p className="text-xs font-bold text-[var(--text-primary)]">
+                    {modeCopy.title}
+                  </p>
+                  <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+                    {modeCopy.benefits.map((line) => (
+                      <li key={line}>• {line}</li>
+                    ))}
+                  </ul>
+                  {isFamilyPool && state.household.settings.migratedFromSplitMode && (
+                    <p className="text-[11px] text-[var(--text-emerald)] font-semibold pt-1">
+                      {FAMILY_POOL_COPY.migrationNote}
+                    </p>
+                  )}
+                </div>
+
+                {isFamilyPool ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-[var(--text-secondary)]">
+                      Prefere o formato antigo com diferença mensal entre vocês?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({
+                          legacySplitOptIn: true,
+                          splitRuleMode: defaultLegacyMode,
+                        })
+                      }
+                      data-testid="household-enable-legacy-split-btn"
+                      className="min-h-[44px] px-3.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      Reativar modo antigo
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex flex-wrap items-center gap-1.5">
+                        {LEGACY_SPLIT_MODES.map((m) => {
+                          const active =
+                            state.household.settings.splitRuleMode === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() =>
+                                onUpdateSettings({
+                                  splitRuleMode: m.id,
+                                  legacySplitOptIn: true,
+                                })
+                              }
+                              aria-pressed={active}
+                              data-testid={`split-mode-${m.id}`}
+                              className={`min-h-[40px] px-3.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${
+                                active
+                                  ? 'bg-[var(--pop-cobalt)] text-white border-[var(--pop-cobalt)]'
+                                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]'
+                              }`}
+                            >
+                              {m.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateSettings({
+                            splitRuleMode: 'family_pool',
+                            legacySplitOptIn: false,
+                          })
+                        }
+                        data-testid="household-return-family-pool-btn"
+                        className="min-h-[44px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold cursor-pointer hover:brightness-95"
+                      >
+                        Voltar ao Dinheiro da Família
+                      </button>
+                    </div>
+
+                    {state.household.settings.splitRuleMode === 'proportional' && (
+                      <div className="bento-subcard p-4 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
+                          <span className="text-[var(--text-primary)]">
+                            {partnerA?.name ?? 'Pessoa A'}: {syncedWeights.partnerAPercent}%
+                          </span>
+                          <span className="text-[var(--text-secondary)]">
+                            Soma garantida 100%
+                          </span>
+                          <span className="text-[var(--text-primary)]">
+                            {partnerB?.name ?? 'Pessoa B'}: {syncedWeights.partnerBPercent}%
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={5}
+                          max={95}
+                          step={5}
+                          value={syncedWeights.partnerAPercent}
+                          onChange={(e) => {
+                            const next = computeSyncedIncomeWeights(
+                              Number(e.target.value),
+                            );
+                            onUpdatePartnerIncomeWeights(next.partnerAWeight);
+                          }}
+                          aria-label="Peso de renda de cada pessoa no modo antigo"
+                          data-testid="partner-income-weight-slider"
+                          className="w-full accent-[var(--pop-lime)] cursor-pointer"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {showCoupleFeatures && (
+            <form
+              onSubmit={handleSaveCoupleRules}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
+            >
+              <label className="space-y-1 text-xs">
+                <span className="font-semibold text-[var(--text-secondary)]">
+                  Alerta gasto unilateral (R$)
+                </span>
+                <input
+                  type="text"
+                  value={alertInput}
+                  onChange={(e) => setAlertInput(e.target.value)}
+                  className="w-full min-h-[40px] rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-3 text-sm font-semibold text-[var(--text-primary)] tabular-nums"
+                />
+              </label>
+
+              <label className="space-y-1 text-xs">
+                <span className="font-semibold text-[var(--text-secondary)]">
+                  Dia de fechamento do ciclo (1–28)
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={28}
+                  value={closingDayInput}
+                  onChange={(e) => setClosingDayInput(e.target.value)}
+                  className="w-full min-h-[40px] rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-3 text-sm font-semibold text-[var(--text-primary)] tabular-nums"
+                />
+              </label>
+
+              <button
+                type="submit"
+                className="min-h-[40px] px-4 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+              >
+                {settingsFeedback ?? 'Salvar Regras'}
+              </button>
+            </form>
           )}
         </div>
       </BentoCard>
