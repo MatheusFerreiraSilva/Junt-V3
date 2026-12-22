@@ -410,6 +410,7 @@ export function buildWealthStudioProjections(
   state: DomainSnapshotInput,
   startMonthKey: MonthKey,
   horizonMonths = 60,
+  overrideFirePortfolioTotalCents?: Cents,
 ): WealthStudioProjectionSummary {
   const safeHorizon = Math.max(
     1,
@@ -439,9 +440,17 @@ export function buildWealthStudioProjections(
   const pot2 =
     state.pots.find((p) => p.pillar === 'dreams_p2') ??
     buildFallbackPot('dreams_p2');
-  const pot3 =
+  const rawPot3 =
     state.pots.find((p) => p.pillar === 'freedom_p3') ??
     buildFallbackPot('freedom_p3');
+  const pot3 =
+    typeof overrideFirePortfolioTotalCents === 'number' &&
+    Number.isFinite(overrideFirePortfolioTotalCents)
+      ? {
+          ...rawPot3,
+          balanceCents: Math.max(0, Math.round(overrideFirePortfolioTotalCents)),
+        }
+      : rawPot3;
 
   const shieldTargetCents =
     essentialMonthlyCostCents > 0

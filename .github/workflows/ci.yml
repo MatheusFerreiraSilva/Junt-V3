@@ -26,10 +26,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Instalar dependências
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Verificar tipos TypeScript
         run: npm run typecheck
@@ -37,7 +41,7 @@ jobs:
       - name: Gerar build de produção
         run: npm run build
 
-      - name: Executar 51 suítes determinísticas e 26 Leis Invioláveis
+      - name: Executar 52 suítes determinísticas e 26 Leis Invioláveis
         run: |
           ./node_modules/.bin/tsx -e "
             import { runAllJuntoSelfTests } from './src/domain/runAllSelfTests';
@@ -71,3 +75,4 @@ jobs:
             }
             console.log('All 26 invariant laws passed across all 4 seed scenarios.');
           "
+          ./node_modules/.bin/tsx --test src/domain/familyPoolUiContracts.test.ts

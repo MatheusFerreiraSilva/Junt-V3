@@ -283,3 +283,10 @@ service cloud.firestore {
   - **Conflito sem sobrescrita silenciosa:** divergência remota pausa o envio automático (`conflict`) e exige ação humana em `CoupleSyncView.tsx` (**Baixar cópia antes**, **Usar versão deste aparelho** ou **Usar versão da nuvem**).
 - **Cobertura parcial no aviso de backup:** `backupReminderHelpers.ts` aceita `isFireCloudSyncActive` opcional e não silencia o lembrete quando apenas a Casa ou apenas a Carteira de Longo Prazo está na nuvem.
 - **`firestore.rules` e `firebaseAdapter.ts` permaneceram intactos.**
+
+## Adendo V3-06 — Campos Opcionais Retrocompatíveis (`Liberdade = Carteira FIRE`) (`2026-12-21`)
+- Os campos opcionais **`pot3FireMigration?`** e **`pendingFireContributions?`** foram adicionados de forma retrocompatível a `DomainSnapshotInput` (`storagePersistence.ts`) e `FirePortfolioState` (`fireBackupSchema.ts`).
+- `FirePortfolioState` permanece com no máximo **12 chaves** (limite atual em `firestore.rules`: `payload.keys().size() <= 16`).
+- Validadores puros rejeitam `-0`, valores não inteiros, `amountCents <= 0`, IDs `__fire_whatif_` e *prototype pollution* tanto em backups antigos quanto novos.
+- **`firestore.rules` e `firebaseAdapter.ts` permaneceram intactos.**
+

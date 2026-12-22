@@ -19,6 +19,10 @@ import {
   isFamilyPoolMode,
   normalizeAndValidateSplitPayments,
 } from './familyPoolHelpers';
+import {
+  buildUnifiedNetWorth,
+  sumPendingFireContributionsCents,
+} from './freedomFireBridge';
 import { resolveHouseholdPartners } from './unifiedLedger';
 import { auditShieldLiquidityGuard } from './wealthProjectionEngine';
 
@@ -52,6 +56,99 @@ function isFiniteInt(value: number | undefined): boolean {
     Number.isFinite(value) &&
     Number.isInteger(value)
   );
+}
+
+export interface FreedomFireBridgeAuditResult {
+  passed: boolean;
+  canonicalPot3Cents: number;
+  inTransitToFireCents: number;
+  totalNetWorthCents: number;
+  hasDuplicateIdempotencyKeys: boolean;
+  issues: string[];
+}
+
+/**
+ * Regra V3-04 (Liberdade = Carteira FIRE):
+ * - Patrimônio oficial = pot1 + pot2 + canonicalPot3Cents (sem dupla contagem com Pote 3 antigo).
+ * - Fila de aportes pendentes com inteiros >= 0 e `idempotencyKey` únicas.
+ * - Registro de migração (se existir) em inteiros finitos e com `gapCents === fireValue - legacyBackup`.
+ */
+export function auditFreedomFireBridgeRule(
+  state: DomainSnapshotInput,
+  firePortfolioState?: FirePortfolioState,
+): FreedomFireBridgeAuditResult {
+  const fire = firePortfolioState ?? createDefaultFirePortfolioState();
+  const pot1 = state.pots.find((p) => p.pillar === 'shield_p1')?.balanceCents ?? 0;
+  const pot2 = state.pots.find((p) => p.pillar === 'dreams_p2')?.balanceCents ?? 0;
+  const pot3Legacy =
+    state.pots.find((p) => p.pillar === 'freedom_p3')?.balanceCents ?? 0;
+  const queue =
+    state.pendingFireContributions ?? fire.pendingFireContributions ?? [];
+  const migration = state.pot3FireMigration ?? fire.pot3FireMigration ?? null;
+
+  const issues: string[] = [];
+  const seenKeys = new Set<string>();
+  let hasDuplicateIdempotencyKeys = false;
+
+  for (const item of queue) {
+    const key = item.idempotencyKey?.trim();
+    if (!key) {
+      issues.push('Aporte pendente sem idempotencyKey.');
+    } else if (seenKeys.has(key)) {
+      hasDuplicateIdempotencyKeys = true;
+      issues.push(`Chave duplicada na fila: ${key}`);
+    } else {
+      seenKeys.add(key);
+    }
+    if (!isFiniteInt(item.amountCents) || item.amountCents <= 0 || Object.is(item.amountCents, -0)) {
+      issues.push(`Aporte pendente com valor inválido: ${item.id}`);
+    }
+  }
+
+  if (migration) {
+    const legacyOk =
+      isFiniteInt(migration.pot3LegacyBackupCents) &&
+      migration.pot3LegacyBackupCents >= 0 &&
+      !Object.is(migration.pot3LegacyBackupCents, -0);
+    const fireOk =
+      isFiniteInt(migration.fireValueAtCheckCents) &&
+      migration.fireValueAtCheckCents >= 0 &&
+      !Object.is(migration.fireValueAtCheckCents, -0);
+    const gapOk =
+      isFiniteInt(migration.gapCents) &&
+      !Object.is(migration.gapCents, -0) &&
+      migration.gapCents ===
+        migration.fireValueAtCheckCents - migration.pot3LegacyBackupCents;
+    if (!legacyOk || !fireOk || !gapOk) {
+      issues.push('Registro de migração Liberdade ↔ Carteira FIRE inconsistente.');
+    }
+  }
+
+  const inTransitToFireCents = sumPendingFireContributionsCents(queue);
+  const unified = buildUnifiedNetWorth({
+    pot1ShieldCents: pot1,
+    pot2DreamsCents: pot2,
+    pot3LegacyCents: pot3Legacy,
+    firePortfolio: fire,
+    pendingFireContributionsCents: inTransitToFireCents,
+    profileMode: state.household.profileMode,
+  });
+
+  if (
+    unified.totalNetWorthCents !==
+    unified.pot1ShieldCents + unified.pot2DreamsCents + unified.canonicalPot3Cents
+  ) {
+    issues.push('Patrimônio oficial violou soma sem dupla contagem.');
+  }
+
+  return {
+    passed: issues.length === 0,
+    canonicalPot3Cents: unified.canonicalPot3Cents,
+    inTransitToFireCents: unified.inTransitToFireCents,
+    totalNetWorthCents: unified.totalNetWorthCents,
+    hasDuplicateIdempotencyKeys,
+    issues,
+  };
 }
 
 /**
@@ -595,7 +692,11 @@ export function auditSnapshotInvariants(
         p.id.startsWith('fire_pillar_') ||
         p.id.startsWith(FIRE_WHATIF_ID_PREFIX),
     );
-  const law23Passed = !hasFireLeakInSnapshot && safeToSpend.safeToSpendCents >= 0;
+  const v304BridgeAudit = auditFreedomFireBridgeRule(state, fire);
+  const law23Passed =
+    !hasFireLeakInSnapshot &&
+    safeToSpend.safeToSpendCents >= 0 &&
+    v304BridgeAudit.passed;
 
   // Lei 24: Conservação de Aportes & Retiradas FIRE
   const contributionsBalanced = fire.contributions.every((c) => {
@@ -691,8 +792,10 @@ export function auditSnapshotInvariants(
       title: 'Lei #23 — Isolamento FIRE × Caixa Mensal',
       passed: law23Passed,
       detail: law23Passed
-        ? 'Carteira FIRE totalmente desacoplada do Livre para Gastar mensal.'
-        : 'Detectado vazamento de pilar FIRE no snapshot operacional mensal.',
+        ? `Carteira FIRE desacoplada do caixa mensal; Regra V3-04 ativa (Pote 3 oficial=${v304BridgeAudit.canonicalPot3Cents}c, em trânsito=${v304BridgeAudit.inTransitToFireCents}c).`
+        : !v304BridgeAudit.passed
+          ? `Regra V3-04 violada: ${v304BridgeAudit.issues.join(' | ')}`
+          : 'Detectado vazamento de pilar FIRE no snapshot operacional mensal.',
     },
     {
       lawNumber: 24,

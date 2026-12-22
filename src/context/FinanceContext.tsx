@@ -30,6 +30,11 @@ import {
   resolveTransactionBankDeltas,
 } from '../domain/familyPoolHelpers';
 import {
+  cancelPendingFireContribution,
+  markPendingFireContributionAllocated,
+  reconcilePendingFireContributions,
+} from '../domain/freedomFireBridge';
+import {
   mapLegacyDestinationToModule,
   mapModuleToLegacyDestination,
   resolveDefaultSubModule,
@@ -108,6 +113,10 @@ import type {
   WishQuarantineItem,
   BudgetElasticityMode,
 } from '../types/finance';
+import type {
+  PendingFireContribution,
+  Pot3FireMigrationRecord,
+} from '../types/fire';
 import {
   allocateByWeights,
   formatBRL,
@@ -391,6 +400,14 @@ export interface FinanceActionsContextValue {
     event: Parameters<typeof evaluateDopamineEvent>[0],
     ctx?: Partial<Parameters<typeof evaluateDopamineEvent>[1]>,
   ) => ReturnType<typeof evaluateDopamineEvent>;
+  // Ponte Liberdade = Carteira FIRE (Etapa V3-06)
+  enqueuePendingFireContribution: (event: PendingFireContribution) => void;
+  markFireContributionAllocated: (
+    idempotencyKey: string,
+    allocatedAtLocal?: string,
+  ) => void;
+  cancelFireContribution: (idempotencyKey: string) => void;
+  savePot3FireMigrationRecord: (record: Pot3FireMigrationRecord | null) => void;
 }
 
 const FinanceDataContext = createContext<FinanceDataContextValue | null>(null);
@@ -3164,6 +3181,67 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     [scenarioKey, snapshot.cockpit.safeToSpend.safeToSpendCents],
   );
 
+  const enqueuePendingFireContribution = useCallback<
+    FinanceActionsContextValue['enqueuePendingFireContribution']
+  >((event) => {
+    commitStateMutation(
+      'Aporte a distribuir registrado',
+      (prev) => ({
+        ...prev,
+        pendingFireContributions: reconcilePendingFireContributions(
+          prev.pendingFireContributions ?? [],
+          event,
+        ),
+      }),
+      { toastTone: 'info' },
+    );
+  }, [commitStateMutation]);
+
+  const markFireContributionAllocated = useCallback<
+    FinanceActionsContextValue['markFireContributionAllocated']
+  >((idempotencyKey, allocatedAtLocal) => {
+    commitStateMutation(
+      'Aporte marcado como distribuído na Carteira FIRE',
+      (prev) => ({
+        ...prev,
+        pendingFireContributions: markPendingFireContributionAllocated(
+          prev.pendingFireContributions ?? [],
+          idempotencyKey,
+          allocatedAtLocal,
+        ),
+      }),
+    );
+  }, [commitStateMutation]);
+
+  const cancelFireContribution = useCallback<
+    FinanceActionsContextValue['cancelFireContribution']
+  >((idempotencyKey) => {
+    commitStateMutation(
+      'Aporte a distribuir cancelado',
+      (prev) => ({
+        ...prev,
+        pendingFireContributions: cancelPendingFireContribution(
+          prev.pendingFireContributions ?? [],
+          idempotencyKey,
+        ),
+      }),
+      { toastTone: 'info' },
+    );
+  }, [commitStateMutation]);
+
+  const savePot3FireMigrationRecord = useCallback<
+    FinanceActionsContextValue['savePot3FireMigrationRecord']
+  >((record) => {
+    commitStateMutation(
+      'Conferência de Liberdade atualizada',
+      (prev) => ({
+        ...prev,
+        pot3FireMigration: record ? { ...record } : null,
+      }),
+      { toastTone: 'info' },
+    );
+  }, [commitStateMutation]);
+
   const actionsValue = useMemo<FinanceActionsContextValue>(
     () => ({
       undoLastAction,
@@ -3214,6 +3292,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       commitMonthlyClosingRitual,
       updateDopaminePreferences,
       recordDopamineEvent,
+      enqueuePendingFireContribution,
+      markFireContributionAllocated,
+      cancelFireContribution,
+      savePot3FireMigrationRecord,
     }),
     [
       undoLastAction,
@@ -3264,6 +3346,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       commitMonthlyClosingRitual,
       updateDopaminePreferences,
       recordDopamineEvent,
+      enqueuePendingFireContribution,
+      markFireContributionAllocated,
+      cancelFireContribution,
+      savePot3FireMigrationRecord,
     ],
   );
 

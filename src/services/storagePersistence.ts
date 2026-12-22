@@ -174,6 +174,21 @@ export function isValidDomainSnapshot(
     }
   }
 
+  if (
+    value.pendingFireContributions !== undefined &&
+    !Array.isArray(value.pendingFireContributions)
+  ) {
+    return false;
+  }
+
+  if (
+    value.pot3FireMigration !== undefined &&
+    value.pot3FireMigration !== null &&
+    !isRecord(value.pot3FireMigration)
+  ) {
+    return false;
+  }
+
   return true;
 }
 
@@ -331,6 +346,12 @@ export function migrateSnapshotToV2(
       ? input.monthlyClosings.map((item) => ({ ...item }))
       : [],
     dopamineProfile: normalizeDopamineProfile(input.dopamineProfile),
+    ...(input.pot3FireMigration
+      ? { pot3FireMigration: { ...input.pot3FireMigration } }
+      : {}),
+    pendingFireContributions: Array.isArray(input.pendingFireContributions)
+      ? input.pendingFireContributions.map((item) => ({ ...item }))
+      : [],
   });
 }
 

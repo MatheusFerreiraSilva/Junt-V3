@@ -316,4 +316,28 @@ As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva para 
   - Toda transação com `splitPayments` valida `sum(leg.amountCents) === tx.amountCents` em inteiros estritos `> 0` (**Lei #1** + `normalizeAndValidateSplitPayments`).
   - Cada perna ajusta exclusivamente o saldo da sua conta bancária (`resolveTransactionBankDeltas`), enquanto o ledger (`buildUnifiedLedger`), orçamentos, calendário e projeções contabilizam o valor total `tx.amountCents` **uma única vez** (sem dupla contagem).
 
+---
+
+## 8. Expansão V3 (Protocolo 18 · Etapa V3-06) — Regra V3-04: *Liberdade = Carteira FIRE*
+
+- **Fonte Canônica Única (`freedomFireBridge.ts`):**
+  - `canonicalPot3Cents = sum(pillar.currentBalanceCents)` sobre pilares ativos da Carteira FIRE.
+  - `principalInvestedCents = sum(pillar.costBasisCents)` (`Quanto vocês colocaram` / `Quanto você colocou`).
+  - `marketDeltaCents = canonicalPot3Cents - principalInvestedCents` (inteiro finito em centavos, pode ser negativo, sem `-0`).
+  - `marketDeltaPctBps = principalInvestedCents > 0 ? Math.round((marketDeltaCents * 10000) / principalInvestedCents) : null`.
+- **Patrimônio Oficial Sem Dupla Contagem:**
+  - `totalNetWorthCents = pot1ShieldCents + pot2DreamsCents + canonicalPot3Cents` (**nunca** soma `pot3LegacyBackupCents`!).
+  - `inTransitToFireCents = sum(item.amountCents)` apenas para itens com `status === 'pending'` na fila `Aporte a distribuir`.
+  - `totalNetWorthWithInTransitCents = totalNetWorthCents + inTransitToFireCents`.
+  - `legacyComparisonNetWorthCents = pot1ShieldCents + pot2DreamsCents + pot3LegacyBackupCents` (apenas comparativo histórico).
+- **Migração Assistida & Idempotência:**
+  - `gapCents = fireValueAtCheckCents - pot3LegacyBackupCents` no `Pot3FireMigrationRecord` (enquanto `familyFinancialSnapshot.potsAndFireBridge.pot3VsFireGapCents` mantém o sinal histórico `pot3LegacyCents - firePortfolioTotalCents` por compatibilidade com a Suíte #49).
+  - Rateio sugerido de migração reutiliza `allocateByHamilton` (`BigInt`, Maiores Restos exato).
+  - `status === 'migrated'` bloqueia reabertura automática da conferência.
+- **Fila `Aporte a distribuir` & Prevenção de Débito Duplo:**
+  - Chave única `idempotencyKey` impede duplicação ao enfileirar; marcar como `'allocated'` ou `'cancelled'` remove imediatamente de `inTransitToFireCents`.
+  - `shouldCreateBankDebitForFireContribution` retorna `false` para `'windfall_split'`, `'monthly_closing'` e `'migration_adjustment'`.
+  - Variações de mercado dos ETFs, `PendingFireContribution` e `pot_movement` **nunca** alteram `SafeToSpend`, receitas ou despesas do mês (integrado à **Lei #23** via `auditFreedomFireBridgeRule`).
+
+
 

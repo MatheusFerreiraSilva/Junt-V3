@@ -636,10 +636,15 @@ export function buildFreedomDualCurveModel(
  */
 export function buildThreePotsDonutModel(
   shieldStatus: ShieldStatusResult,
+  overrideFirePortfolioTotalCents?: Cents,
 ): ThinDonutModel {
   const shieldCents = cleanNonNegInt(shieldStatus.shieldBalanceCents);
   const dreamsCents = cleanNonNegInt(shieldStatus.dreamsBalanceCents);
-  const freedomCents = cleanNonNegInt(shieldStatus.freedomBalanceCents);
+  const freedomCents =
+    typeof overrideFirePortfolioTotalCents === 'number' &&
+    Number.isFinite(overrideFirePortfolioTotalCents)
+      ? cleanNonNegInt(overrideFirePortfolioTotalCents)
+      : cleanNonNegInt(shieldStatus.freedomBalanceCents);
   const total = shieldCents + dreamsCents + freedomCents;
   const shieldedMonths = Math.max(0, cleanFinite(shieldStatus.shieldedMonths, 0));
   const targetMonths = cleanNonNegInt(shieldStatus.targetMonths);

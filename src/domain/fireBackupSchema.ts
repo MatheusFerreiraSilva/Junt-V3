@@ -14,6 +14,12 @@ import {
   type FireTaxRegime,
   type FireWithdrawalRecord,
   type FireAnnualSnapshot,
+  type PendingFireContribution,
+  type PendingFireContributionOrigin,
+  type PendingFireContributionStatus,
+  type Pot3FireMigrationRecord,
+  type Pot3FireMigrationResolution,
+  type Pot3FireMigrationStatus,
 } from '../types/fire';
 import { formatBRL } from '../utils/currency';
 import { sumPillarTargetWeightsBps } from './firePortfolioDefaults';
@@ -48,6 +54,33 @@ const VALID_COLOR_TOKENS: ReadonlySet<FirePillarColorToken> = new Set([
   'emerald',
   'amber',
   'coral',
+]);
+
+const VALID_MIGRATION_STATUSES: ReadonlySet<Pot3FireMigrationStatus> = new Set([
+  'not_needed',
+  'pending_review',
+  'migrated',
+  'kept_pending_allocation',
+]);
+
+const VALID_MIGRATION_RESOLUTIONS: ReadonlySet<Pot3FireMigrationResolution> = new Set([
+  'distribute_by_target_weights',
+  'keep_unallocated_pending',
+  'use_fire_as_truth',
+  'record_gap_as_adjustment',
+]);
+
+const VALID_PENDING_ORIGINS: ReadonlySet<PendingFireContributionOrigin> = new Set([
+  'windfall_split',
+  'monthly_closing',
+  'manual_pot_contribution',
+  'migration_adjustment',
+]);
+
+const VALID_PENDING_STATUSES: ReadonlySet<PendingFireContributionStatus> = new Set([
+  'pending',
+  'allocated',
+  'cancelled',
 ]);
 
 export type FireJsonParseResult =
@@ -565,6 +598,97 @@ function parseAnnualSnapshots(raw: unknown): FireAnnualSnapshot[] | null {
   return out;
 }
 
+function isStrictFiniteInt(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    Number.isInteger(value) &&
+    !Object.is(value, -0)
+  );
+}
+
+function parsePot3FireMigration(raw: unknown): Pot3FireMigrationRecord | null {
+  if (!isPlainRecord(raw)) return null;
+  if (
+    typeof raw.status !== 'string' ||
+    !VALID_MIGRATION_STATUSES.has(raw.status as Pot3FireMigrationStatus) ||
+    !isStrictNonNegativeInt(raw.pot3LegacyBackupCents) ||
+    !isStrictNonNegativeInt(raw.fireValueAtCheckCents) ||
+    !isStrictFiniteInt(raw.gapCents) ||
+    typeof raw.checkedAtLocal !== 'string'
+  ) {
+    return null;
+  }
+  const record: Pot3FireMigrationRecord = {
+    status: raw.status as Pot3FireMigrationStatus,
+    pot3LegacyBackupCents: raw.pot3LegacyBackupCents,
+    fireValueAtCheckCents: raw.fireValueAtCheckCents,
+    gapCents: raw.gapCents,
+    checkedAtLocal: raw.checkedAtLocal,
+  };
+  if (raw.resolution !== undefined) {
+    if (
+      typeof raw.resolution !== 'string' ||
+      !VALID_MIGRATION_RESOLUTIONS.has(raw.resolution as Pot3FireMigrationResolution)
+    ) {
+      return null;
+    }
+    record.resolution = raw.resolution as Pot3FireMigrationResolution;
+  }
+  if (raw.adjustmentNote !== undefined) {
+    if (typeof raw.adjustmentNote !== 'string') return null;
+    record.adjustmentNote = raw.adjustmentNote;
+  }
+  if (raw.resolvedAtLocal !== undefined) {
+    if (typeof raw.resolvedAtLocal !== 'string') return null;
+    record.resolvedAtLocal = raw.resolvedAtLocal;
+  }
+  return record;
+}
+
+function parsePendingFireContributions(
+  raw: unknown,
+): PendingFireContribution[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: PendingFireContribution[] = [];
+  for (const item of raw) {
+    if (!isPlainRecord(item)) return null;
+    if (
+      !isValidStringId(item.id) ||
+      typeof item.idempotencyKey !== 'string' ||
+      item.idempotencyKey.trim().length === 0 ||
+      typeof item.origin !== 'string' ||
+      !VALID_PENDING_ORIGINS.has(item.origin as PendingFireContributionOrigin) ||
+      !isStrictNonNegativeInt(item.amountCents) ||
+      item.amountCents <= 0 ||
+      typeof item.createdAtLocal !== 'string' ||
+      typeof item.status !== 'string' ||
+      !VALID_PENDING_STATUSES.has(item.status as PendingFireContributionStatus)
+    ) {
+      return null;
+    }
+    const parsed: PendingFireContribution = {
+      id: item.id,
+      idempotencyKey: item.idempotencyKey,
+      origin: item.origin as PendingFireContributionOrigin,
+      amountCents: item.amountCents,
+      createdAtLocal: item.createdAtLocal,
+      status: item.status as PendingFireContributionStatus,
+    };
+    if (typeof item.sourceMonthKey === 'string') {
+      parsed.sourceMonthKey = item.sourceMonthKey;
+    }
+    if (typeof item.note === 'string') {
+      parsed.note = item.note;
+    }
+    if (typeof item.allocatedAtLocal === 'string') {
+      parsed.allocatedAtLocal = item.allocatedAtLocal;
+    }
+    out.push(parsed);
+  }
+  return out;
+}
+
 /**
  * Serializa o estado da Carteira & Liberdade em envelope JSON versionado.
  */
@@ -699,6 +823,28 @@ export function validateAndParseFirePortfolioJson(
       };
     }
     parsedState.accumulatedPendingDarfCents = candidate.accumulatedPendingDarfCents;
+  }
+  if (candidate.pot3FireMigration !== undefined) {
+    const parsedMigration = parsePot3FireMigration(candidate.pot3FireMigration);
+    if (!parsedMigration) {
+      return {
+        ok: false,
+        error: 'Registro de conferência entre Liberdade e Carteira FIRE inválido.',
+      };
+    }
+    parsedState.pot3FireMigration = parsedMigration;
+  }
+  if (candidate.pendingFireContributions !== undefined) {
+    const parsedPending = parsePendingFireContributions(
+      candidate.pendingFireContributions,
+    );
+    if (!parsedPending) {
+      return {
+        ok: false,
+        error: 'Lista de aportes a distribuir inválida.',
+      };
+    }
+    parsedState.pendingFireContributions = parsedPending;
   }
 
   return {

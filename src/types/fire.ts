@@ -145,6 +145,53 @@ export interface FireHorizonSettings {
   nextCheckInAtIso?: string;
 }
 
+export type Pot3FireMigrationStatus =
+  | 'not_needed'
+  | 'pending_review'
+  | 'migrated'
+  | 'kept_pending_allocation';
+
+export type Pot3FireMigrationResolution =
+  | 'distribute_by_target_weights'
+  | 'keep_unallocated_pending'
+  | 'use_fire_as_truth'
+  | 'record_gap_as_adjustment';
+
+export interface Pot3FireMigrationRecord {
+  status: Pot3FireMigrationStatus;
+  resolution?: Pot3FireMigrationResolution;
+  pot3LegacyBackupCents: Cents;
+  fireValueAtCheckCents: Cents;
+  /** Diferença `fireValueAtCheckCents - pot3LegacyBackupCents`. */
+  gapCents: Cents;
+  adjustmentNote?: string;
+  checkedAtLocal: string;
+  resolvedAtLocal?: string;
+}
+
+export type PendingFireContributionOrigin =
+  | 'windfall_split'
+  | 'monthly_closing'
+  | 'manual_pot_contribution'
+  | 'migration_adjustment';
+
+export type PendingFireContributionStatus =
+  | 'pending'
+  | 'allocated'
+  | 'cancelled';
+
+export interface PendingFireContribution {
+  id: string;
+  idempotencyKey: string;
+  origin: PendingFireContributionOrigin;
+  amountCents: Cents;
+  createdAtLocal: string;
+  sourceMonthKey?: string;
+  note?: string;
+  status: PendingFireContributionStatus;
+  allocatedAtLocal?: string;
+}
+
 export interface FirePortfolioState {
   schemaVersion: typeof FIRE_SCHEMA_VERSION;
   isEnabled: boolean;
@@ -155,6 +202,10 @@ export interface FirePortfolioState {
   annualSnapshots: FireAnnualSnapshot[];
   accumulatedLossOffsetCents?: Cents;
   accumulatedPendingDarfCents?: Cents;
+  /** Registro opcional da migração assistida Pote 3 → Carteira FIRE (Etapa V3-06). */
+  pot3FireMigration?: Pot3FireMigrationRecord;
+  /** Fila idempotente opcional de aportes aguardando distribuição na Carteira FIRE (Etapa V3-06). */
+  pendingFireContributions?: PendingFireContribution[];
   updatedAt: string;
 }
 

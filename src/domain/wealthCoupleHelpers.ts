@@ -58,6 +58,7 @@ export interface ShieldTankMetrics {
 
 export function computeShieldTankMetrics(
   shieldStatus: ShieldStatusResult,
+  overrideFirePortfolioTotalCents?: Cents,
 ): ShieldTankMetrics {
   const targetMonths = Math.max(1, shieldStatus.targetMonths);
   const tankMaxMonths = Math.max(targetMonths, 6);
@@ -74,10 +75,15 @@ export function computeShieldTankMetrics(
     100,
     Math.round((targetMonths / tankMaxMonths) * 100),
   );
+  const effectiveFreedomCents =
+    typeof overrideFirePortfolioTotalCents === 'number' &&
+    Number.isFinite(overrideFirePortfolioTotalCents)
+      ? Math.max(0, Math.round(overrideFirePortfolioTotalCents))
+      : shieldStatus.freedomBalanceCents;
   const freedomMonthsCovered =
     shieldStatus.essentialMonthlyBaseCents > 0
       ? Math.round(
-          (shieldStatus.freedomBalanceCents /
+          (effectiveFreedomCents /
             shieldStatus.essentialMonthlyBaseCents) *
             10,
         ) / 10

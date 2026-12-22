@@ -516,14 +516,28 @@ export function selectMedicalCareerData(
 export function selectWealthProtocolXData(
   state: DomainSnapshotInput,
   params: SelectorQueryParams,
+  overrideFirePortfolioTotalCents?: Cents,
 ): WealthProtocolXDomainData {
   const { effectiveScope } = resolveEffectiveScopeAndVisibility(
     state.household,
     params.viewScope,
   );
 
+  const potsForEvaluation =
+    typeof overrideFirePortfolioTotalCents === 'number' &&
+    Number.isFinite(overrideFirePortfolioTotalCents)
+      ? state.pots.map((pot) =>
+          pot.pillar === 'freedom_p3'
+            ? {
+                ...pot,
+                balanceCents: Math.max(0, Math.round(overrideFirePortfolioTotalCents)),
+              }
+            : pot,
+        )
+      : state.pots;
+
   const shieldStatus = evaluateProtocolXStatus({
-    pots: state.pots,
+    pots: potsForEvaluation,
     settings: state.household.settings,
     potMovements: state.potMovements,
     targetMonth: params.targetMonth,

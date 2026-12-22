@@ -32,6 +32,10 @@ import {
   type ManualBalanceUpdateInput,
 } from '../domain/firePortfolioViewHelpers';
 import {
+  computeFirePortfolioSummary,
+  type FirePortfolioSummary,
+} from '../domain/freedomFireBridge';
+import {
   createFireAutoSyncController,
   getFireAutoSyncDisplayMeta,
   loadFireAutoSyncEnabled,
@@ -90,6 +94,7 @@ export interface FirePortfolioContextValue {
   isFireEnabled: boolean;
   totalFireBalanceCents: Cents;
   totalFireCostBasisCents: Cents;
+  portfolioSummary: FirePortfolioSummary;
   weightSumBps: Bps;
   isWeightSumValid: boolean;
   ownerFilter: FireAssetOwnerScope;
@@ -527,6 +532,11 @@ export const FirePortfolioProvider: React.FC<{
     [fireState.pillars],
   );
 
+  const portfolioSummary = useMemo(
+    () => computeFirePortfolioSummary(fireState),
+    [fireState],
+  );
+
   const weightSumBps = useMemo(
     () => sumPillarTargetWeightsBps(fireState.pillars),
     [fireState.pillars],
@@ -543,6 +553,7 @@ export const FirePortfolioProvider: React.FC<{
       isFireEnabled: fireState.isEnabled,
       totalFireBalanceCents,
       totalFireCostBasisCents,
+      portfolioSummary,
       weightSumBps,
       isWeightSumValid,
       ownerFilter,
@@ -578,6 +589,7 @@ export const FirePortfolioProvider: React.FC<{
       fireState,
       totalFireBalanceCents,
       totalFireCostBasisCents,
+      portfolioSummary,
       weightSumBps,
       isWeightSumValid,
       ownerFilter,

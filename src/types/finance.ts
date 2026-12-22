@@ -14,6 +14,10 @@ import type { RecurringEngineSummary } from '../domain/recurringEngine';
 import type { RolloverAndReconciliationSummary } from '../domain/rolloverAndReconciliationEngine';
 import type { WealthStudioProjectionSummary } from '../domain/wealthProjectionEngine';
 import type { DopamineProfile } from './dopamine';
+import type {
+  PendingFireContribution,
+  Pot3FireMigrationRecord,
+} from './fire';
 
 export * from './dopamine';
 
@@ -833,6 +837,10 @@ export interface DomainSnapshotInput {
   monthlyClosings?: MonthlyClosingRecord[];
   /** Estado e preferências éticas do Protocolo Dopamina Cinematográfico (V2-20). */
   dopamineProfile?: DopamineProfile;
+  /** Registro opcional da migração assistida Pote 3 → Carteira FIRE (Etapa V3-06). */
+  pot3FireMigration?: Pot3FireMigrationRecord | null;
+  /** Fila idempotente de aportes aguardando distribuição na Carteira FIRE (Etapa V3-06). */
+  pendingFireContributions?: PendingFireContribution[];
 }
 
 export interface SelectorQueryParams {

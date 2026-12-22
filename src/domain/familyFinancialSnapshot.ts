@@ -24,6 +24,12 @@ import {
   FAMILY_POOL_COPY,
   isFamilyPoolMode,
 } from './familyPoolHelpers';
+import {
+  buildUnifiedNetWorth,
+  planPot3ToFireMigration,
+  sumPendingFireContributionsCents,
+  type Pot3ToFireMigrationPlan,
+} from './freedomFireBridge';
 
 export const FAMILY_FINANCIAL_SNAPSHOT_SCHEMA_VERSION = 'v3-bridge-1' as const;
 
@@ -64,14 +70,22 @@ export interface FamilyFinancialSnapshot {
     pot1ShieldCents: Cents;
     pot2DreamsCents: Cents;
     pot3LegacyCents: Cents;
+    pot3LegacyBackupCents: Cents;
+    canonicalPot3Cents: Cents;
+    inTransitToFireCents: Cents;
     firePortfolioTotalCents: Cents;
     firePrincipalInvestedCents: Cents;
     fireMarketDeltaCents: Cents;
+    /** Mantém convenção histórica da Suíte #49: `pot3LegacyCents - firePortfolioTotalCents`. */
     pot3VsFireGapCents: Cents;
     hasPot3FireMismatch: boolean;
     reconciliationStatus: Pot3FireReconciliationStatus;
     totalNetWorthWithCurrentPotsCents: Cents;
     totalNetWorthWithFireAsPot3Cents: Cents;
+    totalNetWorthOfficialCents: Cents;
+    totalNetWorthWithInTransitCents: Cents;
+    isDoubleCountingBlocked: true;
+    migrationPlan: Pot3ToFireMigrationPlan;
     shieldCoverageBps: Bps;
   };
   commitmentsAndSafeToSpend: {
@@ -165,48 +179,49 @@ export function buildFamilyFinancialSnapshot(
       : 'Acerto opcional ativo',
   });
 
-  // 2. Ponte explícita Pote 3 <-> Carteira FIRE (zero dupla contagem!)
+  // 2. Ponte explícita Liberdade <-> Carteira FIRE via freedomFireBridge (zero dupla contagem!)
   const shield = coreSnapshot.wealth.shieldStatus;
   const pot1ShieldCents = toNonNegativeCents(shield.shieldBalanceCents);
   const pot2DreamsCents = toNonNegativeCents(shield.dreamsBalanceCents);
   const pot3LegacyCents = toNonNegativeCents(shield.freedomBalanceCents);
 
-  const activePillars = (fireState.pillars ?? []).filter((p) => p.isActive);
-  const firePortfolioTotalCents = activePillars.reduce(
-    (acc, pillar) => safeAdd(acc, toNonNegativeCents(pillar.currentBalanceCents)),
-    0,
-  );
-  const firePrincipalInvestedCents = activePillars.reduce(
-    (acc, pillar) => safeAdd(acc, toNonNegativeCents(pillar.costBasisCents)),
-    0,
-  );
-  const fireMarketDeltaCents = safeSub(
-    firePortfolioTotalCents,
-    firePrincipalInvestedCents,
-  );
+  const pendingContributions =
+    state.pendingFireContributions ?? fireState.pendingFireContributions ?? [];
+  const inTransitToFireCents = sumPendingFireContributionsCents(pendingContributions);
 
+  const unified = buildUnifiedNetWorth({
+    pot1ShieldCents,
+    pot2DreamsCents,
+    pot3LegacyCents,
+    firePortfolio: fireState,
+    pendingFireContributionsCents: inTransitToFireCents,
+    profileMode: state.household.profileMode,
+  });
+
+  const migrationPlan = planPot3ToFireMigration({
+    pot3LegacyCents,
+    portfolio: fireState,
+    existingRecord: state.pot3FireMigration ?? fireState.pot3FireMigration ?? null,
+    todayLocal: asOfDateLocal,
+  });
+
+  const firePortfolioTotalCents = unified.canonicalPot3Cents;
+  const firePrincipalInvestedCents = unified.fireSummary.principalInvestedCents;
+  const fireMarketDeltaCents = unified.fireSummary.marketDeltaCents;
+
+  // Preserva o sinal histórico `pot3LegacyCents - firePortfolioTotalCents` (Suíte #49)
   const pot3VsFireGapCents = safeSub(pot3LegacyCents, firePortfolioTotalCents);
   const hasPot3FireMismatch = pot3VsFireGapCents !== 0;
 
   let reconciliationStatus: Pot3FireReconciliationStatus = 'aligned';
-  if (firePortfolioTotalCents === 0 && pot3LegacyCents === 0) {
-    reconciliationStatus = 'aligned';
-  } else if (firePortfolioTotalCents === 0 && pot3LegacyCents > 0) {
+  if (unified.pot3Status === 'fire_empty_with_legacy') {
     reconciliationStatus = 'fire_empty';
-  } else if (hasPot3FireMismatch) {
+  } else if (unified.pot3Status === 'divergent') {
     reconciliationStatus = 'needs_reconciliation';
   }
 
-  const totalNetWorthWithCurrentPotsCents = safeAdd(
-    pot1ShieldCents,
-    pot2DreamsCents,
-    pot3LegacyCents,
-  );
-  const totalNetWorthWithFireAsPot3Cents = safeAdd(
-    pot1ShieldCents,
-    pot2DreamsCents,
-    firePortfolioTotalCents,
-  );
+  const totalNetWorthWithCurrentPotsCents = unified.legacyComparisonNetWorthCents;
+  const totalNetWorthWithFireAsPot3Cents = unified.totalNetWorthCents;
 
   const shieldCoverageBps =
     shield.targetShieldCents > 0
@@ -217,6 +232,9 @@ export function buildFamilyFinancialSnapshot(
     pot1ShieldCents,
     pot2DreamsCents,
     pot3LegacyCents,
+    pot3LegacyBackupCents: unified.pot3LegacyBackupCents,
+    canonicalPot3Cents: unified.canonicalPot3Cents,
+    inTransitToFireCents: unified.inTransitToFireCents,
     firePortfolioTotalCents,
     firePrincipalInvestedCents,
     fireMarketDeltaCents,
@@ -225,6 +243,10 @@ export function buildFamilyFinancialSnapshot(
     reconciliationStatus,
     totalNetWorthWithCurrentPotsCents,
     totalNetWorthWithFireAsPot3Cents,
+    totalNetWorthOfficialCents: unified.totalNetWorthCents,
+    totalNetWorthWithInTransitCents: unified.totalNetWorthWithInTransitCents,
+    isDoubleCountingBlocked: true as const,
+    migrationPlan,
     shieldCoverageBps,
   });
 
