@@ -1,11 +1,18 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Lock, Plus, ShieldCheck, Vault } from 'lucide-react';
 import {
   useFinanceActions,
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { useFirePortfolio } from '../../context/FirePortfolioContext';
+import { selectWealthProtocolXData } from '../../domain/domainSelectors';
+import type { ApplyPot3MigrationChoiceResult } from '../../domain/freedomFireBridge';
+import { calculateWindfallAllocation } from '../../domain/shieldEngine';
+import { buildWealthStudioProjections } from '../../domain/wealthProjectionEngine';
+import { useFamilyFinancialSnapshot } from '../../hooks/useFamilyFinancialSnapshot';
 import type { Cents, PotMovementType, SubModuleId } from '../../types/finance';
+import type { PendingFireContribution } from '../../types/fire';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
@@ -27,12 +34,22 @@ const LazyFirePortfolioEntryView = lazy(() =>
   })),
 );
 
+export interface FirePortfolioPrefillAction {
+  pendingItem?: PendingFireContribution | null;
+  amountCents?: Cents;
+  note?: string;
+}
+
 export interface WealthProtocolXScreenProps {
   subModule?: SubModuleId;
+  prefillFireAction?: FirePortfolioPrefillAction | null;
+  onSetPrefillFireAction?: (action: FirePortfolioPrefillAction | null) => void;
 }
 
 export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
   subModule = 'shield',
+  prefillFireAction: externalPrefillFireAction,
+  onSetPrefillFireAction,
 }) => {
   const { state, snapshot } = useFinanceData();
   const { referenceDate, targetMonth, openSubModule } = useFinanceUI();
@@ -40,14 +57,58 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
     recordPotMovement,
     addDreamGoal,
     allocateToDreamGoal,
-    executeWindfallSplit,
     updateHouseholdSettings,
     updateWealthPotConfig,
     switchScenario,
+    enqueuePendingFireContribution,
+    cancelFireContribution,
+    savePot3FireMigrationRecord,
   } = useFinanceActions();
 
-  const { wealth, wealthProjections, rolloverSummary } = snapshot;
-  const shieldPot = wealth.pots.find((p) => p.pillar === 'shield_p1');
+  const { fireState } = useFirePortfolio();
+  const familySnapshot = useFamilyFinancialSnapshot();
+
+  const {
+    canonicalPot3Cents,
+    inTransitToFireCents,
+    totalNetWorthOfficialCents,
+    firePrincipalInvestedCents,
+  } = familySnapshot.potsAndFireBridge;
+
+  const viewScope =
+    state.household.profileMode === 'individual_solo' ? 'partnerA' : 'couple';
+
+  const unifiedWealth = useMemo(
+    () =>
+      selectWealthProtocolXData(
+        state,
+        { targetMonth, referenceDate, viewScope },
+        canonicalPot3Cents,
+      ),
+    [canonicalPot3Cents, referenceDate, state, targetMonth, viewScope],
+  );
+
+  const unifiedProjections = useMemo(
+    () => buildWealthStudioProjections(state, targetMonth, 60, canonicalPot3Cents),
+    [canonicalPot3Cents, state, targetMonth],
+  );
+
+  const unifiedPots = useMemo(
+    () =>
+      unifiedWealth.pots.map((pot) =>
+        pot.pillar === 'freedom_p3'
+          ? {
+              ...pot,
+              balanceCents: canonicalPot3Cents,
+              investedPrincipalCents: firePrincipalInvestedCents,
+            }
+          : pot,
+      ),
+    [canonicalPot3Cents, firePrincipalInvestedCents, unifiedWealth.pots],
+  );
+
+  const { rolloverSummary } = snapshot;
+  const shieldPot = unifiedPots.find((p) => p.pillar === 'shield_p1');
 
   const [modalState, setModalState] = useState<{
     isOpen: boolean;
@@ -60,6 +121,14 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
     type: 'contribution',
   });
 
+  const [localPrefillFireAction, setLocalPrefillFireAction] =
+    useState<FirePortfolioPrefillAction | null>(null);
+  const prefillFireAction = onSetPrefillFireAction
+    ? (externalPrefillFireAction ?? null)
+    : localPrefillFireAction;
+  const setPrefillFireAction =
+    onSetPrefillFireAction ?? setLocalPrefillFireAction;
+
   const openPotModal = (
     potId: string,
     type: PotMovementType,
@@ -68,12 +137,16 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
     setModalState({ isOpen: true, potId, type, initialAmountCents });
   };
 
-  const hasAnyWealth =
-    wealth.shieldStatus.totalWealthCents > 0 ||
-    wealth.shieldStatus.dreamProjections.length > 0 ||
-    wealth.potMovements.length > 0;
+  const pendingQueue =
+    state.pendingFireContributions ?? fireState.pendingFireContributions ?? [];
 
-  const immediateLiquidCents = wealth.pots.reduce((acc, pot) => {
+  const hasAnyWealth =
+    totalNetWorthOfficialCents > 0 ||
+    inTransitToFireCents > 0 ||
+    unifiedWealth.shieldStatus.dreamProjections.length > 0 ||
+    unifiedWealth.potMovements.length > 0;
+
+  const immediateLiquidCents = unifiedPots.reduce((acc, pot) => {
     const tier =
       pot.liquidityTier ??
       pot.projectionConfig?.liquidityTier ??
@@ -88,9 +161,9 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
   }, 0);
   const mediumOrLockedCents = Math.max(
     0,
-    wealth.shieldStatus.totalWealthCents - immediateLiquidCents,
+    totalNetWorthOfficialCents - immediateLiquidCents,
   );
-  const isShieldNonCompliant = !wealthProjections.shieldAudit.isCompliantWithLaw14;
+  const isShieldNonCompliant = !unifiedProjections.shieldAudit.isCompliantWithLaw14;
 
   const suggestedWindfallCents =
     rolloverSummary.elasticity.structuralSlackCents > 0
@@ -131,6 +204,87 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
     resolvedSubModule === 'fire_freedom' ||
     resolvedSubModule === 'fire_portfolio';
 
+  const handleApplyMigrationChoice = (result: ApplyPot3MigrationChoiceResult) => {
+    savePot3FireMigrationRecord(result.updatedRecord);
+    if (result.pendingContributionToEnqueue) {
+      enqueuePendingFireContribution(result.pendingContributionToEnqueue);
+    }
+  };
+
+  const handleOpenMigrationDistributedContribution = (
+    amountCents: Cents,
+    note?: string,
+  ) => {
+    setPrefillFireAction({
+      pendingItem: null,
+      amountCents,
+      note,
+    });
+    openSubModule('wealth', 'fire_portfolio');
+  };
+
+  const handleDistributePendingFire = (item: PendingFireContribution) => {
+    setPrefillFireAction({
+      pendingItem: item,
+      amountCents: item.amountCents,
+      note: item.note,
+    });
+    openSubModule('wealth', 'fire_portfolio');
+  };
+
+  const handleExecuteWindfallSplit = (
+    totalWindfallCents: Cents,
+    weights?: [number, number, number],
+  ) => {
+    const safeTotal = Math.max(0, Math.round(totalWindfallCents));
+    if (safeTotal <= 0) return;
+
+    const split = calculateWindfallAllocation({
+      windfallAmountCents: safeTotal,
+      shieldStatus: unifiedWealth.shieldStatus,
+      weights,
+    });
+
+    const pot1Target = unifiedWealth.pots.find((p) => p.pillar === 'shield_p1');
+    const pot2Target = unifiedWealth.pots.find((p) => p.pillar === 'dreams_p2');
+
+    if (pot1Target && split.shieldAllocationCents > 0) {
+      recordPotMovement({
+        potId: pot1Target.id,
+        type: 'windfall_split',
+        amountCents: split.shieldAllocationCents,
+        date: referenceDate,
+        justification: split.prioritizedShield
+          ? 'Sobra destinada prioritariamente ao Escudo'
+          : 'Divisão de renda extra · Escudo',
+      });
+    }
+
+    if (pot2Target && split.dreamsAllocationCents > 0) {
+      recordPotMovement({
+        potId: pot2Target.id,
+        type: 'windfall_split',
+        amountCents: split.dreamsAllocationCents,
+        date: referenceDate,
+        justification: 'Divisão de renda extra · Sonhos',
+      });
+    }
+
+    if (split.coupleFreeAllocationCents > 0) {
+      const nonce = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      enqueuePendingFireContribution({
+        id: `pfc_wf_${nonce}`,
+        idempotencyKey: `windfall_split:${referenceDate}:${safeTotal}:${split.coupleFreeAllocationCents}:${nonce}`,
+        origin: 'windfall_split',
+        amountCents: split.coupleFreeAllocationCents,
+        createdAtLocal: referenceDate,
+        sourceMonthKey: targetMonth,
+        note: `Parcela de Liberdade (${split.weightsUsed[2]}%) da divisão de renda extra`,
+        status: 'pending',
+      });
+    }
+  };
+
   return (
     <div data-testid="wealth-screen" className="space-y-5">
       {/* Cabeçalho Editorial */}
@@ -147,8 +301,8 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
             {resolvedSubModule === 'fire_freedom'
               ? 'Planejamento de longo prazo em valores reais, separado do caixa do mês'
               : resolvedSubModule === 'fire_portfolio'
-                ? 'Preset 45/25/15/15 com tributação brasileira 2026 e backup seguro'
-                : 'Reserva de emergência, 3 Potes com juros reais (IPCA + IR) e destino das sobras'}
+                ? 'Carteira de longo prazo em 4 ETFs integrada ao saldo oficial de Liberdade'
+                : 'Escudo da casa, sonhos com prazo e Liberdade ligada à Carteira FIRE'}
           </p>
         </div>
 
@@ -167,68 +321,79 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
 
       {/* Faixa Superior de Verdade Patrimonial (apenas em Escudo & 3 Potes) */}
       {!isFireTab && (
-      <div
-        data-testid="wealth-truth-strip"
-        className="grid grid-cols-1 sm:grid-cols-3 gap-3"
-      >
-        <div className="bento-subcard p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-              Patrimônio nos 3 Potes
-            </span>
-            <p className="text-lg sm:text-xl font-extrabold tabular-nums text-[var(--text-primary)]">
-              {formatBRL(wealth.shieldStatus.totalWealthCents)}
-            </p>
-          </div>
-          <Vault className="w-5 h-5 text-[var(--text-marigold)] shrink-0" />
-        </div>
-
         <div
-          className={`bento-subcard p-3.5 flex items-center justify-between gap-3 ${
-            isShieldNonCompliant
-              ? 'border-[var(--pop-coral)]/50'
-              : 'border-[#10B981]/30'
-          }`}
+          data-testid="wealth-truth-strip"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-3"
         >
-          <div>
-            <span
-              className={`text-[11px] font-bold uppercase tracking-wider ${
-                isShieldNonCompliant
-                  ? 'text-[var(--text-coral)]'
-                  : 'text-[#047857] dark:text-[#34D399]'
-              }`}
-            >
-              Liquidez Imediata D+0/D+1
-            </span>
-            <p
-              className={`text-lg sm:text-xl font-extrabold tabular-nums ${
-                isShieldNonCompliant
-                  ? 'text-[var(--text-coral)]'
-                  : 'text-[#047857] dark:text-[#34D399]'
-              }`}
-            >
-              {formatBRL(immediateLiquidCents)}
-            </p>
+          <div className="bento-subcard p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                Patrimônio nos 3 Potes
+              </span>
+              <p
+                data-testid="wealth-official-networth"
+                className="text-lg sm:text-xl font-extrabold tabular-nums text-[var(--text-primary)]"
+              >
+                {formatBRL(totalNetWorthOfficialCents)}
+              </p>
+              {inTransitToFireCents > 0 && (
+                <p
+                  data-testid="wealth-in-transit-strip-note"
+                  className="text-[11px] font-semibold text-[#047857] dark:text-[#34D399] tabular-nums mt-0.5"
+                >
+                  Em trânsito para a Carteira FIRE: {formatBRL(inTransitToFireCents)}
+                </p>
+              )}
+            </div>
+            <Vault className="w-5 h-5 text-[var(--text-marigold)] shrink-0" />
           </div>
-          <ShieldCheck
-            className={`w-5 h-5 shrink-0 ${
-              isShieldNonCompliant ? 'text-[var(--pop-coral)]' : 'text-[#10B981]'
-            }`}
-          />
-        </div>
 
-        <div className="bento-subcard p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-              Médio/Longo Prazo (travado)
-            </span>
-            <p className="text-lg sm:text-xl font-extrabold tabular-nums text-[var(--text-primary)]">
-              {formatBRL(mediumOrLockedCents)}
-            </p>
+          <div
+            className={`bento-subcard p-3.5 flex items-center justify-between gap-3 ${
+              isShieldNonCompliant
+                ? 'border-[var(--pop-coral)]/50'
+                : 'border-[#10B981]/30'
+            }`}
+          >
+            <div>
+              <span
+                className={`text-[11px] font-bold uppercase tracking-wider ${
+                  isShieldNonCompliant
+                    ? 'text-[var(--text-coral)]'
+                    : 'text-[#047857] dark:text-[#34D399]'
+                }`}
+              >
+                Liquidez imediata
+              </span>
+              <p
+                className={`text-lg sm:text-xl font-extrabold tabular-nums ${
+                  isShieldNonCompliant
+                    ? 'text-[var(--text-coral)]'
+                    : 'text-[#047857] dark:text-[#34D399]'
+                }`}
+              >
+                {formatBRL(immediateLiquidCents)}
+              </p>
+            </div>
+            <ShieldCheck
+              className={`w-5 h-5 shrink-0 ${
+                isShieldNonCompliant ? 'text-[var(--pop-coral)]' : 'text-[#10B981]'
+              }`}
+            />
           </div>
-          <Lock className="w-5 h-5 text-[var(--text-secondary)] shrink-0" />
+
+          <div className="bento-subcard p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                Médio e Longo Prazo
+              </span>
+              <p className="text-lg sm:text-xl font-extrabold tabular-nums text-[var(--text-primary)]">
+                {formatBRL(mediumOrLockedCents)}
+              </p>
+            </div>
+            <Lock className="w-5 h-5 text-[var(--text-secondary)] shrink-0" />
+          </div>
         </div>
-      </div>
       )}
 
       {!hasAnyWealth && resolvedSubModule === 'shield' ? (
@@ -241,9 +406,9 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
               Comece seu Escudo Patrimonial hoje
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              O Protocolo X protege sua família antes de acelerar investimentos.
-              Faça seu primeiro aporte no Pote 1 (Escudo) ou carregue um
-              cenário de demonstração.
+              Proteja primeiro a reserva da família antes de acelerar seus
+              investimentos. Faça seu primeiro aporte no Pote 1 (Escudo) ou
+              carregue um cenário de demonstração.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -270,9 +435,9 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
         <>
           {resolvedSubModule === 'shield' && (
             <ShieldDetailView
-              shieldStatus={wealth.shieldStatus}
-              shieldAudit={wealthProjections.shieldAudit}
-              pots={wealth.pots}
+              shieldStatus={unifiedWealth.shieldStatus}
+              shieldAudit={unifiedProjections.shieldAudit}
+              pots={unifiedPots}
               onUpdateSettings={updateHouseholdSettings}
               onOpenShieldDeposit={() =>
                 shieldPot && openPotModal(shieldPot.id, 'contribution')
@@ -323,36 +488,54 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
 
               {activePotsTab === 'overview' && (
                 <ThreePotsGrid
-                  pots={wealth.pots}
-                  potMovements={wealth.potMovements}
-                  shieldStatus={wealth.shieldStatus}
+                  pots={unifiedPots}
+                  potMovements={unifiedWealth.potMovements}
+                  shieldStatus={unifiedWealth.shieldStatus}
                   referenceDate={referenceDate}
                   onOpenPotModal={(id, type) => openPotModal(id, type)}
                   onAddDreamGoal={addDreamGoal}
                   onAllocateToDreamGoal={allocateToDreamGoal}
                   onUpdatePotConfig={updateWealthPotConfig}
+                  familySnapshot={familySnapshot}
+                  firePillars={fireState.pillars}
+                  pendingFireContributions={pendingQueue}
+                  accounts={state.accounts}
+                  profileMode={state.household.profileMode}
+                  onGoToFirePortfolio={() =>
+                    openSubModule('wealth', 'fire_portfolio')
+                  }
+                  onApplyMigrationChoice={handleApplyMigrationChoice}
+                  onDistributePendingFire={handleDistributePendingFire}
+                  onCancelPendingFire={cancelFireContribution}
+                  onOpenMigrationDistributedContribution={
+                    handleOpenMigrationDistributedContribution
+                  }
                 />
               )}
 
               {activePotsTab === 'projections' && (
                 <WealthProjectionsView
-                  pots={wealth.pots}
-                  shieldStatus={wealth.shieldStatus}
-                  wealthProjections={wealthProjections}
+                  pots={unifiedPots}
+                  shieldStatus={unifiedWealth.shieldStatus}
+                  wealthProjections={unifiedProjections}
                   targetMonth={targetMonth}
+                  overrideFirePortfolioTotalCents={canonicalPot3Cents}
                   onUpdatePotConfig={updateWealthPotConfig}
                 />
               )}
 
               {activePotsTab === 'windfall' && (
                 <WindfallRouterView
-                  shieldStatus={wealth.shieldStatus}
+                  shieldStatus={unifiedWealth.shieldStatus}
                   profileMode={state.household.profileMode}
                   suggestedWindfallCents={suggestedWindfallCents}
-                  onExecuteWindfallSplit={executeWindfallSplit}
+                  onExecuteWindfallSplit={handleExecuteWindfallSplit}
                   onOpenPrefilledPot1Deposit={(amountCents) =>
                     shieldPot &&
                     openPotModal(shieldPot.id, 'contribution', amountCents)
+                  }
+                  onGoToFirePortfolio={() =>
+                    openSubModule('wealth', 'fire_portfolio')
                   }
                 />
               )}
@@ -375,6 +558,12 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
             >
               <LazyFirePortfolioEntryView
                 onOpenFreedom={() => openSubModule('wealth', 'fire_freedom')}
+                initialPendingContribution={
+                  prefillFireAction?.pendingItem ?? null
+                }
+                initialPrefillAmountCents={prefillFireAction?.amountCents}
+                initialPrefillNote={prefillFireAction?.note}
+                onClearInitialPrefill={() => setPrefillFireAction(null)}
               />
             </Suspense>
           )}
@@ -384,15 +573,16 @@ export const WealthProtocolXScreen: React.FC<WealthProtocolXScreenProps> = ({
       <PotMovementModal
         isOpen={modalState.isOpen}
         onClose={() => setModalState((prev) => ({ ...prev, isOpen: false }))}
-        pots={wealth.pots}
+        pots={unifiedPots}
         accounts={state.accounts}
         experienceTier={state.household.experienceTier}
         referenceDate={referenceDate}
         initialPotId={modalState.potId}
         initialType={modalState.type}
         initialAmountCents={modalState.initialAmountCents}
-        isShieldFloorBreached={wealth.shieldStatus.isShieldFloorBreached}
+        isShieldFloorBreached={unifiedWealth.shieldStatus.isShieldFloorBreached}
         onRecordMovement={recordPotMovement}
+        onGoToFirePortfolio={() => openSubModule('wealth', 'fire_portfolio')}
       />
     </div>
   );

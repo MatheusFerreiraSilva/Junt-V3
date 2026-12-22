@@ -7,6 +7,10 @@ import {
   Info,
   X,
 } from 'lucide-react';
+import {
+  useFinanceActions,
+  useFinanceData,
+} from '../../../context/FinanceContext';
 import { useFirePortfolio } from '../../../context/FirePortfolioContext';
 import type { FireContributionMode } from '../../../domain/contributionAllocationEngine';
 import {
@@ -19,7 +23,13 @@ import {
   FIRE_PILLAR_COLOR_META,
   formatBpsLabel,
 } from '../../../domain/firePortfolioDefaults';
-import type { Cents, FireAssetOwnerScope } from '../../../types/fire';
+import { shouldCreateBankDebitForFireContribution } from '../../../domain/freedomFireBridge';
+import { resolveHouseholdPartners } from '../../../domain/unifiedLedger';
+import type {
+  Cents,
+  FireAssetOwnerScope,
+  PendingFireContribution,
+} from '../../../types/fire';
 import { formatBRL, parseBRLInput } from '../../../utils/currency';
 import { useDopamineStage } from '../../dopamine/DopamineStageProvider';
 
@@ -31,6 +41,9 @@ export interface RecordContributionDrawerProps {
   isSolo: boolean;
   defaultOwnerScope?: FireAssetOwnerScope;
   initialMode?: FireContributionMode;
+  pendingContribution?: PendingFireContribution | null;
+  initialAmountCents?: Cents;
+  initialNote?: string;
 }
 
 const CONTRIB_MODES: readonly FireContributionMode[] = [
@@ -77,10 +90,20 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
   isSolo,
   defaultOwnerScope = 'joint',
   initialMode = 'standard_hamilton',
+  pendingContribution = null,
+  initialAmountCents,
+  initialNote,
 }) => {
+  const { state } = useFinanceData();
+  const { addTransaction, markFireContributionAllocated } = useFinanceActions();
   const { fireState, isFireEnabled, enableFirePortfolio, recordAdvancedContribution } =
     useFirePortfolio();
   const { previewVisualStage } = useDopamineStage();
+
+  const operationalAccounts = useMemo(() => {
+    const nonVault = state.accounts.filter((a) => !a.isVaultAccount);
+    return nonVault.length > 0 ? nonVault : state.accounts;
+  }, [state.accounts]);
 
   const [rawAmount, setRawAmount] = useState('');
   const [mode, setMode] = useState<FireContributionMode>(initialMode);
@@ -89,6 +112,8 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
   const [note, setNote] = useState('');
   const [showSharePrices, setShowSharePrices] = useState(false);
   const [rawUnitPrices, setRawUnitPrices] = useState<Record<string, string>>({});
+  const [debitBankAccount, setDebitBankAccount] = useState(false);
+  const [selectedBankAccountId, setSelectedBankAccountId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [copyToast, setCopyToast] = useState<string | null>(null);
 
@@ -99,6 +124,15 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
     setDateStr(new Date().toISOString().slice(0, 10));
     setError(null);
     setCopyToast(null);
+    setDebitBankAccount(false);
+    setSelectedBankAccountId(operationalAccounts[0]?.id ?? '');
+
+    const prefillCents = pendingContribution?.amountCents ?? initialAmountCents ?? 0;
+    setRawAmount(
+      prefillCents > 0 ? (prefillCents / 100).toFixed(2).replace('.', ',') : '',
+    );
+    setNote(pendingContribution?.note ?? initialNote ?? '');
+
     const initialPrices: Record<string, string> = {};
     for (const pillar of fireState.pillars) {
       if (pillar.lastUnitPriceCents && pillar.lastUnitPriceCents > 0) {
@@ -108,7 +142,16 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
       }
     }
     setRawUnitPrices(initialPrices);
-  }, [defaultOwnerScope, fireState.pillars, initialMode, isOpen]);
+  }, [
+    defaultOwnerScope,
+    fireState.pillars,
+    initialAmountCents,
+    initialMode,
+    initialNote,
+    isOpen,
+    operationalAccounts,
+    pendingContribution,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -207,6 +250,35 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
     if (!result.ok) {
       setError(result.error);
       return;
+    }
+
+    const allocatedDateLocal = occurredAtIso.slice(0, 10);
+    if (pendingContribution) {
+      markFireContributionAllocated(
+        pendingContribution.idempotencyKey,
+        allocatedDateLocal,
+      );
+    } else if (
+      shouldCreateBankDebitForFireContribution({
+        origin: 'manual_pot_contribution',
+        debitBankAccount,
+      }) &&
+      selectedBankAccountId
+    ) {
+      const { partnerA } = resolveHouseholdPartners(state.household);
+      addTransaction({
+        type: 'internal_transfer',
+        description: note.trim() || 'Aporte na Carteira FIRE',
+        amountCents: result.record.totalAmountCents,
+        date: allocatedDateLocal,
+        categoryId: 'cat_transfer',
+        paymentMethod: 'transfer',
+        accountId: selectedBankAccountId,
+        paidByUid: partnerA?.uid ?? 'partner_a',
+        scope: isSolo ? 'partnerA' : 'couple',
+        isSettled: true,
+        triageStatus: 'verified',
+      });
     }
 
     previewVisualStage({
@@ -528,6 +600,52 @@ export const RecordContributionDrawer: React.FC<RecordContributionDrawerProps> =
               </p>
             )}
           </div>
+
+          {pendingContribution ? (
+            <div
+              data-testid="fire-contrib-pending-notice"
+              className="rounded-2xl border border-[#10B981]/35 bg-[#10B981]/[0.06] px-3.5 py-2.5 text-xs text-[var(--text-primary)]"
+            >
+              <strong>Aporte a distribuir:</strong> o valor já veio do seu
+              lançamento anterior. Confirmar aqui distribui nos seus ETFs sem
+              descontar da conta bancária novamente.
+            </div>
+          ) : (
+            operationalAccounts.length > 0 && (
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]/60 p-3.5 space-y-2.5">
+                <label className="flex items-center gap-3 text-xs font-semibold text-[var(--text-primary)] cursor-pointer min-h-[32px]">
+                  <input
+                    type="checkbox"
+                    checked={debitBankAccount}
+                    onChange={(e) => setDebitBankAccount(e.target.checked)}
+                    data-testid="fire-contrib-debit-bank-checkbox"
+                    className="w-4 h-4 accent-[#10B981]"
+                  />
+                  <span>Descontar da conta bancária</span>
+                </label>
+
+                {debitBankAccount && (
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      Conta de saída
+                    </span>
+                    <select
+                      data-testid="fire-contrib-bank-account-select"
+                      value={selectedBankAccountId}
+                      onChange={(e) => setSelectedBankAccountId(e.target.value)}
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {operationalAccounts.map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name} ({formatBRL(acc.currentBalanceCents)})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )
+          )}
 
           <p className="text-[11px] text-[var(--text-secondary)] flex items-start gap-1.5">
             <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />

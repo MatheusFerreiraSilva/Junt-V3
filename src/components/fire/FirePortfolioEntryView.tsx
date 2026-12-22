@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Info } from 'lucide-react';
 import { useFinanceData } from '../../context/FinanceContext';
 import { useFirePortfolio } from '../../context/FirePortfolioContext';
@@ -9,6 +9,8 @@ import {
   computeOwnerFilteredPillarView,
 } from '../../domain/firePortfolioViewHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
+import { useFamilyFinancialSnapshot } from '../../hooks/useFamilyFinancialSnapshot';
+import type { Cents, PendingFireContribution } from '../../types/fire';
 import { DriftRadarCard } from './portfolio/DriftRadarCard';
 import { EditPillarsDrawer } from './portfolio/EditPillarsDrawer';
 import { PortfolioDonutAndDriftChart } from './charts/PortfolioDonutAndDriftChart';
@@ -22,10 +24,18 @@ import { WithdrawalSimulatorPanel } from './portfolio/WithdrawalSimulatorPanel';
 
 export interface FirePortfolioEntryViewProps {
   onOpenFreedom?: () => void;
+  initialPendingContribution?: PendingFireContribution | null;
+  initialPrefillAmountCents?: Cents;
+  initialPrefillNote?: string;
+  onClearInitialPrefill?: () => void;
 }
 
 export const FirePortfolioEntryView: React.FC<FirePortfolioEntryViewProps> = ({
   onOpenFreedom,
+  initialPendingContribution = null,
+  initialPrefillAmountCents,
+  initialPrefillNote,
+  onClearInitialPrefill,
 }) => {
   const { state } = useFinanceData();
   const {
@@ -35,13 +45,52 @@ export const FirePortfolioEntryView: React.FC<FirePortfolioEntryViewProps> = ({
     setOwnerFilter,
     enableFirePortfolio,
   } = useFirePortfolio();
+  const familySnapshot = useFamilyFinancialSnapshot();
 
   const [subTab, setSubTab] = useState<'carteira' | 'saques'>('carteira');
   const [contributionOpen, setContributionOpen] = useState(false);
   const [contributionMode, setContributionMode] =
     useState<FireContributionMode>('standard_hamilton');
+  const [activePendingItem, setActivePendingItem] =
+    useState<PendingFireContribution | null>(null);
+  const [prefillAmountCents, setPrefillAmountCents] = useState<Cents | undefined>(
+    undefined,
+  );
+  const [prefillNote, setPrefillNote] = useState<string | undefined>(undefined);
   const [balancesOpen, setBalancesOpen] = useState(false);
   const [editPillarsOpen, setEditPillarsOpen] = useState(false);
+
+  const pendingQueue = useMemo(
+    () =>
+      (state.pendingFireContributions ?? fireState.pendingFireContributions ?? []).filter(
+        (item) => item.status === 'pending' && item.amountCents > 0,
+      ),
+    [fireState.pendingFireContributions, state.pendingFireContributions],
+  );
+  const firstPending = pendingQueue[0] ?? null;
+  const inTransitToFireCents =
+    familySnapshot.potsAndFireBridge.inTransitToFireCents;
+
+  useEffect(() => {
+    const hasPending = Boolean(initialPendingContribution);
+    const hasAmount =
+      typeof initialPrefillAmountCents === 'number' &&
+      initialPrefillAmountCents > 0;
+    if (!hasPending && !hasAmount) return;
+
+    setActivePendingItem(initialPendingContribution ?? null);
+    setPrefillAmountCents(
+      initialPendingContribution?.amountCents ?? initialPrefillAmountCents,
+    );
+    setPrefillNote(initialPendingContribution?.note ?? initialPrefillNote);
+    setSubTab('carteira');
+    setContributionMode('standard_hamilton');
+    setContributionOpen(true);
+  }, [
+    initialPendingContribution,
+    initialPrefillAmountCents,
+    initialPrefillNote,
+  ]);
 
   const isSolo = state.household.profileMode === 'individual_solo';
   const { partnerA, partnerB } = useMemo(
@@ -72,8 +121,27 @@ export const FirePortfolioEntryView: React.FC<FirePortfolioEntryViewProps> = ({
   );
 
   const openContributionWithMode = (mode: FireContributionMode) => {
+    setActivePendingItem(null);
+    setPrefillAmountCents(undefined);
+    setPrefillNote(undefined);
     setContributionMode(mode);
     setContributionOpen(true);
+  };
+
+  const handleOpenPendingContribution = (item: PendingFireContribution) => {
+    setActivePendingItem(item);
+    setPrefillAmountCents(item.amountCents);
+    setPrefillNote(item.note);
+    setContributionMode('standard_hamilton');
+    setContributionOpen(true);
+  };
+
+  const handleCloseContribution = () => {
+    setContributionOpen(false);
+    setActivePendingItem(null);
+    setPrefillAmountCents(undefined);
+    setPrefillNote(undefined);
+    onClearInitialPrefill?.();
   };
 
   return (
@@ -126,6 +194,9 @@ export const FirePortfolioEntryView: React.FC<FirePortfolioEntryViewProps> = ({
             onOpenContribution={() => openContributionWithMode('standard_hamilton')}
             onOpenUpdateBalances={() => setBalancesOpen(true)}
             onOpenFreedom={onOpenFreedom}
+            inTransitToFireCents={inTransitToFireCents}
+            firstPendingContribution={firstPending}
+            onDistributePending={handleOpenPendingContribution}
           />
 
           <PortfolioDonutAndDriftChart
@@ -171,12 +242,15 @@ export const FirePortfolioEntryView: React.FC<FirePortfolioEntryViewProps> = ({
 
       <RecordContributionDrawer
         isOpen={contributionOpen}
-        onClose={() => setContributionOpen(false)}
+        onClose={handleCloseContribution}
         partnerALabel={partnerALabel}
         partnerBLabel={partnerBLabel}
         isSolo={isSolo}
         defaultOwnerScope={ownerFilter}
         initialMode={contributionMode}
+        pendingContribution={activePendingItem}
+        initialAmountCents={prefillAmountCents}
+        initialNote={prefillNote}
       />
 
       <UpdateBalancesDrawer

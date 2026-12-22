@@ -67,7 +67,7 @@ function createMemoryStorage(): FireAutoSyncStorageLike {
 }
 
 function makePortfolioState(balanceCents: number, updatedAt = '2026-12-21T14:30:00.000Z'): FirePortfolioState {
-  const base = createDefaultFirePortfolioState();
+  const base = createDefaultFirePortfolioState(updatedAt);
   return {
     ...base,
     isEnabled: true,

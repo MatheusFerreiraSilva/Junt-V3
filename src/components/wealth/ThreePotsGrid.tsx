@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowDownCircle,
   Check,
-  Compass,
   History,
   Plus,
   Settings2,
@@ -13,8 +12,12 @@ import {
   X,
 } from 'lucide-react';
 import { formatDateShortPtBr } from '../../domain/creditMedicalHelpers';
+import type { FamilyFinancialSnapshot } from '../../domain/familyFinancialSnapshot';
+import type { ApplyPot3MigrationChoiceResult } from '../../domain/freedomFireBridge';
+import { buildPot3DisplayModel } from '../../domain/freedomFireViewHelpers';
 import { computeShieldTankMetrics } from '../../domain/wealthCoupleHelpers';
 import type {
+  BankAccount,
   Cents,
   CompoundProjectionConfig,
   DreamGoal,
@@ -23,8 +26,13 @@ import type {
   Pot,
   PotMovement,
   PotMovementType,
+  ProfileMode,
   ShieldStatusResult,
 } from '../../types/finance';
+import type {
+  FireAssetPillar,
+  PendingFireContribution,
+} from '../../types/fire';
 import {
   formatBRL,
   formatPercent,
@@ -32,6 +40,9 @@ import {
   sanitizeNumber,
 } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
+import { PendingFireQueueCard } from './PendingFireQueueCard';
+import { Pot3MigrationBanner } from './Pot3MigrationBanner';
+import { Pot3MirrorCard } from './Pot3MirrorCard';
 
 export interface ThreePotsGridProps {
   pots: Pot[];
@@ -50,6 +61,19 @@ export interface ThreePotsGridProps {
       targetCents?: Cents;
       monthlyContributionGoalCents?: Cents;
     },
+  ) => void;
+  familySnapshot?: FamilyFinancialSnapshot;
+  firePillars?: readonly FireAssetPillar[];
+  pendingFireContributions?: readonly PendingFireContribution[];
+  accounts?: readonly BankAccount[];
+  profileMode?: ProfileMode;
+  onGoToFirePortfolio?: () => void;
+  onApplyMigrationChoice?: (result: ApplyPot3MigrationChoiceResult) => void;
+  onDistributePendingFire?: (item: PendingFireContribution) => void;
+  onCancelPendingFire?: (idempotencyKey: string) => void;
+  onOpenMigrationDistributedContribution?: (
+    amountCents: Cents,
+    note?: string,
   ) => void;
 }
 
@@ -107,14 +131,42 @@ export const ThreePotsGrid: React.FC<ThreePotsGridProps> = ({
   onAddDreamGoal,
   onAllocateToDreamGoal,
   onUpdatePotConfig,
+  familySnapshot,
+  firePillars = [],
+  pendingFireContributions = [],
+  accounts,
+  profileMode = 'couple_standard',
+  onGoToFirePortfolio,
+  onApplyMigrationChoice,
+  onDistributePendingFire,
+  onCancelPendingFire,
+  onOpenMigrationDistributedContribution,
 }) => {
   const pot1 = pots.find((p) => p.pillar === 'shield_p1');
   const pot2 = pots.find((p) => p.pillar === 'dreams_p2');
   const pot3 = pots.find((p) => p.pillar === 'freedom_p3');
 
+  const pot3Display = useMemo(
+    () =>
+      buildPot3DisplayModel({
+        snapshot: familySnapshot ?? {
+          potsAndFireBridge: {
+            canonicalPot3Cents: pot3?.balanceCents ?? 0,
+            pot3LegacyBackupCents: pot3?.balanceCents ?? 0,
+            inTransitToFireCents: 0,
+            firePrincipalInvestedCents: pot3?.investedPrincipalCents ?? 0,
+            reconciliationStatus: 'aligned',
+            migrationPlan: { needsUserDecision: false },
+          },
+        },
+        profileMode,
+      }),
+    [familySnapshot, pot3, profileMode],
+  );
+
   const tank = useMemo(
-    () => computeShieldTankMetrics(shieldStatus),
-    [shieldStatus],
+    () => computeShieldTankMetrics(shieldStatus, pot3Display.canonicalValueCents),
+    [pot3Display.canonicalValueCents, shieldStatus],
   );
 
   const [isAddingDream, setIsAddingDream] = useState(false);
@@ -428,8 +480,6 @@ export const ThreePotsGrid: React.FC<ThreePotsGridProps> = ({
     pot1?.liquidityTier ?? pot1?.projectionConfig?.liquidityTier ?? 'D0_IMMEDIATE';
   const pot2Tier: LiquidityTier =
     pot2?.liquidityTier ?? pot2?.projectionConfig?.liquidityTier ?? 'D1_SHORT';
-  const pot3Tier: LiquidityTier =
-    pot3?.liquidityTier ?? pot3?.projectionConfig?.liquidityTier ?? 'D30_MEDIUM';
 
   return (
     <div data-testid="wealth-pots-pyramid" className="space-y-4">
@@ -572,7 +622,28 @@ export const ThreePotsGrid: React.FC<ThreePotsGridProps> = ({
         </div>
       )}
 
-      {/* NÍVEL 2 DA PIRÂMIDE — POTE 2 (SONHOS) E POTE 3 (LIBERDADE) LADO A LADO */}
+      {familySnapshot?.potsAndFireBridge.migrationPlan.needsUserDecision &&
+        onApplyMigrationChoice && (
+          <Pot3MigrationBanner
+            migrationPlan={familySnapshot.potsAndFireBridge.migrationPlan}
+            portfolio={{ pillars: firePillars }}
+            profileMode={profileMode}
+            todayLocal={referenceDate}
+            onApplyChoice={onApplyMigrationChoice}
+            onOpenDistributedContribution={onOpenMigrationDistributedContribution}
+          />
+        )}
+
+      {onDistributePendingFire && onCancelPendingFire && (
+        <PendingFireQueueCard
+          queue={pendingFireContributions}
+          accounts={accounts}
+          onDistributePending={onDistributePendingFire}
+          onCancelPending={onCancelPendingFire}
+        />
+      )}
+
+      {/* NÍVEL 2 DA PIRÂMIDE — POTE 2 (SONHOS) E POTE 3 (LIBERDADE) */}
       <div
         data-testid="pot-pyramid-level-2"
         className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch"
@@ -769,98 +840,15 @@ export const ThreePotsGrid: React.FC<ThreePotsGridProps> = ({
           </BentoCard>
         )}
 
-        {/* POTE 3 — Liberdade Financeira */}
         {pot3 && (
-          <BentoCard className="flex flex-col justify-between space-y-4">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[var(--text-emerald)] whitespace-nowrap">
-                      <Compass className="w-3.5 h-3.5" />
-                      <span>03 · Liberdade</span>
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap ${LIQUIDITY_BADGE_MAP[pot3Tier].toneClass}`}
-                    >
-                      {LIQUIDITY_BADGE_MAP[pot3Tier].short}
-                    </span>
-                  </div>
-                  <h3 className="font-editorial text-lg font-bold text-[var(--text-primary)]">
-                    {pot3.name}
-                  </h3>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                  <span className="px-2.5 py-1 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold tabular-nums text-[var(--text-primary)] whitespace-nowrap">
-                    {tank.freedomMonthsCovered.toFixed(1).replace('.', ',')} meses
-                  </span>
-                  {onUpdatePotConfig && (
-                    <button
-                      type="button"
-                      onClick={() => openPotEditor(pot3)}
-                      data-testid="configure-pot-freedom_p3"
-                      className="min-h-[32px] px-2.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                    >
-                      <Settings2 className="w-3 h-3" />
-                      <span>Configurar</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <p className="text-2xl font-extrabold tabular-nums text-[var(--text-primary)]">
-                {formatBRL(pot3.balanceCents)}
-              </p>
-
-              <p className="text-xs text-[var(--text-secondary)] tabular-nums leading-relaxed">
-                {shieldStatus.essentialMonthlyBaseCents > 0 ? (
-                  <>
-                    Equivale a{' '}
-                    <strong className="text-[var(--text-primary)]">
-                      {tank.freedomMonthsCovered.toFixed(1).replace('.', ',')}{' '}
-                      meses
-                    </strong>{' '}
-                    do custo essencial mensal (
-                    {formatBRL(shieldStatus.essentialMonthlyBaseCents)}/mês).
-                    Meta Fase 3: 24 meses.
-                  </>
-                ) : (
-                  'Defina o custo essencial mensal no Escudo para medir quantos meses de autonomia o Pote 3 já cobre.'
-                )}
-              </p>
-
-              <div className="bento-subcard p-3 flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                <span>Taxa projetada líquida de referência:</span>
-                <strong className="tabular-nums text-[var(--text-primary)]">
-                  {((pot3.projectionConfig?.annualNominalRateBps ?? 1200) / 100)
-                    .toFixed(2)
-                    .replace('.', ',')}
-                  % a.a.
-                </strong>
-              </div>
-
-              {renderPotEditor(pot3)}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-subtle)]">
-              <button
-                type="button"
-                onClick={() => onOpenPotModal(pot3.id, 'contribution')}
-                className="flex-1 min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[var(--pop-emerald)] cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Aportar</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenPotModal(pot3.id, 'mark_to_market')}
-                className="min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                Rendimento
-              </button>
-            </div>
-          </BentoCard>
+          <Pot3MirrorCard
+            pot3={pot3}
+            pot3Display={pot3Display}
+            tank={tank}
+            shieldStatus={shieldStatus}
+            onOpenPotModal={onOpenPotModal}
+            onGoToFirePortfolio={onGoToFirePortfolio}
+          />
         )}
       </div>
 

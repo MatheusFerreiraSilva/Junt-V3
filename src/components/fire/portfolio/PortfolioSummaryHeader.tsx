@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CalendarCheck2, Plus, RefreshCw } from 'lucide-react';
+import { ArrowRight, CalendarCheck2, Clock, Plus, RefreshCw } from 'lucide-react';
 import {
   FIRE_PILLAR_COLOR_META,
   formatBpsLabel,
@@ -8,7 +8,11 @@ import type {
   CheckInZenStatus,
   OwnerFilteredPillarView,
 } from '../../../domain/firePortfolioViewHelpers';
-import type { FireAssetOwnerScope } from '../../../types/fire';
+import type {
+  Cents,
+  FireAssetOwnerScope,
+  PendingFireContribution,
+} from '../../../types/fire';
 import { formatBRL } from '../../../utils/currency';
 import { AnimatedNumberRoll } from '../../dopamine/AnimatedNumberRoll';
 import { BentoCard } from '../../shared/BentoCard';
@@ -24,6 +28,9 @@ export interface PortfolioSummaryHeaderProps {
   onOpenContribution: () => void;
   onOpenUpdateBalances: () => void;
   onOpenFreedom?: () => void;
+  inTransitToFireCents?: Cents;
+  firstPendingContribution?: PendingFireContribution | null;
+  onDistributePending?: (item: PendingFireContribution) => void;
 }
 
 export const PortfolioSummaryHeader: React.FC<PortfolioSummaryHeaderProps> = ({
@@ -37,6 +44,9 @@ export const PortfolioSummaryHeader: React.FC<PortfolioSummaryHeaderProps> = ({
   onOpenContribution,
   onOpenUpdateBalances,
   onOpenFreedom,
+  inTransitToFireCents = 0,
+  firstPendingContribution = null,
+  onDistributePending,
 }) => {
   const scopes: Array<{ id: FireAssetOwnerScope; label: string }> = isSolo
     ? [
@@ -118,11 +128,11 @@ export const PortfolioSummaryHeader: React.FC<PortfolioSummaryHeaderProps> = ({
         </div>
       </div>
 
-      {/* Trinca limpa: Total que você pôs · Valor atual · Resultado */}
+      {/* Trinca limpa Refino V3 */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-[var(--border-subtle)]">
         <div className="space-y-0.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-            Total que você pôs
+            {isSolo ? 'Quanto você colocou' : 'Quanto vocês colocaram'}
           </p>
           <p
             data-testid="fire-portfolio-cost-basis"
@@ -131,7 +141,7 @@ export const PortfolioSummaryHeader: React.FC<PortfolioSummaryHeaderProps> = ({
             {formatBRL(view.totalCostBasisCents)}
           </p>
           <p className="text-[11px] text-[var(--text-secondary)]">
-            Soma do custo médio informado
+            Soma do valor colocado informado
           </p>
         </div>
 
@@ -143,13 +153,13 @@ export const PortfolioSummaryHeader: React.FC<PortfolioSummaryHeaderProps> = ({
             {formatBRL(view.totalBalanceCents)}
           </p>
           <p className="text-[11px] text-[var(--text-secondary)]">
-            Separado do caixa do mês e do Escudo
+            Mesmo saldo oficial de Liberdade
           </p>
         </div>
 
         <div className="space-y-0.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-            Resultado
+            Quanto variou no mercado
           </p>
           <p
             data-testid="fire-portfolio-gain-loss"
@@ -239,6 +249,18 @@ export const PortfolioSummaryHeader: React.FC<PortfolioSummaryHeaderProps> = ({
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>Registrar Aporte</span>
         </button>
+
+        {inTransitToFireCents > 0 && firstPendingContribution && onDistributePending && (
+          <button
+            type="button"
+            onClick={() => onDistributePending(firstPendingContribution)}
+            data-testid="fire-pending-contribution-cta"
+            className="min-h-[44px] px-4 rounded-full bg-[#10B981]/14 border border-[#10B981]/35 text-xs sm:text-sm font-bold text-[#047857] dark:text-[#34D399] inline-flex items-center gap-2 hover:border-[#10B981] transition-colors cursor-pointer tabular-nums"
+          >
+            <Clock className="w-4 h-4 shrink-0" />
+            <span>Aporte a distribuir: {formatBRL(inTransitToFireCents)}</span>
+          </button>
+        )}
 
         <button
           type="button"

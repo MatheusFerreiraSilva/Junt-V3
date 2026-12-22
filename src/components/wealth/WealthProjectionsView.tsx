@@ -24,6 +24,7 @@ export interface WealthProjectionsViewProps {
   shieldStatus: ShieldStatusResult;
   wealthProjections: WealthStudioProjectionSummary;
   targetMonth: MonthKey;
+  overrideFirePortfolioTotalCents?: Cents;
   onUpdatePotConfig: (
     potId: string,
     patch: {
@@ -48,6 +49,7 @@ export const WealthProjectionsView: React.FC<WealthProjectionsViewProps> = ({
   shieldStatus,
   wealthProjections,
   targetMonth,
+  overrideFirePortfolioTotalCents,
   onUpdatePotConfig,
 }) => {
   const [selectedPillar, setSelectedPillar] =
@@ -242,7 +244,10 @@ export const WealthProjectionsView: React.FC<WealthProjectionsViewProps> = ({
       </div>
 
       {/* Rosca Fina dos 3 Potes */}
-      <ThreePotsDonutCard shieldStatus={shieldStatus} />
+      <ThreePotsDonutCard
+        shieldStatus={shieldStatus}
+        overrideFirePortfolioTotalCents={overrideFirePortfolioTotalCents}
+      />
 
       {/* Simulador Interativo por Pote */}
       <BentoCard

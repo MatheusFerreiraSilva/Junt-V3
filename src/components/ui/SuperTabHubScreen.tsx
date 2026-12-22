@@ -28,7 +28,9 @@ import {
   getSuperTabMeta,
   type MicroenvironmentSubModule,
 } from '../../domain/microenvironmentConfig';
+import { useFamilyFinancialSnapshot } from '../../hooks/useFamilyFinancialSnapshot';
 import type { ModuleAccentColor } from '../../types/finance';
+import { formatBRL } from '../../utils/currency';
 
 function renderSubModuleIcon(iconName: string, className: string) {
   switch (iconName) {
@@ -154,6 +156,7 @@ const STAGGER_CLASSES = [
 
 export const SuperTabHubScreen: React.FC = () => {
   const { state, snapshot } = useFinanceData();
+  const familySnapshot = useFamilyFinancialSnapshot();
   const {
     activeSuperTab,
     lastSubModuleBySuperTab,
@@ -170,6 +173,8 @@ export const SuperTabHubScreen: React.FC = () => {
   const meta = getSuperTabMeta(activeSuperTab, profileMode);
   const definition = snapshot.microenvironments[activeSuperTab];
   const headerAccent = HUB_ACCENT_THEMES[meta.accentColor];
+  const canonicalPotsTotalCents =
+    familySnapshot.potsAndFireBridge.totalNetWorthOfficialCents;
 
   const primaryAccountId =
     state.accounts.find((acc) => !acc.isVaultAccount)?.id ??
@@ -291,7 +296,9 @@ export const SuperTabHubScreen: React.FC = () => {
                           : theme.kpiTextClass
                       }`}
                     >
-                      {sub.badgeText}
+                      {activeSuperTab === 'wealth' && sub.id === 'pots'
+                        ? formatBRL(canonicalPotsTotalCents)
+                        : sub.badgeText}
                     </span>
                   </div>
 

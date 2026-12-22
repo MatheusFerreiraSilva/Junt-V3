@@ -41,7 +41,7 @@ jobs:
       - name: Gerar build de produção
         run: npm run build
 
-      - name: Executar 52 suítes determinísticas e 26 Leis Invioláveis
+      - name: Executar 53 suítes determinísticas e 26 Leis Invioláveis
         run: |
           ./node_modules/.bin/tsx -e "
             import { runAllJuntoSelfTests } from './src/domain/runAllSelfTests';

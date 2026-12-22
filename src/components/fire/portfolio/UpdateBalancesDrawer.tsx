@@ -133,7 +133,9 @@ export const UpdateBalancesDrawer: React.FC<UpdateBalancesDrawerProps> = ({
               Atualizar Saldos
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Copie o valor atual da sua corretora em menos de 1 minuto. Deixar em branco equivale a R$ 0,00.
+              Copie o valor atual da sua corretora em menos de 1 minuto. Atualiza
+              automaticamente o saldo oficial de Liberdade sem alterar seu caixa
+              do mês.
             </p>
           </div>
           <button

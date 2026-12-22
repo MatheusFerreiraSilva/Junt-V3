@@ -1,22 +1,28 @@
 import React, { useMemo } from 'react';
 import { buildThreePotsDonutModel } from '../../domain/wealthAndFireChartsHelpers';
-import type { ShieldStatusResult } from '../../types/finance';
+import type { Cents, ShieldStatusResult } from '../../types/finance';
 import { SvgThinDonutChart } from '../charts/SvgThinDonutChart';
 import { BentoCard } from '../shared/BentoCard';
 
 export interface ThreePotsDonutCardProps {
   shieldStatus: ShieldStatusResult;
+  overrideFirePortfolioTotalCents?: Cents;
 }
 
 export const ThreePotsDonutCard: React.FC<ThreePotsDonutCardProps> = ({
   shieldStatus,
+  overrideFirePortfolioTotalCents,
 }) => {
-  const model = useMemo(() => buildThreePotsDonutModel(shieldStatus), [shieldStatus]);
+  const model = useMemo(
+    () =>
+      buildThreePotsDonutModel(shieldStatus, overrideFirePortfolioTotalCents),
+    [overrideFirePortfolioTotalCents, shieldStatus],
+  );
 
   return (
     <BentoCard
       title="Divisão dos 3 Potes"
-      subtitle="Visão rápida entre proteção da casa, sonhos próximos e longo prazo"
+      subtitle="Visão rápida entre proteção da casa, sonhos próximos e Liberdade na Carteira FIRE"
       data-testid="wealth-three-pots-donut-card"
     >
       <SvgThinDonutChart

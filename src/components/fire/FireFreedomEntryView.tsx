@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Film, Info } from 'lucide-react';
+import { ArrowRight, Clock, Film, Info } from 'lucide-react';
 import { useFinanceData } from '../../context/FinanceContext';
 import { useFirePortfolio } from '../../context/FirePortfolioContext';
 import { detectNewlyUnlockedFireMilestones } from '../../domain/cinemaVaultHelpers';
 import { buildFreedomScreenViewModel } from '../../domain/fireFreedomViewHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
+import { useFamilyFinancialSnapshot } from '../../hooks/useFamilyFinancialSnapshot';
+import { formatBRL } from '../../utils/currency';
 import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import { FreedomRealVsNominalChart } from './charts/FreedomRealVsNominalChart';
 import { FreedomHeroCard } from './freedom/FreedomHeroCard';
@@ -32,6 +34,9 @@ export const FireFreedomEntryView: React.FC<FireFreedomEntryViewProps> = ({
   } = useFirePortfolio();
   const { cinemaVault, openCinemaRoom, triggerRareCinemaMilestone } =
     useDopamineStage();
+  const familySnapshot = useFamilyFinancialSnapshot();
+  const inTransitToFireCents =
+    familySnapshot.potsAndFireBridge.inTransitToFireCents;
 
   const [subTab, setSubTab] = useState<'overview' | 'whatif'>('overview');
   const [goalsOpen, setGoalsOpen] = useState(false);
@@ -146,6 +151,30 @@ export const FireFreedomEntryView: React.FC<FireFreedomEntryViewProps> = ({
             onOpenContribution={() => setContributionOpen(true)}
             onOpenPortfolio={onOpenPortfolio}
           />
+
+          {inTransitToFireCents > 0 && (
+            <div
+              data-testid="freedom-in-transit-notice"
+              className="rounded-2xl border border-[#10B981]/35 bg-[#10B981]/[0.05] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+            >
+              <span className="inline-flex items-center gap-2 text-[var(--text-primary)] font-semibold tabular-nums">
+                <Clock className="w-4 h-4 text-[#047857] dark:text-[#34D399] shrink-0" />
+                <span>
+                  Em trânsito para a Carteira FIRE:{' '}
+                  <strong>{formatBRL(inTransitToFireCents)}</strong> aguardando
+                  distribuição
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={onOpenPortfolio}
+                className="min-h-[34px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:border-[var(--border-strong)] cursor-pointer"
+              >
+                <span>Ir para Carteira FIRE</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           {isFireEnabled && (
             <>

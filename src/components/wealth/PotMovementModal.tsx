@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, ShieldAlert, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  ArrowRight,
+  Compass,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
+import { shouldCreateBankDebitForFireContribution } from '../../domain/freedomFireBridge';
+import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import { validatePotMovementForm } from '../../domain/wealthCoupleHelpers';
 import type {
   BankAccount,
@@ -11,7 +20,11 @@ import type {
   PotMovementType,
 } from '../../types/finance';
 import { formatBRL, parseBRLInput } from '../../utils/currency';
-import { useFinanceData } from '../../context/FinanceContext';
+import {
+  useFinanceActions,
+  useFinanceData,
+  useFinanceUI,
+} from '../../context/FinanceContext';
 import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 
 export interface PotMovementModalProps {
@@ -26,6 +39,7 @@ export interface PotMovementModalProps {
   initialAmountCents?: Cents;
   isShieldFloorBreached: boolean;
   onRecordMovement: (input: Omit<PotMovement, 'id' | 'monthKey'>) => void;
+  onGoToFirePortfolio?: () => void;
 }
 
 const MOVEMENT_TABS: Array<{
@@ -51,8 +65,11 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
   initialAmountCents,
   isShieldFloorBreached,
   onRecordMovement,
+  onGoToFirePortfolio,
 }) => {
-  const { snapshot } = useFinanceData();
+  const { state, snapshot } = useFinanceData();
+  const { enqueuePendingFireContribution, addTransaction } = useFinanceActions();
+  const { openSubModule } = useFinanceUI();
   const { emitEvent } = useDopamineStage();
   const operationalAccounts = useMemo(() => {
     const nonVault = accounts.filter((a) => !a.isVaultAccount);
@@ -72,11 +89,19 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
   );
   const [date, setDate] = useState<ISODate>(referenceDate);
   const [justification, setJustification] = useState<string>('');
+  const [sessionNonce, setSessionNonce] = useState<string>(() =>
+    Date.now().toString(36),
+  );
 
   useEffect(() => {
     if (!isOpen) return;
-    setMovementType(initialType);
     const resolvedPotId = initialPotId ?? pots[0]?.id ?? '';
+    const resolvedPot = pots.find((p) => p.id === resolvedPotId);
+    const nextType =
+      resolvedPot?.pillar === 'freedom_p3' && initialType === 'mark_to_market'
+        ? 'contribution'
+        : initialType;
+    setMovementType(nextType);
     setPotId(resolvedPotId);
     const otherPot = pots.find((p) => p.id !== resolvedPotId);
     setTargetPotId(otherPot?.id ?? '');
@@ -89,6 +114,7 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
     setLinkedAccountId(operationalAccounts[0]?.id ?? '');
     setDate(referenceDate);
     setJustification('');
+    setSessionNonce(`${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`);
   }, [
     isOpen,
     initialPotId,
@@ -115,6 +141,9 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
   if (!isOpen || pots.length === 0) return null;
 
   const selectedPot = pots.find((p) => p.id === potId) ?? pots[0];
+  const isFreedomMirror = selectedPot.pillar === 'freedom_p3';
+  const isFreedomHandledViaFireOnly =
+    isFreedomMirror && movementType !== 'contribution';
   const parsedUnsignedCents = Math.abs(parseBRLInput(rawAmount));
   const effectiveAmountCents: Cents =
     movementType === 'mark_to_market' && markSign === 'negative'
@@ -131,14 +160,81 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
     justification,
   });
 
+  const canSubmit = validation.valid && !isFreedomHandledViaFireOnly;
+
   const showShieldPriorityTip =
     isShieldFloorBreached &&
     movementType === 'contribution' &&
     selectedPot.pillar !== 'shield_p1';
 
+  const handleGoFire = () => {
+    onClose();
+    if (onGoToFirePortfolio) {
+      onGoToFirePortfolio();
+    } else {
+      openSubModule('wealth', 'fire_portfolio');
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validation.valid) return;
+    if (!canSubmit) return;
+
+    const movementDate = date || referenceDate;
+
+    // Regra V3-07: Pote 3 (Liberdade) é espelho da Carteira FIRE.
+    // Aportes entram na fila `Aporte a distribuir` sem gravar saldo paralelo.
+    if (isFreedomMirror) {
+      const debitAccount = Boolean(linkedAccountId);
+      const shouldDebit = shouldCreateBankDebitForFireContribution({
+        origin: 'manual_pot_contribution',
+        debitBankAccount: debitAccount,
+      });
+
+      if (shouldDebit && linkedAccountId) {
+        const { partnerA } = resolveHouseholdPartners(state.household);
+        addTransaction({
+          type: 'internal_transfer',
+          description:
+            justification.trim() || 'Transferência para Liberdade (Carteira FIRE)',
+          amountCents: effectiveAmountCents,
+          date: movementDate,
+          categoryId: 'cat_transfer',
+          paymentMethod: 'transfer',
+          accountId: linkedAccountId,
+          paidByUid: partnerA?.uid ?? 'partner_a',
+          scope:
+            state.household.profileMode === 'individual_solo'
+              ? 'partnerA'
+              : 'couple',
+          isSettled: true,
+          triageStatus: 'verified',
+        });
+      }
+
+      enqueuePendingFireContribution({
+        id: `pfc_pot_${sessionNonce}`,
+        idempotencyKey: `manual_pot:${movementDate}:${effectiveAmountCents}:${linkedAccountId || 'none'}:${sessionNonce}`,
+        origin: 'manual_pot_contribution',
+        amountCents: effectiveAmountCents,
+        createdAtLocal: movementDate,
+        sourceMonthKey: movementDate.slice(0, 7),
+        note:
+          justification.trim() ||
+          (shouldDebit
+            ? 'Aporte em Liberdade (já descontado da conta)'
+            : 'Aporte em Liberdade para distribuir na Carteira FIRE'),
+        status: 'pending',
+      });
+
+      emitEvent('QUICK_LOG_ADDED', {
+        amountCents: effectiveAmountCents,
+        label: 'Aporte a distribuir em Liberdade',
+        referenceDate,
+      });
+      onClose();
+      return;
+    }
 
     onRecordMovement({
       potId: selectedPot.id,
@@ -146,7 +242,7 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
         movementType === 'internal_pot_transfer' ? targetPotId : undefined,
       type: movementType,
       amountCents: effectiveAmountCents,
-      date: date || referenceDate,
+      date: movementDate,
       justification: justification.trim() || undefined,
       linkedAccountId:
         movementType === 'contribution' || movementType === 'redemption'
@@ -226,7 +322,9 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
 
         {/* Seletor de Operação */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">
-          {MOVEMENT_TABS.map((tab) => {
+          {MOVEMENT_TABS.filter(
+            (tab) => !(isFreedomMirror && tab.type === 'mark_to_market'),
+          ).map((tab) => {
             const active = movementType === tab.type;
             return (
               <button
@@ -258,7 +356,14 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
               value={selectedPot.id}
               onChange={(e) => {
                 const nextId = e.target.value;
+                const nextPot = pots.find((p) => p.id === nextId);
                 setPotId(nextId);
+                if (
+                  nextPot?.pillar === 'freedom_p3' &&
+                  movementType === 'mark_to_market'
+                ) {
+                  setMovementType('contribution');
+                }
                 if (nextId === targetPotId) {
                   const other = pots.find((p) => p.id !== nextId);
                   setTargetPotId(other?.id ?? '');
@@ -268,7 +373,9 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
             >
               {pots.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} ({formatBRL(p.balanceCents)})
+                  {p.pillar === 'freedom_p3'
+                    ? `${p.name} (Carteira FIRE)`
+                    : `${p.name} (${formatBRL(p.balanceCents)})`}
                 </option>
               ))}
             </select>
@@ -388,6 +495,32 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
           </div>
         )}
 
+        {/* Aviso sereno quando Liberdade (Pote 3) é selecionado */}
+        {isFreedomMirror && (
+          <div
+            data-testid="pot-modal-freedom-notice"
+            className="rounded-2xl border border-[#10B981]/35 bg-[#10B981]/[0.07] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-[var(--text-primary)]"
+          >
+            <div className="flex items-start gap-2.5">
+              <Compass className="w-4 h-4 text-[#047857] dark:text-[#34D399] shrink-0 mt-0.5" />
+              <span>
+                {isFreedomHandledViaFireOnly
+                  ? 'Resgates, rendimentos e metas de Liberdade acontecem diretamente na Carteira FIRE para manter seus ETFs e impostos alinhados.'
+                  : 'Este valor entra na fila Aporte a distribuir para você investir entre os ativos da Carteira FIRE, sem gravar saldo paralelo nem debitar sua conta duas vezes.'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleGoFire}
+              data-testid="pot-modal-goto-fire-btn"
+              className="min-h-[36px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <span>Ir para Carteira FIRE</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Justificativa (obrigatória para resgate do Pote 1 Escudo) */}
         <label className="block space-y-1 text-xs">
           <span className="font-semibold text-[var(--text-secondary)]">
@@ -421,7 +554,7 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
           </p>
         )}
 
-        {!validation.valid && rawAmount.trim() !== '' && (
+        {!validation.valid && rawAmount.trim() !== '' && !isFreedomHandledViaFireOnly && (
           <div className="rounded-xl border border-[var(--pop-coral)]/40 bg-[var(--pop-coral)]/10 px-3 py-2 flex items-center gap-2 text-xs text-[var(--text-coral)]">
             <ShieldAlert className="w-4 h-4 shrink-0" />
             <span>{validation.reason}</span>
@@ -447,10 +580,11 @@ export const PotMovementModal: React.FC<PotMovementModalProps> = ({
           </button>
           <button
             type="submit"
-            disabled={!validation.valid}
+            disabled={!canSubmit}
+            data-testid="pot-movement-confirm-btn"
             className="min-h-[42px] px-5 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold hover:brightness-95 disabled:opacity-45 cursor-pointer"
           >
-            Confirmar Movimentação
+            {isFreedomMirror ? 'Enviar para Aporte a distribuir' : 'Confirmar Movimentação'}
           </button>
         </div>
       </form>

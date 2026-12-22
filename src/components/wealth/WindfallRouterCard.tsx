@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Split } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Sparkles, Split } from 'lucide-react';
 import { calculateWindfallAllocation } from '../../domain/shieldEngine';
 import { WINDFALL_PRESETS } from '../../domain/wealthCoupleHelpers';
 import type { Cents, ProfileMode, ShieldStatusResult } from '../../types/finance';
@@ -13,14 +13,17 @@ export interface WindfallRouterCardProps {
     totalWindfallCents: Cents,
     weights: [number, number, number],
   ) => void;
+  onGoToFirePortfolio?: () => void;
 }
 
 export const WindfallRouterCard: React.FC<WindfallRouterCardProps> = ({
   shieldStatus,
   profileMode = 'couple_standard',
   onExecuteWindfallSplit,
+  onGoToFirePortfolio,
 }) => {
   const [rawAmount, setRawAmount] = useState('5.000,00');
+  const [lastSentToFireCents, setLastSentToFireCents] = useState<Cents>(0);
   const [selectedPresetId, setSelectedPresetId] = useState<
     'shield_focus' | 'balanced' | 'acceleration'
   >(() => (shieldStatus.isShieldFloorBreached ? 'shield_focus' : 'balanced'));
@@ -51,6 +54,7 @@ export const WindfallRouterCard: React.FC<WindfallRouterCardProps> = ({
     e.preventDefault();
     if (amountCents <= 0) return;
     onExecuteWindfallSplit(amountCents, activePreset.weights);
+    setLastSentToFireCents(preview.coupleFreeAllocationCents);
   };
 
   const subtitleText =
@@ -60,7 +64,7 @@ export const WindfallRouterCard: React.FC<WindfallRouterCardProps> = ({
 
   return (
     <BentoCard
-      title="WindfallRouter · Recursos Extraordinários"
+      title="Renda Extra · Divisão entre os 3 Potes"
       subtitle={subtitleText}
     >
       <form onSubmit={handleDistribute} className="space-y-4">
@@ -137,13 +141,44 @@ export const WindfallRouterCard: React.FC<WindfallRouterCardProps> = ({
 
           <div className="bento-subcard p-3.5 space-y-0.5">
             <span className="text-xs text-[var(--text-secondary)]">
-              Pote 3 / Lazer ({activePreset.weights[2]}%)
+              Pote 3 · Liberdade ({activePreset.weights[2]}%)
             </span>
             <p className="text-lg font-bold tabular-nums text-[var(--text-emerald)]">
               {formatBRL(preview.coupleFreeAllocationCents)}
             </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              Vai para Aporte a distribuir na Carteira FIRE
+            </p>
           </div>
         </div>
+
+        {lastSentToFireCents > 0 && (
+          <div
+            data-testid="windfall-fire-queued-banner"
+            className="bento-subcard p-3.5 border-[#10B981]/35 bg-[#10B981]/[0.05] flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 text-xs text-[var(--text-primary)]">
+              <CheckCircle2 className="w-4 h-4 text-[#047857] dark:text-[#34D399] shrink-0" />
+              <span>
+                <strong className="tabular-nums">
+                  {formatBRL(lastSentToFireCents)}
+                </strong>{' '}
+                enviado para Aporte a distribuir, sem debitar sua conta em dobro.
+              </span>
+            </div>
+            {onGoToFirePortfolio && (
+              <button
+                type="button"
+                onClick={onGoToFirePortfolio}
+                data-testid="windfall-goto-fire-btn"
+                className="min-h-[40px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-95 cursor-pointer"
+              >
+                <span>Ir para Carteira FIRE</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-xs text-[var(--text-secondary)] inline-flex items-center gap-1.5">

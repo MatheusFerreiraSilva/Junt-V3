@@ -23,6 +23,7 @@ import {
   FirePortfolioProvider,
   type FirePortfolioSyncEnv,
 } from './context/FirePortfolioContext';
+import type { FirePortfolioPrefillAction } from './components/wealth/WealthProtocolXScreen';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
 // Telas secundárias carregadas sob demanda (Code-Splitting React.lazy)
@@ -100,6 +101,8 @@ const JuntoWorkspace: React.FC = () => {
   } = useFinanceUI();
 
   const [ledgerSectionTab, setLedgerSectionTab] = useState<FlowSubTab>('ledger');
+  const [prefillFireAction, setPrefillFireAction] =
+    useState<FirePortfolioPrefillAction | null>(null);
   const { visibilityFlags } = snapshot;
 
   const handleNavigateFlow = (tab: FlowSubTab = 'ledger') => {
@@ -175,7 +178,11 @@ const JuntoWorkspace: React.FC = () => {
                   <LazyModuleFallback variant="screen" label="Patrimônio e 3 Potes" />
                 }
               >
-                <LazyWealthProtocolXScreen subModule={activeSubModule} />
+                <LazyWealthProtocolXScreen
+                  subModule={activeSubModule}
+                  prefillFireAction={prefillFireAction}
+                  onSetPrefillFireAction={setPrefillFireAction}
+                />
               </Suspense>
             )}
 

@@ -18,6 +18,7 @@ export interface WindfallRouterViewProps {
     weights: [number, number, number],
   ) => void;
   onOpenPrefilledPot1Deposit: (amountCents: Cents) => void;
+  onGoToFirePortfolio?: () => void;
 }
 
 export const WindfallRouterView: React.FC<WindfallRouterViewProps> = ({
@@ -26,6 +27,7 @@ export const WindfallRouterView: React.FC<WindfallRouterViewProps> = ({
   suggestedWindfallCents,
   onExecuteWindfallSplit,
   onOpenPrefilledPot1Deposit,
+  onGoToFirePortfolio,
 }) => {
   const recommendedBaseCents =
     suggestedWindfallCents > 0 ? suggestedWindfallCents : 200_000;
@@ -36,6 +38,7 @@ export const WindfallRouterView: React.FC<WindfallRouterViewProps> = ({
         shieldStatus={shieldStatus}
         profileMode={profileMode}
         onExecuteWindfallSplit={onExecuteWindfallSplit}
+        onGoToFirePortfolio={onGoToFirePortfolio}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

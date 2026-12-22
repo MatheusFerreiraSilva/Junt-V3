@@ -25,6 +25,7 @@ import { runFireSkeletonAndInvariantsSelfTests } from './fireSkeletonAndInvarian
 import { runFireWhatIfSandboxSelfTests } from './fireWhatIfSandbox.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runFreedomFireBridgeSelfTests } from './freedomFireBridge.selftest';
+import { runFreedomFireUiContractsSelfTests } from './freedomFireUiContracts.selftest';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
 import { runMonthlyClosingEngineSelfTests } from './monthlyClosingEngine.selftest';
 import { runMotionAndLauncherSelfTests } from './motionAndLauncher.selftest';
@@ -76,7 +77,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 52 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-06)
+ * Executa todas as 53 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-07)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -138,6 +139,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V3-04 — Engine Dinheiro da Família (Pool Sem Acerto, splitPayments, Migração Idempotente & Refino)', run: runFamilyPoolEngineSelfTests },
     { name: 'Etapa V3-05 — UI Dinheiro da Família (Cards, Divisão entre Bancos, Modo Antigo & Refino)', run: runFamilyPoolUiContractsSelfTests },
     { name: 'Etapa V3-06 — Engine Liberdade = Carteira FIRE (Zero Dupla Contagem, Migração Assistida & Fila Idempotente)', run: runFreedomFireBridgeSelfTests },
+    { name: 'Etapa V3-07 — UI Liberdade = Carteira FIRE, Fila Pendente & Contratos Refino V3', run: runFreedomFireUiContractsSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {
