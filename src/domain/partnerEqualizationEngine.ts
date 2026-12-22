@@ -15,6 +15,10 @@ import {
   safeAdd,
   safeSub,
 } from '../utils/currency';
+import {
+  FAMILY_POOL_COPY,
+  isFamilyPoolMode,
+} from './familyPoolHelpers';
 import { projectAllInstallmentsForMonth } from './occurrenceProjection';
 import {
   resolveHouseholdPartners,
@@ -74,11 +78,36 @@ export function calculatePartnerEqualization({
 
   const sharedItems: SharedExpenseItem[] = [];
 
+  const familyPoolActive = isFamilyPoolMode(household);
+
   for (const tx of transactions) {
     if (tx.monthKey !== targetMonth) continue;
     if (tx.type !== 'expense') continue;
     if (tx.isProgrammed) continue;
     if (tx.installmentPurchaseId) continue;
+
+    if (
+      familyPoolActive &&
+      tx.scope === 'couple' &&
+      tx.splitPayments &&
+      tx.splitPayments.length > 0
+    ) {
+      const legsSum = tx.splitPayments.reduce(
+        (acc, leg) => safeAdd(acc, Math.max(0, Math.round(leg.amountCents))),
+        0,
+      );
+      if (legsSum === tx.amountCents && tx.amountCents > 0) {
+        for (const leg of tx.splitPayments) {
+          if (leg.amountCents <= 0) continue;
+          sharedItems.push({
+            amountCents: leg.amountCents,
+            categoryId: tx.categoryId,
+            paidByUid: leg.ownerId ?? tx.paidByUid,
+          });
+        }
+        continue;
+      }
+    }
 
     if (tx.splits && tx.splits.length > 0) {
       for (const split of tx.splits) {
@@ -127,6 +156,34 @@ export function calculatePartnerEqualization({
     } else {
       paidByPartnerACents = safeAdd(paidByPartnerACents, item.amountCents);
     }
+  }
+
+  if (familyPoolActive) {
+    const paidRatioA =
+      totalSharedCents > 0 ? paidByPartnerACents / totalSharedCents : 0.5;
+    return {
+      enabled: true,
+      monthKey: targetMonth,
+      totalSharedExpenseCents: totalSharedCents,
+      totalSharedCents,
+      partnerAPaidCents: paidByPartnerACents,
+      partnerBPaidCents: paidByPartnerBCents,
+      paidByPartnerACents,
+      paidByPartnerBCents,
+      partnerADueCents: paidByPartnerACents,
+      partnerBDueCents: paidByPartnerBCents,
+      dueQuotaPartnerACents: paidByPartnerACents,
+      dueQuotaPartnerBCents: paidByPartnerBCents,
+      partnerAWeight: paidRatioA,
+      balanceDeltaACents: 0,
+      settlementBalancePartnerACents: 0,
+      debtorRole: 'settled',
+      creditorRole: 'settled',
+      debtorUid: null,
+      creditorUid: null,
+      settlementAmountCents: 0,
+      transferAmountCents: 0,
+    };
   }
 
   let dueQuotaPartnerACents: Cents = 0;
@@ -231,8 +288,14 @@ export function buildCopilotWhatsAppSummary({
   const nameA = partnerA?.name ?? 'Parceiro(a) A';
   const nameB = partnerB?.name ?? 'Parceiro(a) B';
 
-  let settlementLine = 'Acerto do mês: tudo quitado entre vocês!';
-  if (equalization.enabled && equalization.transferAmountCents > 0) {
+  let settlementLine = isFamilyPoolMode(household)
+    ? FAMILY_POOL_COPY.whatsappLine
+    : 'Acerto do mês: tudo quitado entre vocês!';
+  if (
+    !isFamilyPoolMode(household) &&
+    equalization.enabled &&
+    equalization.transferAmountCents > 0
+  ) {
     const debtorName =
       equalization.debtorRole === 'partnerA' ? nameA : nameB;
     const creditorName =
@@ -240,13 +303,18 @@ export function buildCopilotWhatsAppSummary({
     settlementLine = `Acerto do mês: ${debtorName} transfere ${formatBRL(equalization.transferAmountCents)} para ${creditorName}.`;
   }
 
+  const visibleAgreements = isFamilyPoolMode(household)
+    ? agreements.filter((a) => a.ruleType !== 'split_rule')
+    : agreements;
   const agreementsBlock =
-    agreements.length > 0
-      ? agreements
+    visibleAgreements.length > 0
+      ? visibleAgreements
           .slice(0, 4)
           .map((a) => `• ${a.title}: ${a.valueLabel}`)
           .join('\n')
-      : '• Nenhum combinado registrado ainda.';
+      : isFamilyPoolMode(household)
+        ? '• Sem acerto entre vocês — tudo soma no caixa da família.'
+        : '• Nenhum combinado registrado ainda.';
 
   return [
     `Resumo Juntô (${targetMonth}) — ${household.name}`,

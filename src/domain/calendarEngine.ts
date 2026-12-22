@@ -15,6 +15,7 @@ import type {
 } from '../types/finance';
 import { allocateByWeights, safeAdd, safeSub } from '../utils/currency';
 import { buildInvoiceTripartiteSummary } from './creditDebitEngine';
+import { isFamilyPoolMode } from './familyPoolHelpers';
 import { getDaysInMonth } from './occurrenceProjection';
 import { resolveShiftExpectedNetCents } from './shiftsEngine';
 import {
@@ -67,6 +68,8 @@ function resolveOpeningAccountBalanceForScope(
           scope === 'partnerA' ? sign * (shareA ?? 0) : sign * (shareB ?? 0),
         );
       }
+    } else if (scope === 'couple' && isFamilyPoolMode(household)) {
+      total = safeAdd(total, bal);
     } else if (scope === 'partnerA' && partnerA && acc.ownerUid === partnerA.uid) {
       total = safeAdd(total, bal);
     } else if (scope === 'partnerB' && partnerB && acc.ownerUid === partnerB.uid) {

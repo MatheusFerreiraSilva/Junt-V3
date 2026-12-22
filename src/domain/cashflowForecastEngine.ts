@@ -18,6 +18,7 @@ import {
   safeSub,
   sanitizeNumber,
 } from '../utils/currency';
+import { isFamilyPoolMode } from './familyPoolHelpers';
 import {
   addMonthsToMonthKey,
   projectAllInstallmentsForMonth,
@@ -73,6 +74,8 @@ function resolveOpeningCashForScope(
           scope === 'partnerA' ? sign * (shareA ?? 0) : sign * (shareB ?? 0),
         );
       }
+    } else if (scope === 'couple' && isFamilyPoolMode(household)) {
+      total = safeAdd(total, bal);
     } else if (scope === 'partnerA' && partnerA && acc.ownerUid === partnerA.uid) {
       total = safeAdd(total, bal);
     } else if (scope === 'partnerB' && partnerB && acc.ownerUid === partnerB.uid) {

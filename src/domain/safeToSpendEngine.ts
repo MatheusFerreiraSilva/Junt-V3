@@ -19,6 +19,7 @@ import {
   safeDivCents,
   safeSub,
 } from '../utils/currency';
+import { isFamilyPoolMode } from './familyPoolHelpers';
 import { getDaysInMonth, projectAllInstallmentsForMonth } from './occurrenceProjection';
 import {
   resolveAmountForScope,
@@ -67,7 +68,7 @@ function resolveAccountInitialBalanceForScope(
   }
 
   if (scope === 'couple') {
-    return 0;
+    return isFamilyPoolMode(household) ? balance : 0;
   }
 
   if (scope === 'partnerA' && partnerA && account.ownerUid === partnerA.uid) {

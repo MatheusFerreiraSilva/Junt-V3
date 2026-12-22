@@ -1171,3 +1171,9 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **`src/context/FirePortfolioContext.tsx` + `src/App.tsx`:** `FirePortfolioProvider` recebe `syncEnv` opcional via `FirePortfolioSyncBridge` em `App.tsx`, mantendo `FinanceContext.tsx` intacto (`+0 B`) e com cleanup seguro de `online`/`offline`/`visibilitychange`.
 - **Suítes #48 e #49** registradas em `src/domain/runAllSelfTests.ts` (`49/49` suítes).
 
+## Adendo V3-04 — Engine do Dinheiro da Família (`2026-12-21` · `50/50` Suítes · `26/26` Leis)
+- **`src/domain/familyPoolHelpers.ts`:** módulo puro com dicionário Refino (`Dinheiro da Família`, `Divisão entre bancos`, `Sem acerto entre vocês`), `isFamilyPoolMode`, `migrateHouseholdSettingsToFamilyPool` (idempotente preservando `migratedFromSplitMode` e `legacySplitOptIn`), `normalizeAndValidateSplitPayments` (soma inteira exata, agrega contas duplicadas, rejeita valores inválidos/desconhecidos), `resolveTransactionBankDeltas`, `applyBankDeltasToAccounts` e `computeFamilyCashPoolSummary`.
+- **Contas e Ledger:** `splitPayments` permite conciliação bancária exata em múltiplas contas contando a despesa 1× no ledger com badge `Divisão entre bancos`; no modo `family_pool`, `safeToSpendEngine.ts`, `calendarEngine.ts` e `cashflowForecastEngine.ts` somam todas as contas operacionais não-cofre no escopo `couple`.
+- **Equalização & Leis:** `partnerEqualizationEngine.ts` mantém atribuição informativa preservando Lei #8 (`dueQuota = paidBy`, `settlementAmountCents = 0`, `debtorRole = 'settled'`); Lei #1 em `runtimeInvariantAudit.ts` audita conservação exata de `splitPayments`.
+- **Suíte #50** (`src/domain/familyPoolEngine.selftest.ts`) registrada em `src/domain/runAllSelfTests.ts` (`50/50` suítes).
+

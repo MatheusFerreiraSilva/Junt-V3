@@ -27,6 +27,7 @@ export interface PartnerEqualizationCardProps {
 }
 
 const SPLIT_RULE_LABELS = {
+  family_pool: 'Dinheiro da Família',
   '50_50': 'Rateio 50/50',
   proportional: 'Proporcional à renda',
   custom_category: 'Personalizado por categoria',

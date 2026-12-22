@@ -10,6 +10,7 @@ import type {
   Transaction,
 } from '../types/finance';
 import { formatBRL, sanitizeNumber } from '../utils/currency';
+import { isFamilyPoolMode } from './familyPoolHelpers';
 import { resolveHouseholdPartners } from './unifiedLedger';
 
 export interface WindfallPreset {
@@ -199,6 +200,7 @@ export function buildPartnerSettlementTransactionParams(params: {
 }): Omit<Transaction, 'id' | 'householdId' | 'monthKey' | 'createdAt'> | null {
   const { household, accounts, equalization, referenceDate } = params;
   if (
+    isFamilyPoolMode(household) ||
     !equalization.enabled ||
     equalization.transferAmountCents <= 0 ||
     !equalization.debtorUid ||

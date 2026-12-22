@@ -58,7 +58,8 @@ Toda cópia visível ao usuário deve usar português do Brasil simples, humano 
   - `[x]` `V3-02`: Lembrete local de backup (`backupReminderHelpers.ts` + Suíte #47 + `BackupReminderBanner` com regra iPhone/Safari e supressão em modais/Sala de Cinema), blindagem extra dos gráficos SVG e clarificação do cartão de resumo para WhatsApp.
 - **Rodada 2 (`V3-03` · Protocolo 16: Sync FIRE Suave & Ponte de Leitura) `[x]`**
   - `[x]` `V3-03`: Controlador puro `fireAutoSyncController.ts` (opt-in, espera 2,5 s, envio único, dedupe, fila offline, backoff `5s → 15s → 45s → 120s` e escolha humana em conflitos), ponte de leitura `familyFinancialSnapshot.ts` + `useFamilyFinancialSnapshot.ts` (Pote 3 vs. FIRE sem dupla contagem), cobertura parcial no `BackupReminderBanner`, painel atualizado em `CoupleSyncView.tsx` & Suítes #48 e #49 (`49/49` suítes, `26/26` leis).
-- **Rodada 3 (`V3-04` · Dinheiro da Família) `[ ]`** — Rateio e equalização refinados sobre a ponte de leitura.
+- **Rodada 3 (`V3-04` · Protocolo 17: Engine do Dinheiro da Família) `[x]`**
+  - `[x]` `V3-04`: `familyPoolHelpers.ts`, `SplitPaymentLeg` / `splitPayments` (conciliação bancária multi-conta contada 1× no ledger com badge `Divisão entre bancos`), modo `family_pool` (`Dinheiro da Família` · `Sem acerto entre vocês`, caixa conjunto somando contas operacionais, `settlementAmountCents = 0`, `buildPartnerSettlementTransactionParams` retornando `null`), migração idempotente preservando `legacySplitOptIn` e `migratedFromSplitMode`, validação em `runtimeInvariantAudit.ts` (Leis #1 e #8), atualização do resumo WhatsApp/Ritual/Snapshot & Suíte #50 (`50/50` suítes, `26/26` leis).
 - **Rodada 4 (`V3-06`) `[ ]`** — Comparativo mensal silencioso (mês atual vs. média móvel de 3 meses em `Cents`).
 - **Rodada 5 (`V3-07`) `[ ]`** — Metas do casal e Potes com marcos intermediários visuais em `Bps`.
 - **Rodada 6 (`V3-08`) `[ ]`** — Evolução do Ritual do Café com histórico comparável de fechamentos anteriores.

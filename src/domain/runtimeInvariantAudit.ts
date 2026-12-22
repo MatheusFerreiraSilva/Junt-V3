@@ -15,6 +15,10 @@ import {
   createDefaultFirePortfolioState,
   sumPillarTargetWeightsBps,
 } from './firePortfolioDefaults';
+import {
+  isFamilyPoolMode,
+  normalizeAndValidateSplitPayments,
+} from './familyPoolHelpers';
 import { resolveHouseholdPartners } from './unifiedLedger';
 import { auditShieldLiquidityGuard } from './wealthProjectionEngine';
 
@@ -88,11 +92,17 @@ export function auditSnapshotInvariants(
       isFiniteInt(s.deductionsOrGlosasCents) &&
       isFiniteInt(s.netReceivedCents),
   );
+  const allTxSplitPaymentsValid = state.transactions.every((t) => {
+    if (!t.splitPayments || t.splitPayments.length === 0) return true;
+    return normalizeAndValidateSplitPayments(t.amountCents, t.splitPayments)
+      .valid;
+  });
   const law1Passed =
     isFiniteInt(safeToSpend.safeToSpendCents) &&
     isFiniteInt(safeToSpend.availableIncomeCents) &&
     allAccountsInt &&
     allTxInt &&
+    allTxSplitPaymentsValid &&
     allInstallmentsInt &&
     allPotsInt &&
     allShiftsInt;
@@ -195,9 +205,15 @@ export function auditSnapshotInvariants(
       equalization.partnerADueCents,
       equalization.partnerBDueCents,
     );
+    const familyPoolZeroDebtOk = !isFamilyPoolMode(state.household)
+      ? true
+      : equalization.settlementAmountCents === 0 &&
+        equalization.transferAmountCents === 0 &&
+        equalization.debtorRole === 'settled';
     law8Passed =
       Math.abs(weightsSum - 1) <= 0.001 &&
-      dueTotal === equalization.totalSharedCents;
+      dueTotal === equalization.totalSharedCents &&
+      familyPoolZeroDebtOk;
   }
 
   // Lei 9: Soma Zero em Transferências Internas
@@ -428,9 +444,11 @@ export function auditSnapshotInvariants(
       lawNumber: 8,
       title: 'Lei #8 — Combinados & Pesos de Rateio',
       passed: law8Passed,
-      detail: equalization.enabled
-        ? `Pesos=${((partnerA?.incomeWeight ?? 0) * 100).toFixed(0)}%/${((partnerB?.incomeWeight ?? 0) * 100).toFixed(0)}% | Compartilhado=${equalization.totalSharedCents}c`
-        : 'Modo solo ou membro único: equalização neutra.',
+      detail: isFamilyPoolMode(state.household)
+        ? `Dinheiro da Família · Sem acerto entre vocês | Fluxo=${equalization.totalSharedCents}c`
+        : equalization.enabled
+          ? `Pesos=${((partnerA?.incomeWeight ?? 0) * 100).toFixed(0)}%/${((partnerB?.incomeWeight ?? 0) * 100).toFixed(0)}% | Compartilhado=${equalization.totalSharedCents}c`
+          : 'Modo solo ou membro único: equalização neutra.',
     },
     {
       lawNumber: 9,

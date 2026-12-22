@@ -1,5 +1,6 @@
 import type { SeedScenarioKey } from '../data/seedHouseholdData';
 import { normalizeDopamineProfile } from '../domain/dopamineDirector';
+import { migrateHouseholdSettingsToFamilyPool } from '../domain/familyPoolHelpers';
 import type {
   BudgetElasticityConfig,
   CompoundProjectionConfig,
@@ -290,12 +291,12 @@ export function migrateSnapshotToV2(
     ...input,
     household: {
       ...input.household,
-      settings: {
+      settings: migrateHouseholdSettingsToFamilyPool({
         ...input.household.settings,
         defaultAnnualInflationBps,
         learnedMerchantCategories,
         elasticityConfig,
-      },
+      }),
     },
     pots: migratedPots,
     recurringRules: Array.isArray(input.recurringRules)

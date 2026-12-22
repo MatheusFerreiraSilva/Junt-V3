@@ -50,7 +50,11 @@ export type MascotMood =
   | 'mountain_sweating'
   | 'coral_alert';
 
-export type SplitRuleMode = '50_50' | 'proportional' | 'custom_category';
+export type SplitRuleMode =
+  | 'family_pool'
+  | '50_50'
+  | 'proportional'
+  | 'custom_category';
 
 export type TaxRegimeType =
   | 'pf_carne_leao'
@@ -96,6 +100,10 @@ export interface HouseholdSettings {
   defaultAnnualInflationBps?: BasisPoints;
   /** Configuração de elasticidade 60/30/10 e políticas de rollover entre ciclos (Protocolo ROLLOVER). */
   elasticityConfig?: BudgetElasticityConfig;
+  /** Registra o modo legado de origem quando a casa foi migrada automaticamente para Dinheiro da Família (V3-04). */
+  migratedFromSplitMode?: 'proportional' | 'equal' | null;
+  /** Quando true, mantém a escolha explícita do casal por um modo legado de divisão entre parceiros (V3-04). */
+  legacySplitOptIn?: boolean;
 }
 
 export interface Household {
@@ -161,6 +169,12 @@ export interface PurchaseSplit {
   note?: string;
 }
 
+export interface SplitPaymentLeg {
+  accountId: string;
+  amountCents: Cents;
+  ownerId?: string;
+}
+
 export interface Transaction {
   id: string;
   householdId: string;
@@ -180,6 +194,8 @@ export interface Transaction {
   scope: ViewScope;
   /** Invariante: se presente, soma de `splits.amountCents` === `amountCents`. */
   splits?: PurchaseSplit[];
+  /** Divisão entre bancos: quando presente, soma de `splitPayments.amountCents` === `amountCents` (V3-04). */
+  splitPayments?: SplitPaymentLeg[];
   installmentPurchaseId?: string;
   installmentNumber?: number;
   isProgrammed?: boolean;

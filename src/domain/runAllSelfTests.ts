@@ -13,6 +13,7 @@ import { runDopamineAudioAndVisualContractsSelfTests } from './dopamineAudioAndV
 import { runDopamineDirectorSelfTests } from './dopamineDirector.selftest';
 import { runFlowChartsViewHelpersSelfTests } from './flowChartsViewHelpers.selftest';
 import { runFamilyFinancialSnapshotSelfTests } from './familyFinancialSnapshot.selftest';
+import { runFamilyPoolEngineSelfTests } from './familyPoolEngine.selftest';
 import { runFireAutoSyncControllerSelfTests } from './fireAutoSyncController.selftest';
 import { runFireExecutionAndWithdrawalUiSelfTests } from './fireExecutionAndWithdrawalUi.selftest';
 import { runFireFreedomUiHelpersSelfTests } from './fireFreedomUiHelpers.selftest';
@@ -73,7 +74,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 49 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-03)
+ * Executa todas as 50 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-04)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -132,6 +133,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V3-02 — Lembrete Local de Backup, Calendário Local & Regra iPhone/Safari', run: runBackupReminderHelpersSelfTests },
     { name: 'Etapa V3-03 — Controlador Auto-Sync Suave FIRE (Opt-in, Debounce, Single-flight, Backoff & Conflito)', run: runFireAutoSyncControllerSelfTests },
     { name: 'Etapa V3-03 — Ponte de Leitura Unificada da Família (Pote 3 vs. FIRE, Sem Dupla Contagem)', run: runFamilyFinancialSnapshotSelfTests },
+    { name: 'Etapa V3-04 — Engine Dinheiro da Família (Pool Sem Acerto, splitPayments, Migração Idempotente & Refino)', run: runFamilyPoolEngineSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

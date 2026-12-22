@@ -25,6 +25,11 @@ import {
   normalizeDopamineProfile,
 } from '../domain/dopamineDirector';
 import {
+  applyBankDeltasToAccounts,
+  normalizeAndValidateSplitPayments,
+  resolveTransactionBankDeltas,
+} from '../domain/familyPoolHelpers';
+import {
   mapLegacyDestinationToModule,
   mapModuleToLegacyDestination,
   resolveDefaultSubModule,
@@ -417,42 +422,8 @@ function applySettledTransactionToAccounts(
   tx: Transaction,
   directionSign: 1 | -1,
 ): DomainSnapshotInput['accounts'] {
-  if (!tx.isSettled || tx.paymentMethod === 'credit') {
-    return accounts;
-  }
-
-  const delta = Math.round(sanitizeNumber(tx.amountCents, 0)) * directionSign;
-  if (delta === 0) return accounts;
-
-  return accounts.map((acc) => {
-    if (tx.type === 'income' && acc.id === tx.accountId) {
-      return {
-        ...acc,
-        currentBalanceCents: safeAdd(acc.currentBalanceCents, delta),
-      };
-    }
-    if (tx.type === 'expense' && acc.id === tx.accountId) {
-      return {
-        ...acc,
-        currentBalanceCents: safeSub(acc.currentBalanceCents, delta),
-      };
-    }
-    if (tx.type === 'internal_transfer') {
-      if (acc.id === tx.accountId) {
-        return {
-          ...acc,
-          currentBalanceCents: safeSub(acc.currentBalanceCents, delta),
-        };
-      }
-      if (acc.id === tx.targetAccountId) {
-        return {
-          ...acc,
-          currentBalanceCents: safeAdd(acc.currentBalanceCents, delta),
-        };
-      }
-    }
-    return acc;
-  });
+  const deltas = resolveTransactionBankDeltas(tx, directionSign);
+  return applyBankDeltasToAccounts(accounts, deltas);
 }
 
 export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -910,6 +881,23 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
         validatedSplits = cleanSplits;
       }
 
+      let validatedSplitPayments = input.splitPayments;
+      if (validatedSplitPayments && validatedSplitPayments.length > 0) {
+        const accountIds = new Set(stateRef.current.accounts.map((a) => a.id));
+        const check = normalizeAndValidateSplitPayments(
+          safeAmount,
+          validatedSplitPayments,
+          accountIds,
+        );
+        if (!check.valid) {
+          throw new Error(
+            check.reason ??
+              'A soma da divisão entre bancos deve ser exatamente igual ao valor total.',
+          );
+        }
+        validatedSplitPayments = check.legs;
+      }
+
       const monthKey = input.date.slice(0, 7);
       const newTx: Transaction = {
         ...input,
@@ -918,6 +906,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
         amountCents: safeAmount,
         monthKey,
         splits: validatedSplits,
+        ...(validatedSplitPayments && validatedSplitPayments.length > 0
+          ? { splitPayments: validatedSplitPayments }
+          : {}),
         createdAt: new Date().toISOString(),
       };
 
@@ -949,9 +940,34 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
           existing,
           -1,
         );
+        const nextAmount =
+          patch.amountCents !== undefined
+            ? Math.max(0, Math.round(sanitizeNumber(patch.amountCents, existing.amountCents)))
+            : existing.amountCents;
+        const candidateSplitPayments =
+          patch.splitPayments !== undefined
+            ? patch.splitPayments
+            : existing.splitPayments;
+        let normalizedSplitPayments = candidateSplitPayments;
+        if (candidateSplitPayments && candidateSplitPayments.length > 0) {
+          const accountIds = new Set(prev.accounts.map((a) => a.id));
+          const check = normalizeAndValidateSplitPayments(
+            nextAmount,
+            candidateSplitPayments,
+            accountIds,
+          );
+          if (!check.valid) {
+            return prev;
+          }
+          normalizedSplitPayments = check.legs;
+        }
         const updated: Transaction = {
           ...existing,
           ...patch,
+          amountCents: nextAmount,
+          ...(normalizedSplitPayments && normalizedSplitPayments.length > 0
+            ? { splitPayments: normalizedSplitPayments }
+            : { splitPayments: undefined }),
           monthKey: patch.date ? patch.date.slice(0, 7) : existing.monthKey,
         };
         nextAccounts = applySettledTransactionToAccounts(
@@ -2065,6 +2081,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       baseSnapshot.household.profileMode = profileMode;
       baseSnapshot.household.experienceTier = experienceTier;
       baseSnapshot.household.settings.splitRuleMode = splitRuleMode;
+      baseSnapshot.household.settings.legacySplitOptIn =
+        splitRuleMode !== 'family_pool';
       baseSnapshot.household.updatedAt = new Date().toISOString();
 
       const { partnerA, partnerB } = resolveHouseholdPartners(

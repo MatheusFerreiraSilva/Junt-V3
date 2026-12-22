@@ -20,6 +20,10 @@ import type {
 import type { Bps, FirePortfolioState } from '../types/fire';
 import { safeAdd, safeSub, sanitizeNumber } from '../utils/currency';
 import { getTodayLocalDate } from './backupReminderHelpers';
+import {
+  FAMILY_POOL_COPY,
+  isFamilyPoolMode,
+} from './familyPoolHelpers';
 
 export const FAMILY_FINANCIAL_SNAPSHOT_SCHEMA_VERSION = 'v3-bridge-1' as const;
 
@@ -52,6 +56,9 @@ export interface FamilyFinancialSnapshot {
     billReserveVaultCents: Cents;
     rawNetBalanceCents: Cents;
     deficitCents: Cents;
+    isFamilyPoolMode: boolean;
+    poolModeLabel: string;
+    poolSettlementLabel: string;
   };
   potsAndFireBridge: {
     pot1ShieldCents: Cents;
@@ -141,6 +148,7 @@ export function buildFamilyFinancialSnapshot(
     0,
   );
 
+  const familyPoolActive = isFamilyPoolMode(state.household);
   const cashAndPool = Object.freeze({
     safeToSpendCents: toSafeCents(safeToSpend.safeToSpendCents),
     totalBankCashCents: toSafeCents(totalBankCashCents),
@@ -148,6 +156,13 @@ export function buildFamilyFinancialSnapshot(
     billReserveVaultCents: toNonNegativeCents(safeToSpend.billReserveVaultCents),
     rawNetBalanceCents: toSafeCents(safeToSpend.rawNetBalanceCents),
     deficitCents: toNonNegativeCents(safeToSpend.deficitCents),
+    isFamilyPoolMode: familyPoolActive,
+    poolModeLabel: familyPoolActive
+      ? FAMILY_POOL_COPY.modeLabel
+      : 'Divisão entre parceiros',
+    poolSettlementLabel: familyPoolActive
+      ? FAMILY_POOL_COPY.noSettlementLabel
+      : 'Acerto opcional ativo',
   });
 
   // 2. Ponte explícita Pote 3 <-> Carteira FIRE (zero dupla contagem!)

@@ -17,9 +17,11 @@ import type {
   MonthKey,
   MonthlyClosingRecord,
   ProfileMode,
+  SplitRuleMode,
 } from '../types/finance';
 import { formatBRL, safeAdd, safeSub, sanitizeNumber } from '../utils/currency';
 import { normalizeDopamineProfile } from './dopamineDirector';
+import { FAMILY_POOL_COPY } from './familyPoolHelpers';
 import {
   buildMonthlyClosingCommitPlan,
   buildMonthlyClosingRitualPreview,
@@ -109,6 +111,7 @@ export interface CoffeeRitualWhatsAppSummaryInput {
   coupleAction: CoffeeRitualCoupleAction;
   elasticityMode: BudgetElasticityMode;
   intentionNote?: string;
+  splitRuleMode?: SplitRuleMode;
 }
 
 const MONTH_NAMES_PT: readonly string[] = [
@@ -483,7 +486,9 @@ export function generateCoffeeRitualWhatsAppText(
     lines.push(`Protegido de impulsos (48h): ${formatBRL(cleanSavedImpulse)}`);
   }
 
-  if (cleanCouple > 0 && input.couplePayerName && input.coupleReceiverName) {
+  if (input.splitRuleMode === 'family_pool' && input.profileMode !== 'individual_solo') {
+    lines.push(FAMILY_POOL_COPY.whatsappLine);
+  } else if (cleanCouple > 0 && input.couplePayerName && input.coupleReceiverName) {
     if (input.coupleAction === 'mark_settled') {
       lines.push(
         `Acerto: ${input.couplePayerName} → ${input.coupleReceiverName} (${formatBRL(cleanCouple)}) marcado como acertado.`,
@@ -494,7 +499,7 @@ export function generateCoffeeRitualWhatsAppText(
       );
     }
   } else if (input.profileMode !== 'individual_solo') {
-    lines.push('Acerto: tudo certinho entre nós.');
+    lines.push(FAMILY_POOL_COPY.noSettlementLabel + '.');
   }
 
   lines.push('');

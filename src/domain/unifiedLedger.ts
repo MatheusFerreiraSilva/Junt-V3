@@ -230,6 +230,9 @@ function resolveTransactionBadge(tx: Transaction): string | undefined {
   ) {
     return 'Transferência Interna';
   }
+  if (tx.splitPayments && tx.splitPayments.length > 1) {
+    return 'Divisão entre bancos';
+  }
   if (tx.splits && tx.splits.length > 0) {
     return 'Rateio Misto';
   }
