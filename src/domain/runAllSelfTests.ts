@@ -44,6 +44,7 @@ import { runRecurringEngineSelfTests } from './recurringEngine.selftest';
 import { runRefinoCopyContractSelfTests } from './refinoCopyContract.selftest';
 import { runReleaseReadinessContractsSelfTests } from './releaseReadinessContracts.selftest';
 import { runRolloverEngineSelfTests } from './rolloverEngine.selftest';
+import { runSpendingTruthEngineSelfTests } from './spendingTruthEngine.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
 import { runSyncAndSecurityHelpersSelfTests } from './syncAndSecurityHelpers.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
@@ -77,7 +78,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 53 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-07)
+ * Executa todas as 54 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-08)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -140,6 +141,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V3-05 — UI Dinheiro da Família (Cards, Divisão entre Bancos, Modo Antigo & Refino)', run: runFamilyPoolUiContractsSelfTests },
     { name: 'Etapa V3-06 — Engine Liberdade = Carteira FIRE (Zero Dupla Contagem, Migração Assistida & Fila Idempotente)', run: runFreedomFireBridgeSelfTests },
     { name: 'Etapa V3-07 — UI Liberdade = Carteira FIRE, Fila Pendente & Contratos Refino V3', run: runFreedomFireUiContractsSelfTests },
+    { name: 'Etapa V3-08 — Engine 3 Pilares: Gasto Real, Gasto Programado & Guardado para Fatura', run: runSpendingTruthEngineSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

@@ -1190,4 +1190,19 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Contextos desacoplados (zero import circular):** `FinanceContext.tsx` adiciona 4 ações mínimas (`enqueuePendingFireContribution`, `markFireContributionAllocated`, `cancelFireContribution`, `savePot3FireMigrationRecord`); `FirePortfolioContext.tsx` expõe `portfolioSummary` derivado sem tocar em auto-sync/debounce/conflitos.
 - **Auditoria & Suíte #52:** `auditFreedomFireBridgeRule` integrado à Lei #23 em `runtimeInvariantAudit.ts` (mantendo `26/26` Leis) e `src/domain/freedomFireBridge.selftest.ts` registrada em `src/domain/runAllSelfTests.ts` (`52/52` suítes).
 
+## Adendo V3-07 — Telas Liberdade = Carteira FIRE (`2026-12-22` · `53/53` Suítes · `26/26` Leis)
+- **`src/domain/freedomFireViewHelpers.ts`:** helpers puros para espelho do Pote 3, migração assistida idempotente e fila `Em trânsito para a Carteira FIRE`.
+- **Componentes em `src/components/wealth/`:** `Pot3MirrorCard.tsx` (espelho somente leitura da Carteira FIRE), `Pot3MigrationBanner.tsx` (grade `lg:grid-cols-3` equilibrada com 3 opções de migração) e `PendingFireQueueCard.tsx` (fila `Aporte a distribuir`).
+- **Correções de consistência de estado:** `App.tsx` eleva `prefillFireAction` (`FirePortfolioPrefillAction`) preservando o pré-preenchimento ao alternar entre `3 Potes` e `Carteira FIRE`; `SuperTabHubScreen.tsx` consome `useFamilyFinancialSnapshot().potsAndFireBridge.totalNetWorthOfficialCents` no pulso do card `3 Potes & Metas` (zero dupla contagem com o Pote 3 antigo).
+- **Suíte #53:** `src/domain/freedomFireUiContracts.selftest.ts` registrada em `runAllSelfTests.ts` (`53/53` suítes · `26/26` Leis).
+
+## Adendo V3-08 — Engine Gasto Real, Gasto Programado e Guardado para Fatura (`2026-12-22` · `54/54` Suítes · `26/26` Leis)
+- **`src/types/finance.ts`:** campos opcionais `isOutlier?: boolean` e `outlierReason?: string` em `Transaction`; tipos `PlannedExpenseStatus`, `PlannedExpenseConfirmation`, `InvoiceReserveMode` e `InvoiceReserveEntry`; mapas opcionais `plannedExpenseConfirmations` e `invoiceReserves` em `DomainSnapshotInput`.
+- **`src/domain/spendingTruthEngine.ts` (puro, centavos inteiros + `bps`, datas locais `AAAA-MM-DD`, zero `-0`/`NaN`):**
+  - **Pilar 1 (`Gasto real` / `Fora da rotina` / `Média de 6 meses`):** `buildClosedSixMonthWindow`, `isEligibleRealExpenseTransaction`, `applyTransactionOutlierFlag`, `buildRealSpendingAndSixMonthAverage` (exclui mês atual, histórico curto honesto `monthsUsed: 0..6`, respeita `splitPayments` 1×).
+  - **Pilar 2 (`Gasto programado`):** `buildPlannedExpenseKey`, `upsertPlannedExpenseConfirmation`, `skipPlannedExpenseForMonth`, `buildPlannedExpenseMonthSummary` (reaproveita `recurringRules` e `fixedBills` sem duplicar).
+  - **Pilar 3 (`Guardado para fatura`):** `buildInvoiceReserveKey`, `upsertInvoiceReserve`, `buildInvoiceReserveSummary` (`effectiveReservedCents + remainingToCoverCents === totalInvoiceCents`, `safeToSpendExtraDeductionCents: 0`, `isDoubleCountingBlocked: true`).
+- **Persistência, Snapshot, Auditoria & Contexto:** `storagePersistence.ts` valida/clona os mapas opcionais; `familyFinancialSnapshot.ts` expõe a seção somente leitura `spendingTruth` e deriva `reservedForInvoiceCents` de `invoiceReserve.effectiveReservedCents` (`0` quando não configurado); `runtimeInvariantAudit.ts` exporta `auditSpendingTruthRule` (mantendo `26/26` Leis); `FinanceContext.tsx` adiciona 4 ações cirúrgicas (`setTransactionOutlier`, `upsertPlannedExpenseStatus`, `skipPlannedExpenseMonth`, `upsertInvoiceReserveEntry`).
+- **Suíte #54:** `src/domain/spendingTruthEngine.selftest.ts` registrada em `runAllSelfTests.ts` (`54/54` suítes · `26/26` Leis) e CI atualizado.
+
 

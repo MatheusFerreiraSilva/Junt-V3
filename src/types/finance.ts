@@ -209,6 +209,10 @@ export interface Transaction {
   importedFrom?: 'manual' | 'nlp' | 'csv' | 'ofx';
   /** Referência idempotente para regra de recorrência originadora (Protocolo CADÊNCIA). */
   recurringRuleId?: string;
+  /** Marcação opcional "Fora da rotina": exclui da média de 6 meses sem alterar gasto real nem saldo (Etapa V3-08). */
+  isOutlier?: boolean;
+  /** Motivo opcional da marcação "Fora da rotina" (ex.: viagem única, emergência, conserto). */
+  outlierReason?: string;
   notes?: string;
   createdAt: string;
 }
@@ -841,6 +845,10 @@ export interface DomainSnapshotInput {
   pot3FireMigration?: Pot3FireMigrationRecord | null;
   /** Fila idempotente de aportes aguardando distribuição na Carteira FIRE (Etapa V3-06). */
   pendingFireContributions?: PendingFireContribution[];
+  /** Confirmações mensais de gastos programados: previsto vs valor confirmado / pulou este mês (Etapa V3-08). */
+  plannedExpenseConfirmations?: Record<string, PlannedExpenseConfirmation>;
+  /** Reservas manuais de fatura de cartão ("Guardado para fatura") sem dupla contagem (Etapa V3-08). */
+  invoiceReserves?: Record<string, InvoiceReserveEntry>;
 }
 
 export interface SelectorQueryParams {
@@ -1324,3 +1332,40 @@ export interface MonthlyClosingRecord {
   elasticityMode?: BudgetElasticityMode;
 }
 
+// ============================================================================
+// CONTRATOS V3-08 — PROTOCOLO 19: GASTO REAL, GASTO PROGRAMADO & GUARDADO PARA FATURA
+// ============================================================================
+
+export type PlannedExpenseStatus = 'estimated' | 'confirmed' | 'skipped';
+
+export interface PlannedExpenseConfirmation {
+  /** Chave única composta: `${ruleId}:${monthKey}`. */
+  key: string;
+  ruleId: string;
+  /** Competência mensal no formato estrito AAAA-MM. */
+  monthKey: MonthKey;
+  status: PlannedExpenseStatus;
+  /** Valor previsto em centavos inteiros >= 0. */
+  estimatedAmountCents: Cents;
+  /** Valor confirmado em centavos inteiros >= 0 (quando status === 'confirmed'). */
+  confirmedAmountCents?: Cents;
+  linkedTransactionId?: string | null;
+  /** Data local no formato AAAA-MM-DD (sem desvio UTC). */
+  confirmedAtDateLocal?: ISODate | null;
+  note?: string;
+}
+
+export type InvoiceReserveMode = 'off' | 'partial' | 'full';
+
+export interface InvoiceReserveEntry {
+  /** Chave única composta: `${creditCardId}:${monthKey}` ou `all:${monthKey}`. */
+  key: string;
+  creditCardId: string | 'all';
+  monthKey: MonthKey;
+  mode: InvoiceReserveMode;
+  /** Valor separado para cobrir a fatura do mês em centavos inteiros >= 0. */
+  reservedAmountCents: Cents;
+  linkedAccountId?: string | null;
+  /** Data local no formato AAAA-MM-DD (sem desvio UTC). */
+  updatedAtDateLocal?: ISODate | null;
+}

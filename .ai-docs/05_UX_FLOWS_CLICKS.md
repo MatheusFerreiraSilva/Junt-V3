@@ -245,3 +245,8 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - **`Fluxo → Extrato & Fixas` (`UnifiedLedgerList`):** Lançamentos com múltiplas pernas exibem o badge clicável `Divisão entre bancos · N bancos` para inspecionar quanto saiu/entrou em cada conta mantendo 1 único lançamento no razão.
 - **`Ritual do Café` (`Ato 4 · Resultado da Família`):** Mostra entradas, saídas e resultado líquido do mês com o selo `Sem acerto entre vocês` no modo padrão.
 
+## Adendo V3-07 — Fluxos Visuais *Liberdade = Carteira FIRE* & Fila Pendente
+- **Hub `Patrimônio` (`SuperTabHubScreen`):** O pulso do card `3 Potes & Metas` lê o patrimônio oficial consolidado (`Pote 1 + Pote 2 + Carteira FIRE`), batendo exatamente com a tela interna e sem dupla contagem com o Pote 3 antigo.
+- **`Patrimônio → 3 Potes` (`Pot3MirrorCard` & `Pot3MigrationBanner`):** O antigo Pote 3 agora exibe o espelho somente leitura da `Carteira FIRE` (com atalho direto para aporte ou atualização de saldos). Quando existe saldo legado divergente, o banner de migração assistida apresenta 3 opções claras em grade equilibrada.
+- **Fila `Aporte a distribuir` (`PendingFireQueueCard`):** Aportes direcionados da Renda Extra ou dos 3 Potes entram na fila `Em trânsito para a Carteira FIRE` sem débito bancário duplicado; clicar em **`Distribuir na Carteira FIRE`** preserva o pré-preenchimento e abre o `RecordContributionDrawer` já pronto para confirmação.
+

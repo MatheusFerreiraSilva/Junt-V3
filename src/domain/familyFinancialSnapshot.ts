@@ -30,6 +30,14 @@ import {
   sumPendingFireContributionsCents,
   type Pot3ToFireMigrationPlan,
 } from './freedomFireBridge';
+import {
+  buildInvoiceReserveSummary,
+  buildPlannedExpenseMonthSummary,
+  buildRealSpendingAndSixMonthAverage,
+  type InvoiceReserveSummary,
+  type PlannedExpenseMonthSummary,
+  type RealSpendingAndSixMonthAverageReport,
+} from './spendingTruthEngine';
 
 export const FAMILY_FINANCIAL_SNAPSHOT_SCHEMA_VERSION = 'v3-bridge-1' as const;
 
@@ -96,8 +104,13 @@ export interface FamilyFinancialSnapshot {
     fixedBillsPendingCents: Cents;
     fixedBillsReservedCents: Cents;
     fixedBillsPaidCents: Cents;
-    /** Reservado explicitamente para a Etapa V3-09 (Guardado para Fatura). */
-    reservedForInvoiceCents: 0;
+    /** Valor efetivamente separado em "Guardado para fatura" (0 quando não configurado; sem dupla contagem). */
+    reservedForInvoiceCents: Cents;
+  };
+  spendingTruth: {
+    realSpending6m: RealSpendingAndSixMonthAverageReport;
+    plannedExpenses: PlannedExpenseMonthSummary;
+    invoiceReserve: InvoiceReserveSummary;
   };
   medicalReceivablesSummary: {
     isMedicalModuleVisible: boolean;
@@ -250,7 +263,44 @@ export function buildFamilyFinancialSnapshot(
     shieldCoverageBps,
   });
 
-  // 3. Compromissos e Livre Hoje
+  // 3. Compromissos e Livre Hoje (+ 3 Pilares V3-08 somente leitura)
+  const categoryNamesById: Record<string, string> = {};
+  for (const cat of state.categories ?? []) {
+    categoryNamesById[cat.id] = cat.name;
+  }
+  const realSpending6m = buildRealSpendingAndSixMonthAverage({
+    transactions: state.transactions ?? [],
+    referenceMonthKey,
+    scope: 'couple',
+    household: state.household,
+    categoryIds: (state.categories ?? []).map((c) => c.id),
+    categoryNamesById,
+  });
+  const plannedExpenses = buildPlannedExpenseMonthSummary({
+    recurringRules: state.recurringRules ?? [],
+    fixedBills: state.fixedBills ?? [],
+    transactions: state.transactions ?? [],
+    confirmations: state.plannedExpenseConfirmations,
+    targetMonth: referenceMonthKey,
+    scope: 'couple',
+    household: state.household,
+  });
+  const invoiceReserve = buildInvoiceReserveSummary({
+    creditCards: state.creditCards ?? [],
+    accounts: state.accounts ?? [],
+    transactions: state.transactions ?? [],
+    installments: state.installments ?? [],
+    invoiceReserves: state.invoiceReserves,
+    targetMonth: referenceMonthKey,
+    scope: 'couple',
+    household: state.household,
+  });
+  const spendingTruth = Object.freeze({
+    realSpending6m,
+    plannedExpenses,
+    invoiceReserve,
+  });
+
   const fixedBills = coreSnapshot.cockpit.fixedBillsSummary;
   const commitmentsAndSafeToSpend = Object.freeze({
     availableReceiptsCents: toSafeCents(safeToSpend.availableReceiptsCents),
@@ -260,7 +310,7 @@ export function buildFamilyFinancialSnapshot(
     fixedBillsPendingCents: toNonNegativeCents(fixedBills.pendingAmountCents),
     fixedBillsReservedCents: toNonNegativeCents(fixedBills.reservedAmountCents),
     fixedBillsPaidCents: toNonNegativeCents(fixedBills.paidAmountCents),
-    reservedForInvoiceCents: 0 as const,
+    reservedForInvoiceCents: invoiceReserve.effectiveReservedCents,
   });
 
   // 4. Resumo médico / renda variável
@@ -341,6 +391,7 @@ export function buildFamilyFinancialSnapshot(
     cashAndPool,
     potsAndFireBridge,
     commitmentsAndSafeToSpend,
+    spendingTruth,
     medicalReceivablesSummary,
     allowanceReadiness,
     syncCoverage,

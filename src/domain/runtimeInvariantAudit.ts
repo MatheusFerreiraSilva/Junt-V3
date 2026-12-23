@@ -24,6 +24,11 @@ import {
   sumPendingFireContributionsCents,
 } from './freedomFireBridge';
 import { resolveHouseholdPartners } from './unifiedLedger';
+import {
+  buildInvoiceReserveKey,
+  buildInvoiceReserveSummary,
+  buildPlannedExpenseKey,
+} from './spendingTruthEngine';
 import { auditShieldLiquidityGuard } from './wealthProjectionEngine';
 
 export interface RuntimeLawAuditItem {
@@ -147,6 +152,104 @@ export function auditFreedomFireBridgeRule(
     inTransitToFireCents: unified.inTransitToFireCents,
     totalNetWorthCents: unified.totalNetWorthCents,
     hasDuplicateIdempotencyKeys,
+    issues,
+  };
+}
+
+export interface SpendingTruthAuditResult {
+  passed: boolean;
+  plannedConfirmationsCount: number;
+  invoiceReservesCount: number;
+  issues: string[];
+}
+
+/**
+ * Regra V3-08 (Protocolo 19 — Gasto Real, Gasto Programado e Guardado para Fatura):
+ * - Confirmações de gasto programado com chave `${ruleId}:${monthKey}`, centavos inteiros >= 0 sem `-0` e data local `AAAA-MM-DD`.
+ * - Reservas "Guardado para fatura" em centavos inteiros >= 0 sem `-0` e conservação `effective + remaining === totalInvoice`.
+ */
+export function auditSpendingTruthRule(
+  state: DomainSnapshotInput,
+  targetMonth: string,
+): SpendingTruthAuditResult {
+  const issues: string[] = [];
+  const confirmations = state.plannedExpenseConfirmations ?? {};
+  const reserves = state.invoiceReserves ?? {};
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+  for (const [mapKey, entry] of Object.entries(confirmations)) {
+    const expectedKey = buildPlannedExpenseKey(entry.ruleId, entry.monthKey);
+    if (mapKey !== expectedKey || entry.key !== expectedKey) {
+      issues.push(`Chave inconsistente em gasto programado: ${mapKey}`);
+    }
+    if (
+      !isFiniteInt(entry.estimatedAmountCents) ||
+      entry.estimatedAmountCents < 0 ||
+      Object.is(entry.estimatedAmountCents, -0)
+    ) {
+      issues.push(`Valor previsto inválido em ${mapKey}`);
+    }
+    if (
+      entry.confirmedAmountCents !== undefined &&
+      (!isFiniteInt(entry.confirmedAmountCents) ||
+        entry.confirmedAmountCents < 0 ||
+        Object.is(entry.confirmedAmountCents, -0))
+    ) {
+      issues.push(`Valor confirmado inválido em ${mapKey}`);
+    }
+    if (
+      entry.confirmedAtDateLocal &&
+      !dateRegex.test(entry.confirmedAtDateLocal)
+    ) {
+      issues.push(`Data local inválida em ${mapKey}`);
+    }
+  }
+
+  for (const [mapKey, entry] of Object.entries(reserves)) {
+    const expectedKey = buildInvoiceReserveKey(entry.creditCardId, entry.monthKey);
+    if (mapKey !== expectedKey || entry.key !== expectedKey) {
+      issues.push(`Chave inconsistente em guardado para fatura: ${mapKey}`);
+    }
+    if (
+      !isFiniteInt(entry.reservedAmountCents) ||
+      entry.reservedAmountCents < 0 ||
+      Object.is(entry.reservedAmountCents, -0)
+    ) {
+      issues.push(`Valor guardado inválido em ${mapKey}`);
+    }
+    if (entry.updatedAtDateLocal && !dateRegex.test(entry.updatedAtDateLocal)) {
+      issues.push(`Data local inválida em reserva de fatura: ${mapKey}`);
+    }
+  }
+
+  const reserveSummary = buildInvoiceReserveSummary({
+    creditCards: state.creditCards,
+    accounts: state.accounts,
+    transactions: state.transactions,
+    installments: state.installments,
+    invoiceReserves: reserves,
+    targetMonth,
+    scope: 'couple',
+    household: state.household,
+  });
+
+  if (
+    reserveSummary.effectiveReservedCents +
+      reserveSummary.remainingToCoverCents !==
+    reserveSummary.totalInvoiceCents
+  ) {
+    issues.push(
+      'Conservação de Guardado para fatura violada (coberto + restante ≠ total).',
+    );
+  }
+  if (reserveSummary.safeToSpendExtraDeductionCents !== 0) {
+    issues.push('Dupla contagem detectada em Guardado para fatura.');
+  }
+
+  return {
+    passed: issues.length === 0,
+    plannedConfirmationsCount: Object.keys(confirmations).length,
+    invoiceReservesCount: Object.keys(reserves).length,
     issues,
   };
 }

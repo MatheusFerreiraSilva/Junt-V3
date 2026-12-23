@@ -189,6 +189,20 @@ export function isValidDomainSnapshot(
     return false;
   }
 
+  if (
+    value.plannedExpenseConfirmations !== undefined &&
+    !isRecord(value.plannedExpenseConfirmations)
+  ) {
+    return false;
+  }
+
+  if (
+    value.invoiceReserves !== undefined &&
+    !isRecord(value.invoiceReserves)
+  ) {
+    return false;
+  }
+
   return true;
 }
 
@@ -352,6 +366,20 @@ export function migrateSnapshotToV2(
     pendingFireContributions: Array.isArray(input.pendingFireContributions)
       ? input.pendingFireContributions.map((item) => ({ ...item }))
       : [],
+    plannedExpenseConfirmations: isRecord(input.plannedExpenseConfirmations)
+      ? Object.fromEntries(
+          Object.entries(input.plannedExpenseConfirmations)
+            .filter(([, item]) => isRecord(item))
+            .map(([k, item]) => [k, { ...item }]),
+        )
+      : {},
+    invoiceReserves: isRecord(input.invoiceReserves)
+      ? Object.fromEntries(
+          Object.entries(input.invoiceReserves)
+            .filter(([, item]) => isRecord(item))
+            .map(([k, item]) => [k, { ...item }]),
+        )
+      : {},
   });
 }
 

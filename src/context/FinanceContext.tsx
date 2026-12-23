@@ -57,6 +57,14 @@ import {
 } from '../domain/recurringEngine';
 import { buildReconciliationAdjustment } from '../domain/rolloverAndReconciliationEngine';
 import { evaluateProtocolXStatus } from '../domain/shieldEngine';
+import {
+  applyTransactionOutlierFlag,
+  skipPlannedExpenseForMonth,
+  upsertInvoiceReserve,
+  upsertPlannedExpenseConfirmation,
+  type UpsertInvoiceReserveInput,
+  type UpsertPlannedExpenseInput,
+} from '../domain/spendingTruthEngine';
 import type { ImportedStatementCandidate } from '../domain/statementImportParser';
 import {
   calculateShiftNetBreakdown,
@@ -408,6 +416,20 @@ export interface FinanceActionsContextValue {
   ) => void;
   cancelFireContribution: (idempotencyKey: string) => void;
   savePot3FireMigrationRecord: (record: Pot3FireMigrationRecord | null) => void;
+  // Gasto Real, Gasto Programado e Guardado para Fatura (Etapa V3-08)
+  setTransactionOutlier: (
+    txId: string,
+    isOutlier: boolean,
+    outlierReason?: string,
+  ) => void;
+  upsertPlannedExpenseStatus: (input: UpsertPlannedExpenseInput) => void;
+  skipPlannedExpenseMonth: (params: {
+    ruleId: string;
+    monthKey: MonthKey;
+    estimatedAmountCents: Cents;
+    note?: string;
+  }) => void;
+  upsertInvoiceReserveEntry: (input: UpsertInvoiceReserveInput) => void;
 }
 
 const FinanceDataContext = createContext<FinanceDataContextValue | null>(null);
@@ -3242,6 +3264,74 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     );
   }, [commitStateMutation]);
 
+  const setTransactionOutlier = useCallback<
+    FinanceActionsContextValue['setTransactionOutlier']
+  >((txId, isOutlier, outlierReason) => {
+    commitStateMutation(
+      isOutlier
+        ? 'Despesa marcada como fora da rotina'
+        : 'Despesa voltou para a média de rotina',
+      (prev) => ({
+        ...prev,
+        transactions: prev.transactions.map((tx) =>
+          tx.id === txId
+            ? applyTransactionOutlierFlag(tx, isOutlier, outlierReason)
+            : tx,
+        ),
+      }),
+      { toastTone: 'info' },
+    );
+  }, [commitStateMutation]);
+
+  const upsertPlannedExpenseStatus = useCallback<
+    FinanceActionsContextValue['upsertPlannedExpenseStatus']
+  >((input) => {
+    commitStateMutation(
+      input.status === 'confirmed'
+        ? 'Gasto programado confirmado'
+        : input.status === 'skipped'
+          ? 'Gasto programado pulado neste mês'
+          : 'Gasto programado atualizado',
+      (prev) => ({
+        ...prev,
+        plannedExpenseConfirmations: upsertPlannedExpenseConfirmation(
+          prev.plannedExpenseConfirmations,
+          input,
+        ),
+      }),
+      { toastTone: 'success' },
+    );
+  }, [commitStateMutation]);
+
+  const skipPlannedExpenseMonth = useCallback<
+    FinanceActionsContextValue['skipPlannedExpenseMonth']
+  >((params) => {
+    commitStateMutation(
+      'Gasto programado pulado neste mês',
+      (prev) => ({
+        ...prev,
+        plannedExpenseConfirmations: skipPlannedExpenseForMonth(
+          prev.plannedExpenseConfirmations,
+          params,
+        ),
+      }),
+      { toastTone: 'info' },
+    );
+  }, [commitStateMutation]);
+
+  const upsertInvoiceReserveEntry = useCallback<
+    FinanceActionsContextValue['upsertInvoiceReserveEntry']
+  >((input) => {
+    commitStateMutation(
+      'Guardado para fatura atualizado',
+      (prev) => ({
+        ...prev,
+        invoiceReserves: upsertInvoiceReserve(prev.invoiceReserves, input),
+      }),
+      { toastTone: 'success' },
+    );
+  }, [commitStateMutation]);
+
   const actionsValue = useMemo<FinanceActionsContextValue>(
     () => ({
       undoLastAction,
@@ -3296,6 +3386,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       markFireContributionAllocated,
       cancelFireContribution,
       savePot3FireMigrationRecord,
+      setTransactionOutlier,
+      upsertPlannedExpenseStatus,
+      skipPlannedExpenseMonth,
+      upsertInvoiceReserveEntry,
     }),
     [
       undoLastAction,
@@ -3350,6 +3444,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       markFireContributionAllocated,
       cancelFireContribution,
       savePot3FireMigrationRecord,
+      setTransactionOutlier,
+      upsertPlannedExpenseStatus,
+      skipPlannedExpenseMonth,
+      upsertInvoiceReserveEntry,
     ],
   );
 
