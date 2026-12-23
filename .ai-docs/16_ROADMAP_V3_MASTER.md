@@ -72,14 +72,14 @@ Toda cópia visível ao usuário deve usar português do Brasil simples, humano 
   - `[x]` `V3-09`: `spendingTruthViewHelpers.ts` (helpers puros 4 estados + Solo/Casal + Refino V3), 3 cards enxutos (`RoutineAverageSixMonthsCard.tsx`, `PlannedExpenseQuickRow.tsx`, `InvoiceReserveVaultCard.tsx` `< 10 KB` cada), integrações cirúrgicas em `UnifiedLedgerList`, `FlowHubScreen`, `CategoryBudgetsPanel`, `RecurringRulesManagerPanel`, `CreditScreen`, `InvoiceTripartiteCard`, `SafeToSpendDetailView` e `FixedCommitmentsView`, Regra V3-05 em `02_MATH_INVARIANTS.md` & Suíte #55 (`spendingTruthUiContracts.selftest.ts`, `55/55` suítes, `26/26` leis).
 - **Rodada 9 (`V3-10` · Protocolo 20: Bloco "Próximos dias", Calendário do Mês e Sino de Avisos) `[x]`**
   - `[x]` `V3-10`: Correção do CI (`.github/workflows/ci.yml` com `--legacy-peer-deps` para resolver `ERESOLVE` `esbuild`/`vite` sem `package-lock.json`), motor puro local-calendar `upcomingAndAlertsEngine.ts` + `upcomingAndAlertsViewHelpers.ts`, `UpcomingDaysCard.tsx` (`< 10 KB`) no `Cockpit`, `NotificationDrawer.tsx` deduplicado com `Adiar aviso` / `Marcar como lido` / `Marcar tudo como lido` / `Dia de conferência` / `Abrir calendário`, badge sincronizado em `AppShell.tsx`, legenda/marcadores unificados em `CashflowCalendarForecast.tsx` (`Calendário do mês`), Regra V3-06 em `02_MATH_INVARIANTS.md` & Suíte #56 (`upcomingAndAlerts.selftest.ts`, `56/56` suítes, `559` asserções, `26/26` leis).
-- **Rodada 10 (`V3-11`) `[ ]`** — Experiência guiada de importação e restauração de backup unificado com pré-checagem visual.
-- **Rodada 9 (`V3-11`) `[ ]`** — Carteira de Longo Prazo: histórico enriquecido de aportes, dividendos e snapshots anuais.
-- **Rodada 10 (`V3-12`) `[ ]`** — Liberdade: cenários comparativos de SWR e horizonte de aposentadoria mais didáticos.
-- **Rodada 11 (`V3-13`) `[ ]`** — Modo Médico / Renda Variável: fechamento mensal de plantões vs. impostos em linguagem direta.
-- **Rodada 12 (`V3-14`) `[ ]`** — Acessibilidade avançada (leitores de tela, atalhos de teclado e contraste em gráficos).
-- **Rodada 13 (`V3-15`) `[ ]`** — Polimento PWA offline, recuperação resiliente de chunks e fila offline visível apenas sob demanda.
-- **Rodada 14 (`V3-16`) `[ ]`** — Auditoria cruzada de consistência entre os 4 super-módulos e todas as suítes V1–V3.
-- **Rodada 15 (`V3-17` · Selo `v1.1.0`) `[ ]`** — Fechamento da V3, validação final em dispositivos `390px`/`768px`/`1440px` e auditoria de release.
+- **Rodada 10 (`V3-11` · Engine "Mesada" Opcional + Fechamento da Regra V3-06) `[x]`**
+  - `[x]` `V3-11`: Auditoria CI (`npm install --legacy-peer-deps` sem `package-lock.json` / `bun.lock`), fechamento programático da **Regra V3-06** (`auditUpcomingAndAlertsRule`) e nova **Regra V3-07** (`auditAllowanceRule`) em `runtimeInvariantAudit.ts`, tipos opcionais retrocompatíveis em `src/types/finance.ts`, motor puro `allowanceEngine.ts` (padrão `mode: 'off'`, shortfall guard, Maiores Restos, 3 políticas de rollover, ponte anti-dupla contagem com `Guardado para fatura`, 4 destinos da sobra), integração em `familyFinancialSnapshot.ts`, `storagePersistence.ts` e `FinanceContext.tsx` (3 ações mínimas, **zero UI**), e **Suíte #57** (`allowanceEngine.selftest.ts`, `57/57` suítes, `26/26` leis). *(Nota de divergência registrada: a versão anterior deste arquivo listava `V3-11` como backup guiado; o escopo oficial executado nesta Rodada 10 seguiu a diretriz do usuário para Engine Mesada Opcional + Regra V3-06.)*
+- **Rodada 11 (`V3-12`) `[ ]`** — Telas opcionais da Mesada (configuração, carimbo em despesas, barras de saldo e destino da sobra).
+- **Rodada 12 (`V3-13`) `[ ]`** — Experiência guiada de importação e restauração de backup unificado com pré-checagem visual.
+- **Rodada 13 (`V3-14`) `[ ]`** — Carteira de Longo Prazo / Liberdade: histórico enriquecido, cenários comparativos de SWR e horizonte.
+- **Rodada 14 (`V3-15`) `[ ]`** — Modo Médico / Acessibilidade avançada / Polimento PWA offline e fila sob demanda.
+- **Rodada 15 (`V3-16`) `[ ]`** — Auditoria cruzada de consistência entre os 4 super-módulos e todas as suítes V1–V3.
+- **Rodada 16 (`V3-17` · Selo `v1.1.0`) `[ ]`** — Fechamento da V3, validação final em dispositivos `390px`/`768px`/`1440px` e auditoria de release.
 
 ---
 

@@ -26,6 +26,7 @@ import {
   mergeBellEntries,
   UPCOMING_ALERTS_COPY,
 } from './upcomingAndAlertsViewHelpers';
+import { auditUpcomingAndAlertsRule } from './runtimeInvariantAudit';
 
 const BANNED_REFINO_TOKENS = [
   'dedupeKey',
@@ -318,6 +319,73 @@ export function runUpcomingAndAlertsSelfTests(): {
       cleanReport.unreadAlertsCount === 0 &&
       leaked.length === 0,
     leaked.length > 0 ? `Vazados: ${leaked.join(', ')}` : undefined,
+  );
+
+  // 8. Regra V3-06 (auditUpcomingAndAlertsRule): relatórios reais passam e violações sintéticas falham
+  const realAuditEve = auditUpcomingAndAlertsRule(eveReport);
+  const realAuditMed = auditUpcomingAndAlertsRule(medReport);
+  const realAuditSnoozed = auditUpcomingAndAlertsRule(whileSnoozed, {
+    alertUserStates: snoozedStates,
+  });
+  const realAuditConfirmed = auditUpcomingAndAlertsRule(postConfirmed, {
+    confirmations: {
+      [`${testRuleId}:2026-12`]: {
+        key: `${testRuleId}:2026-12`,
+        ruleId: testRuleId,
+        monthKey: '2026-12',
+        status: 'confirmed',
+        estimatedAmountCents: 25_000,
+        confirmedAmountCents: 26_000,
+        confirmedAtDateLocal: '2026-12-16',
+      },
+    },
+  });
+
+  const synthDup = eveReport.alerts.length > 0
+    ? auditUpcomingAndAlertsRule({
+        ...eveReport,
+        alerts: [eveReport.alerts[0], eveReport.alerts[0]],
+        unreadAlertsCount: 2,
+      })
+    : { passed: false, issues: ['sem alerta base'] };
+  const synthConfirmedLeak = auditUpcomingAndAlertsRule(postReport, {
+    confirmations: {
+      [`${testRuleId}:2026-12`]: {
+        key: `${testRuleId}:2026-12`,
+        ruleId: testRuleId,
+        monthKey: '2026-12',
+        status: 'confirmed',
+        estimatedAmountCents: 25_000,
+        confirmedAmountCents: 25_000,
+        confirmedAtDateLocal: '2026-12-16',
+      },
+    },
+  });
+  const synthFutureSnoozeUnread = auditUpcomingAndAlertsRule(eveReport, {
+    alertUserStates: {
+      [`planned_eve:${testRuleId}:2026-12`]: {
+        key: `planned_eve:${testRuleId}:2026-12`,
+        status: 'snoozed',
+        snoozedUntilDateLocal: '2026-12-20',
+        updatedAtDateLocal: '2026-12-14',
+      },
+    },
+  });
+  const synthShiftImpact = auditUpcomingAndAlertsRule({
+    ...medReport,
+    safeToSpendImpactFromShiftsCents: 100 as unknown as 0,
+  });
+
+  check(
+    '8. Regra V3-06 audita relatórios reais e detecta violações sintéticas (duplicata, confirmado, adiado futuro e plantão)',
+    realAuditEve.passed &&
+      realAuditMed.passed &&
+      realAuditSnoozed.passed &&
+      realAuditConfirmed.passed &&
+      !synthDup.passed &&
+      !synthConfirmedLeak.passed &&
+      !synthFutureSnoozeUnread.passed &&
+      !synthShiftImpact.passed,
   );
 
   return { passed, results };

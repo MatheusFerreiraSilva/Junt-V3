@@ -260,4 +260,7 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - **`Sino de Avisos` (`NotificationDrawer` + `AppShell`):** O contador no header bate exatamente com os itens não lidos e não adiados dentro da gaveta. Cada aviso elegível suporta **`Adiar aviso`** (+1 dia local), **`Marcar como lido`** e **`Marcar tudo como lido`**, atualizando o badge instantaneamente.
 - **`Dia de conferência` & `Abrir calendário` (1 clique):** Dentro da gaveta de avisos, o botão recolhível **`Dia de conferência`** permite ajustar `Avisar na véspera`, `Janela Próximos dias`, `Conferir após o dia` e visibilidade de plantões (no modo médico). Tanto no card `Próximos dias` quanto no Sino, **`Abrir calendário`** navega em 1 clique para **`Fluxo → Extrato & Fixas → Calendário` (`Calendário do mês`)**, com legenda e pontos indicadores unificados por dia.
 
-
+## Adendo V3-11 — Contrato de Fluxos para *Mesada Opcional* (ZERO UI nesta rodada; pronta para Rodada 11 `V3-12`)
+- **Ativação opcional (`mode: 'off' → 'optional_enabled'`):** A UI futura em `Casal` / `Ajustes` lê `allowanceSummary` de `useFamilyFinancialSnapshot()` e aciona `updateAllowanceConfig(...)`. Enquanto `off`, nenhuma barra, desconto ou aviso de mesada aparece.
+- **Carimbar despesa na Mesada:** O botão futuro no extrato/detalhe aciona `assignTransactionAllowancePartner(txId, partnerId | null)`, que aceita exclusivamente despesas reais (`type === 'expense'`, `amountCents > 0`).
+- **Fechamento mensal da Mesada:** Aciona `applyAllowanceCarryoverClose(sourceMonthKey, nextMonthKey)` respeitando `reset`, `accumulate_capped` (com teto por parceiro) ou `return_to_surplus`, além dos 4 destinos da sobra livre (`shield_p1`, `dreams_p2`, `fire_queue`, `keep_in_cash`).

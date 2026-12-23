@@ -7,7 +7,7 @@
  * - Zero `FinanceContext` nem `FirePortfolioContext` acoplados aqui.
  * - Todo valor monetário é inteiro em centavos (`Cents`) e todo peso/taxa em `bps`, sem `-0`, `NaN` ou `Infinity`.
  * - Zero datas UTC para `asOfDateLocal` (reusa `getTodayLocalDate` do calendário local).
- * - Preserva fronteira: `reservedForInvoiceCents: 0` e `allowanceReadiness.status = 'inactive_until_v3_11'`.
+ * - Preserva fronteira: `reservedForInvoiceCents` sem dupla contagem e `allowanceSummary` com `mode: 'off'` por padrão (Etapa V3-11).
  */
 
 import type {
@@ -38,6 +38,10 @@ import {
   type PlannedExpenseMonthSummary,
   type RealSpendingAndSixMonthAverageReport,
 } from './spendingTruthEngine';
+import {
+  computeAllowanceMonthlySummary,
+  type AllowanceMonthlySummary,
+} from './allowanceEngine';
 
 export const FAMILY_FINANCIAL_SNAPSHOT_SCHEMA_VERSION = 'v3-bridge-1' as const;
 
@@ -121,12 +125,13 @@ export interface FamilyFinancialSnapshot {
     scheduledNetExpectedCents: Cents;
   };
   allowanceReadiness: {
-    status: 'inactive_until_v3_11';
+    status: 'inactive_until_v3_11' | 'optional_enabled';
     activeCommitmentsCount: number;
     committedMonthlyCents: Cents;
-    configuredMonthlyAllowanceCents: 0;
-    remainingAllowanceCents: 0;
+    configuredMonthlyAllowanceCents: Cents;
+    remainingAllowanceCents: Cents;
   };
+  allowanceSummary: AllowanceMonthlySummary;
   syncCoverage: {
     coreCloudConfigured: boolean;
     fireAutoSyncEnabled: boolean;
@@ -329,19 +334,41 @@ export function buildFamilyFinancialSnapshot(
     ),
   });
 
-  // 5. Preparação para Mesada (inativa até Etapa V3-11)
+  // 5. Mesada Opcional (Etapa V3-11 — padrão mode: 'off', zero impacto quando desligada)
   const allowanceItems = state.allowanceCommitments ?? [];
   const activeAllowanceItems = allowanceItems.filter((item) => item.active);
   const committedMonthlyCents = activeAllowanceItems.reduce(
     (acc, item) => safeAdd(acc, toNonNegativeCents(item.monthlyInstallmentCents)),
     0,
   );
+  const allowanceSummary = computeAllowanceMonthlySummary({
+    household: state.household,
+    accounts: state.accounts ?? [],
+    creditCards: state.creditCards ?? [],
+    transactions: state.transactions ?? [],
+    installments: state.installments ?? [],
+    fixedBills: state.fixedBills ?? [],
+    medicalShifts: state.medicalShifts ?? [],
+    invoiceReserves: state.invoiceReserves,
+    allowanceConfig: state.allowanceConfig,
+    allowanceCarryoverByMonth: state.allowanceCarryoverByMonth,
+    pendingFireContributionsCents: inTransitToFireCents,
+    targetMonth: referenceMonthKey,
+    referenceDate: asOfDateLocal,
+  });
+  const isAllowanceEnabled = allowanceSummary.mode === 'optional_enabled';
   const allowanceReadiness = Object.freeze({
-    status: 'inactive_until_v3_11' as const,
+    status: isAllowanceEnabled
+      ? ('optional_enabled' as const)
+      : ('inactive_until_v3_11' as const),
     activeCommitmentsCount: activeAllowanceItems.length,
     committedMonthlyCents,
-    configuredMonthlyAllowanceCents: 0 as const,
-    remainingAllowanceCents: 0 as const,
+    configuredMonthlyAllowanceCents: isAllowanceEnabled
+      ? allowanceSummary.effectivePoolCents
+      : 0,
+    remainingAllowanceCents: isAllowanceEnabled
+      ? allowanceSummary.totals.remainingCents
+      : 0,
   });
 
   // 6. Cobertura de nuvem (Casa vs. Carteira de Longo Prazo)
@@ -394,6 +421,7 @@ export function buildFamilyFinancialSnapshot(
     spendingTruth,
     medicalReceivablesSummary,
     allowanceReadiness,
+    allowanceSummary,
     syncCoverage,
     diagnostics: Object.freeze({
       hasPot3FireMismatch,

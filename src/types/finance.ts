@@ -213,6 +213,8 @@ export interface Transaction {
   isOutlier?: boolean;
   /** Motivo opcional da marcação "Fora da rotina" (ex.: viagem única, emergência, conserto). */
   outlierReason?: string;
+  /** Identificador opcional do parceiro cuja Mesada cobre esta despesa (Etapa V3-11 · somente para type === 'expense'). */
+  allowancePartnerId?: string;
   notes?: string;
   createdAt: string;
 }
@@ -853,6 +855,10 @@ export interface DomainSnapshotInput {
   alertUserStates?: Record<string, AlertUserState>;
   /** Preferências locais de antecedência e conferência dos avisos (Etapa V3-10). */
   alertPreferences?: AlertPreferences;
+  /** Configuração opcional do módulo Mesada (Etapa V3-11 · padrão mode: 'off'). */
+  allowanceConfig?: AllowanceConfig;
+  /** Livro-razão mensal de sobra acumulada da Mesada por competência (Etapa V3-11). */
+  allowanceCarryoverByMonth?: Record<MonthKey, AllowanceCarryoverLedger>;
 }
 
 export interface SelectorQueryParams {
@@ -1408,3 +1414,61 @@ export interface AlertPreferences {
   showShiftReminders: boolean;
 }
 
+// ============================================================================
+// CONTRATOS V3-11 — ENGINE "MESADA" OPCIONAL (PADRÃO mode: 'off')
+// ============================================================================
+
+export type AllowanceMode = 'off' | 'optional_enabled';
+
+export type AllowanceSplitMode =
+  | 'equal'
+  | 'proportional_income'
+  | 'custom_fixed';
+
+export type AllowanceRolloverPolicy =
+  | 'reset'
+  | 'accumulate_capped'
+  | 'return_to_surplus';
+
+export type AllowanceUnallocatedDestination =
+  | 'shield_p1'
+  | 'dreams_p2'
+  | 'fire_queue'
+  | 'keep_in_cash';
+
+export type AllowanceInvoiceReserveCoverageMode =
+  | 'credit_1x_only'
+  | 'full_open_invoice';
+
+export interface AllowanceConfig {
+  /** Padrão obrigatório: 'off' (zero impacto até ativação explícita). */
+  mode: AllowanceMode;
+  /** Alvo mensal do bolo de Mesada em centavos inteiros >= 0. */
+  monthlyPoolTargetCents: Cents;
+  /** Regra de divisão entre parceiros quando mode === 'optional_enabled'. */
+  splitMode: AllowanceSplitMode;
+  /** Valores fixos opcionais por parceiro (em centavos inteiros >= 0) usados em 'custom_fixed'. */
+  customFixedByPartnerId?: Record<string, Cents>;
+  /** Política aplicada à sobra não gasta da Mesada na virada do mês. */
+  rolloverPolicy: AllowanceRolloverPolicy;
+  /** Teto de acúmulo por parceiro (em centavos inteiros >= 0) quando rolloverPolicy === 'accumulate_capped'. */
+  rolloverCapPerPartnerCents: Cents;
+  /** Estratégia de ponte anti-dupla contagem com "Guardado para fatura". */
+  invoiceReserveCoverageMode: AllowanceInvoiceReserveCoverageMode;
+  /** Destino sugerido para a sobra fora da Mesada (4 destinos oficiais). */
+  defaultSurplusDestination: AllowanceUnallocatedDestination;
+}
+
+export interface AllowanceCarryoverLedger {
+  /** Competência mensal que recebe o saldo transportado (AAAA-MM). */
+  monthKey: MonthKey;
+  /** Competência mensal encerrada que originou o transporte (AAAA-MM). */
+  sourceMonthKey: MonthKey;
+  rolloverPolicyApplied: AllowanceRolloverPolicy;
+  /** Saldo transportado por parceiro em centavos inteiros >= 0 (nunca negativo). */
+  byPartnerId: Record<string, Cents>;
+  /** Parcela devolvida à sobra livre da família (ex.: política 'return_to_surplus' ou excedente acima do teto). */
+  returnedToSurplusCents: Cents;
+  /** Data local AAAA-MM-DD do fechamento da Mesada (sem desvio UTC). */
+  closedAtDateLocal: ISODate;
+}

@@ -1,6 +1,10 @@
 import type {
+  AlertUserState,
+  AllowanceMode,
   DomainSnapshotInput,
   FullAppDomainSnapshot,
+  MonthKey,
+  PlannedExpenseConfirmation,
   TransactionType,
 } from '../types/finance';
 import {
@@ -29,6 +33,8 @@ import {
   buildInvoiceReserveSummary,
   buildPlannedExpenseKey,
 } from './spendingTruthEngine';
+import type { AllowanceMonthlySummary } from './allowanceEngine';
+import type { UpcomingAndAlertsReport } from './upcomingAndAlertsEngine';
 import { auditShieldLiquidityGuard } from './wealthProjectionEngine';
 
 export interface RuntimeLawAuditItem {
@@ -250,6 +256,325 @@ export function auditSpendingTruthRule(
     passed: issues.length === 0,
     plannedConfirmationsCount: Object.keys(confirmations).length,
     invoiceReservesCount: Object.keys(reserves).length,
+    issues,
+  };
+}
+
+export interface UpcomingAndAlertsAuditResult {
+  passed: boolean;
+  uniqueAlertKeysCount: number;
+  uniqueEventKeysCount: number;
+  unreadCount: number;
+  issues: string[];
+}
+
+function isStrictNonNegativeIntNoNegZero(value: number | undefined): boolean {
+  if (value === undefined) return true;
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    Number.isInteger(value) &&
+    !Object.is(value, -0) &&
+    value >= 0
+  );
+}
+
+/**
+ * Regra V3-06 (Protocolo 20 — Próximos dias, Calendário Local & Sino de Avisos):
+ * - Chaves `alert.key` e `event.id` estritamente únicas.
+ * - Datas em formato local `AAAA-MM-DD`, zero `NaN` / `Infinity` / `-0`.
+ * - Gastos programados `'confirmed'` ou `'skipped'` não emitem alerta pendente (`planned_eve` / `planned_post_day_x`).
+ * - Avisos `'dismissed'` ou `'snoozed'` para data futura nunca entram em `unreadAlertsCount`.
+ * - Plantões médicos têm impacto estritamente zero no `SafeToSpend`.
+ */
+export function auditUpcomingAndAlertsRule(
+  report: UpcomingAndAlertsReport,
+  options?: {
+    confirmations?: Record<string, PlannedExpenseConfirmation>;
+    alertUserStates?: Record<string, AlertUserState>;
+  },
+): UpcomingAndAlertsAuditResult {
+  const issues: string[] = [];
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+  if (!dateRegex.test(report.todayLocal)) {
+    issues.push(`Data local inválida em todayLocal: ${report.todayLocal}`);
+  }
+  if (!dateRegex.test(report.windowEndDateLocal)) {
+    issues.push(`Data local inválida em windowEndDateLocal: ${report.windowEndDateLocal}`);
+  }
+
+  if (
+    !isStrictNonNegativeIntNoNegZero(report.safeToSpendImpactFromShiftsCents) ||
+    report.safeToSpendImpactFromShiftsCents !== 0
+  ) {
+    issues.push('Plantões médicos não podem impactar o SafeToSpend (exigido: 0).');
+  }
+
+  if (!isStrictNonNegativeIntNoNegZero(report.overduePlannedCount)) {
+    issues.push('overduePlannedCount inválido (deve ser inteiro >= 0 sem -0).');
+  }
+  if (!isStrictNonNegativeIntNoNegZero(report.unreadAlertsCount)) {
+    issues.push('unreadAlertsCount inválido (deve ser inteiro >= 0 sem -0).');
+  }
+
+  const seenAlertKeys = new Set<string>();
+  const confirmations = options?.confirmations ?? {};
+  const userStates = options?.alertUserStates ?? {};
+
+  for (const alert of report.alerts) {
+    if (!alert.key || seenAlertKeys.has(alert.key)) {
+      issues.push(`alertKey duplicada ou vazia: ${alert.key}`);
+    } else {
+      seenAlertKeys.add(alert.key);
+    }
+
+    if (!dateRegex.test(alert.dateLocal)) {
+      issues.push(`Data local inválida no aviso ${alert.key}: ${alert.dateLocal}`);
+    }
+
+    if (!isStrictNonNegativeIntNoNegZero(alert.amountCents)) {
+      issues.push(`amountCents inválido no aviso ${alert.key}`);
+    }
+
+    if (alert.kind === 'shift_expected_day' && alert.impactsSafeToSpend) {
+      issues.push(`Aviso de plantão ${alert.key} marcou impactsSafeToSpend=true.`);
+    }
+
+    if (
+      (alert.kind === 'planned_eve' || alert.kind === 'planned_post_day_x') &&
+      alert.ruleId
+    ) {
+      const confKey = buildPlannedExpenseKey(alert.ruleId, alert.monthKey);
+      const conf = confirmations[confKey];
+      if (conf && (conf.status === 'confirmed' || conf.status === 'skipped')) {
+        issues.push(
+          `Gasto programado ${conf.status} (${confKey}) emitiu alerta pendente ${alert.key}.`,
+        );
+      }
+    }
+
+    const userState = userStates[alert.key];
+    if (userState && !alert.isRead && !alert.isSnoozed && !alert.isDismissed) {
+      if (userState.status === 'dismissed') {
+        issues.push(`Aviso dispensado (${alert.key}) contabilizado como não lido.`);
+      } else if (
+        userState.status === 'snoozed' &&
+        userState.snoozedUntilDateLocal &&
+        userState.snoozedUntilDateLocal > report.todayLocal
+      ) {
+        issues.push(`Aviso adiado no futuro (${alert.key}) contabilizado como não lido.`);
+      }
+    }
+  }
+
+  const expectedUnread = report.alerts.filter(
+    (a) => !a.isRead && !a.isSnoozed && !a.isDismissed,
+  ).length;
+  if (report.unreadAlertsCount !== expectedUnread) {
+    issues.push(
+      `unreadAlertsCount divergente (${report.unreadAlertsCount} ≠ ${expectedUnread}).`,
+    );
+  }
+
+  const seenEventKeys = new Set<string>();
+  for (const event of report.upcomingItems) {
+    if (!event.id || seenEventKeys.has(event.id)) {
+      issues.push(`eventKey duplicada ou vazia: ${event.id}`);
+    } else {
+      seenEventKeys.add(event.id);
+    }
+
+    if (!dateRegex.test(event.dateLocal)) {
+      issues.push(`Data local inválida no evento ${event.id}: ${event.dateLocal}`);
+    }
+
+    if (!isStrictNonNegativeIntNoNegZero(event.amountCents)) {
+      issues.push(`amountCents inválido no evento ${event.id}`);
+    }
+
+    if (!Number.isInteger(event.daysFromToday) || Object.is(event.daysFromToday, -0)) {
+      issues.push(`daysFromToday inválido no evento ${event.id}`);
+    }
+
+    if (event.kind === 'medical_shift' && event.impactsSafeToSpend) {
+      issues.push(`Evento de plantão ${event.id} marcou impactsSafeToSpend=true.`);
+    }
+  }
+
+  for (const dateKey of Object.keys(report.calendarMarkersByDate)) {
+    if (!dateRegex.test(dateKey)) {
+      issues.push(`Chave de data inválida no calendário: ${dateKey}`);
+    }
+  }
+
+  return {
+    passed: issues.length === 0,
+    uniqueAlertKeysCount: seenAlertKeys.size,
+    uniqueEventKeysCount: seenEventKeys.size,
+    unreadCount: report.unreadAlertsCount,
+    issues,
+  };
+}
+
+export interface AllowanceAuditResult {
+  passed: boolean;
+  mode: AllowanceMode;
+  effectivePoolCents: number;
+  allocatedTotalCents: number;
+  netSafeToSpendDeductionCents: number;
+  issues: string[];
+}
+
+/**
+ * Regra V3-07 (Etapa V3-11 — Mesada Opcional & Conservação):
+ * - Quando `mode === 'off'`: bolo efetivo = 0 e dedução = 0.
+ * - Conservação exata: `sum(partner.allocatedCents) === effectivePoolCents`.
+ * - Carryover nunca negativo e limitado a `rolloverCapPerPartnerCents` em `accumulate_capped`.
+ * - Zero dupla contagem com `Guardado para fatura`.
+ * - Zero `NaN`, `Infinity`, `-0` ou fração.
+ */
+export function auditAllowanceRule(
+  summary: AllowanceMonthlySummary,
+  options?: {
+    state?: DomainSnapshotInput;
+    targetMonth?: MonthKey;
+  },
+): AllowanceAuditResult {
+  const issues: string[] = [];
+
+  const intsToCheck = [
+    summary.desiredPoolCents,
+    summary.effectivePoolCents,
+    summary.shortfallCents,
+    summary.totals.allocatedCents,
+    summary.totals.carryoverInCents,
+    summary.totals.availableBudgetCents,
+    summary.totals.spentCents,
+    summary.totals.remainingCents,
+    summary.totals.overageCents,
+    summary.totals.projectedCarryoverOutCents,
+    summary.totals.projectedReturnedToSurplusCents,
+    summary.safeToSpendImpact.reservedUnspentAllowanceCents,
+    summary.safeToSpendImpact.invoiceEffectiveReservedCents,
+    summary.safeToSpendImpact.eligibleCreditAllowanceSpentCents,
+    summary.safeToSpendImpact.creditAlreadyReservedOverlapCents,
+    summary.safeToSpendImpact.netSafeToSpendDeductionCents,
+    summary.safeToSpendImpact.safeToSpendBeforeAllowanceCents,
+    summary.safeToSpendImpact.safeToSpendAfterAllowanceCents,
+    summary.unallocatedSurplusCents,
+  ];
+
+  if (!intsToCheck.every((v) => isStrictNonNegativeIntNoNegZero(v))) {
+    issues.push('Resumo da Mesada contém valor negativo, fracionário, NaN ou -0.');
+  }
+
+  let allocatedTotalCents = 0;
+  for (const p of summary.partners) {
+    const pInts = [
+      p.allocatedCents,
+      p.carryoverInCents,
+      p.availableBudgetCents,
+      p.spentCents,
+      p.spentCashOrDebitCents,
+      p.spentCreditSpotCents,
+      p.spentCreditInstallmentCents,
+      p.remainingCents,
+      p.overageCents,
+      p.projectedCarryoverOutCents,
+      p.projectedReturnedToSurplusCents,
+    ];
+    if (!pInts.every((v) => isStrictNonNegativeIntNoNegZero(v))) {
+      issues.push(`Parceiro ${p.partnerId} contém valor inválido na Mesada.`);
+    }
+    allocatedTotalCents = safeAdd(allocatedTotalCents, p.allocatedCents);
+
+    if (
+      summary.mode === 'optional_enabled' &&
+      summary.config.rolloverPolicy === 'accumulate_capped' &&
+      p.projectedCarryoverOutCents > summary.config.rolloverCapPerPartnerCents
+    ) {
+      issues.push(`Carryover de ${p.partnerId} excedeu rolloverCapPerPartnerCents.`);
+    }
+    if (
+      summary.mode === 'optional_enabled' &&
+      p.overageCents > 0 &&
+      p.projectedCarryoverOutCents !== 0
+    ) {
+      issues.push(`Estouro de ${p.partnerId} gerou carryover diferente de 0.`);
+    }
+  }
+
+  if (summary.mode === 'off') {
+    if (
+      summary.effectivePoolCents !== 0 ||
+      allocatedTotalCents !== 0 ||
+      summary.safeToSpendImpact.reservedUnspentAllowanceCents !== 0 ||
+      summary.safeToSpendImpact.netSafeToSpendDeductionCents !== 0
+    ) {
+      issues.push('Mesada com mode="off" deve ter impacto estritamente zero.');
+    }
+  } else {
+    if (allocatedTotalCents !== summary.effectivePoolCents) {
+      issues.push(
+        `Conservação da Mesada violada: soma=${allocatedTotalCents} ≠ efetivo=${summary.effectivePoolCents}.`,
+      );
+    }
+    if (summary.effectivePoolCents > summary.surplus.availableSurplusCents) {
+      issues.push('effectivePoolCents excedeu availableSurplusCents.');
+    }
+  }
+
+  if (!summary.safeToSpendImpact.isDoubleCountingBlocked) {
+    issues.push('Trava anti-dupla contagem da Mesada não está ativa.');
+  }
+  if (
+    summary.safeToSpendImpact.netSafeToSpendDeductionCents >
+    summary.safeToSpendImpact.reservedUnspentAllowanceCents
+  ) {
+    issues.push('Dedução líquida da Mesada excedeu a reserva ainda não gasta.');
+  }
+  if (
+    summary.safeToSpendImpact.netSafeToSpendDeductionCents >
+    summary.surplus.availableSurplusCents
+  ) {
+    issues.push('Dedução líquida da Mesada excedeu a sobra disponível.');
+  }
+
+  if (options?.state) {
+    const carryovers = options.state.allowanceCarryoverByMonth ?? {};
+    for (const [mKey, ledger] of Object.entries(carryovers)) {
+      if (!isStrictNonNegativeIntNoNegZero(ledger.returnedToSurplusCents)) {
+        issues.push(`returnedToSurplusCents inválido em carryover ${mKey}.`);
+      }
+      for (const [pid, val] of Object.entries(ledger.byPartnerId ?? {})) {
+        if (!isStrictNonNegativeIntNoNegZero(val)) {
+          issues.push(`Carryover inválido para ${pid} em ${mKey}.`);
+        }
+      }
+    }
+
+    const monthFilter = options.targetMonth ?? summary.monthKey;
+    const excludedSum = (options.state.transactions ?? [])
+      .filter(
+        (tx) =>
+          tx.monthKey === monthFilter &&
+          Boolean(tx.allowancePartnerId) &&
+          tx.type !== 'expense',
+      )
+      .reduce((acc, tx) => safeAdd(acc, Math.max(0, tx.amountCents)), 0);
+    if (excludedSum > 0 && summary.totals.spentCents === excludedSum) {
+      issues.push('Tipo de transação não-despesa contabilizado no gasto da Mesada.');
+    }
+  }
+
+  return {
+    passed: issues.length === 0,
+    mode: summary.mode,
+    effectivePoolCents: summary.effectivePoolCents,
+    allocatedTotalCents,
+    netSafeToSpendDeductionCents:
+      summary.safeToSpendImpact.netSafeToSpendDeductionCents,
     issues,
   };
 }

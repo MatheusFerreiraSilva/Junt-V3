@@ -370,4 +370,26 @@ As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva para 
 - **Segurança dos Plantões Médicos (Zero Impacto no Caixa Livre):**
   - Lembretes de plantões (`scheduled` / `completed_pending`) aparecem exclusivamente quando `profileMode === 'medical_shift'` e `showShiftReminders === true`, marcados com `Informativo` e `Não entra no Livre Hoje`.
   - Invariante inviolável: `safeToSpendImpactFromShiftsCents === 0` em todos os cenários e janelas (**Lei #6** + Suíte `#56`).
+  - Auditoria programática ativa em `runtimeInvariantAudit.ts` via **`auditUpcomingAndAlertsRule`** (chaves `alertKey` / `eventKey` únicas, `confirmed`/`skipped` não emitem alerta pendente, `snoozed` futuro / `dismissed` excluídos de `unreadAlertsCount`, datas `AAAA-MM-DD`, zero `NaN`/`-0` e `safeToSpendImpactFromShiftsCents === 0`).
 
+---
+
+## 11. Expansão V3 (Etapa V3-11) — Regra V3-07: *Engine "Mesada" Opcional & Conservação*
+
+- **Padrão Estritamente Inerte (`mode: 'off'`):**
+  - Quando `allowanceConfig.mode === 'off'` (padrão obrigatório), `effectivePoolCents === 0`, `reservedUnspentAllowanceCents === 0`, `netSafeToSpendDeductionCents === 0` e `allowanceReadiness` preserva compatibilidade retroativa (`inactive_until_v3_11`).
+- **Base de Sobra Real (`computeAvailableSurplusForAllowance`):**
+  - Reutiliza `calculateSafeToSpend` (`safeToSpendEngine.ts`), subtrai `pendingFireContributionsCents` pendentes e mantém plantões `scheduled` / `completed_pending` **100% fora da base** (**Lei #6**).
+  - **Shortfall guard:** `effectivePoolCents = min(desiredPoolCents, availableSurplusCents)` (`hasShortfall` e `shortfallCents` explícitos).
+- **Conservação Exata por Maiores Restos (`allocateAllowancePool`):**
+  - `equal`: divisão inteira via `splitInstallmentCents` (`10001c` em 2 → `[5001, 5000]`).
+  - `proportional_income`: proporcional a `monthlyIncomeCents`, com fallback transparente para `equal` quando ambas as rendas são `0`.
+  - `custom_fixed`: respeita valores exatos quando soma `<= effectivePoolCents`; escala proporcionalmente via `allocateByWeights` quando soma `> effectivePoolCents`.
+  - Identidade invariante: `sum(partner.allocatedCents) === effectivePoolCents` em todos os modos.
+- **3 Políticas de Carregamento (`reset` | `accumulate_capped` | `return_to_surplus`):**
+  - Em estouro (`overageCents > 0`), `remainingCents = 0` e `projectedCarryoverOutCents = 0` (zero dívida negativa carregada).
+  - Em `accumulate_capped`, excedente acima de `rolloverCapPerPartnerCents` retorna para `returnedToSurplusCents`.
+- **Ponte Anti-Dupla Contagem (`Guardado para fatura`) & Tipos Excluídos:**
+  - Somente `tx.type === 'expense'` com `amountCents > 0` entra em `spentCents` (`income`, `internal_transfer`, `pot_movement`, `invoice_payment` e `vault_reserve` são estritamente excluídos).
+  - `netSafeToSpendDeductionCents <= reservedUnspentAllowanceCents` e `<= availableSurplusCents`, com `isDoubleCountingBlocked: true` e modos `credit_1x_only` / `full_open_invoice` para rastrear sobreposição com `invoiceReserve.effectiveReservedCents`.
+  - Auditoria programática ativa em `runtimeInvariantAudit.ts` via **`auditAllowanceRule`** e validada pela **Suíte `#57`** (`allowanceEngine.selftest.ts`).

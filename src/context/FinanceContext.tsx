@@ -12,6 +12,12 @@ import {
   createSeedSnapshot,
   type SeedScenarioKey,
 } from '../data/seedHouseholdData';
+import {
+  buildAllowancePeriodClosePatch,
+  computeAllowanceMonthlySummary,
+  isEligibleAllowanceExpense,
+  normalizeAllowanceConfig,
+} from '../domain/allowanceEngine';
 import { calculateInstallmentAnticipation } from '../domain/creditDebitEngine';
 import {
   commitStampedAllowanceDecision,
@@ -91,6 +97,8 @@ import {
 import type {
   AlertPreferences,
   AlertUserStatus,
+  AllowanceCarryoverLedger,
+  AllowanceConfig,
   AllowanceFundingSource,
   BankAccount,
   BudgetElasticityConfig,
@@ -445,6 +453,16 @@ export interface FinanceActionsContextValue {
   ) => void;
   markAllAlertsRead: (keys: readonly string[]) => void;
   updateAlertPreferences: (patch: Partial<AlertPreferences>) => void;
+  // Engine "Mesada" Opcional (Etapa V3-11)
+  updateAllowanceConfig: (patch: Partial<AllowanceConfig>) => void;
+  assignTransactionAllowancePartner: (
+    txId: string,
+    partnerId: string | null,
+  ) => void;
+  applyAllowanceCarryoverClose: (
+    sourceMonthKey: MonthKey,
+    nextMonthKey: MonthKey,
+  ) => AllowanceCarryoverLedger | null;
 }
 
 const FinanceDataContext = createContext<FinanceDataContextValue | null>(null);
@@ -3397,6 +3415,102 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     }));
   }, []);
 
+  const updateAllowanceConfig = useCallback<
+    FinanceActionsContextValue['updateAllowanceConfig']
+  >(
+    (patch) => {
+      commitStateMutation(
+        'Configuração da mesada atualizada',
+        (prev) => ({
+          ...prev,
+          allowanceConfig: normalizeAllowanceConfig({
+            ...(prev.allowanceConfig ?? {}),
+            ...patch,
+          }),
+        }),
+        { toastTone: 'info' },
+      );
+    },
+    [commitStateMutation],
+  );
+
+  const assignTransactionAllowancePartner = useCallback<
+    FinanceActionsContextValue['assignTransactionAllowancePartner']
+  >(
+    (txId, partnerId) => {
+      const cleaned = partnerId?.trim() || undefined;
+      commitStateMutation(
+        cleaned
+          ? 'Despesa vinculada à mesada'
+          : 'Despesa removida da mesada',
+        (prev) => ({
+          ...prev,
+          transactions: prev.transactions.map((tx) => {
+            if (tx.id !== txId) return tx;
+            // Somente despesas reais positivas podem ser carimbadas na Mesada
+            if (!isEligibleAllowanceExpense(tx)) return tx;
+            if (!cleaned) {
+              const { allowancePartnerId: _removed, ...rest } = tx;
+              void _removed;
+              return rest;
+            }
+            return { ...tx, allowancePartnerId: cleaned };
+          }),
+        }),
+        { toastTone: 'info' },
+      );
+    },
+    [commitStateMutation],
+  );
+
+  const applyAllowanceCarryoverClose = useCallback<
+    FinanceActionsContextValue['applyAllowanceCarryoverClose']
+  >(
+    (sourceMonthKey, nextMonthKey) => {
+      const s = stateRef.current;
+      const summary = computeAllowanceMonthlySummary({
+        household: s.household,
+        accounts: s.accounts,
+        creditCards: s.creditCards,
+        transactions: s.transactions,
+        installments: s.installments,
+        fixedBills: s.fixedBills,
+        medicalShifts: s.medicalShifts,
+        invoiceReserves: s.invoiceReserves,
+        allowanceConfig: s.allowanceConfig,
+        allowanceCarryoverByMonth: s.allowanceCarryoverByMonth,
+        pendingFireContributionsCents: (s.pendingFireContributions ?? [])
+          .filter((item) => item.status === 'pending')
+          .reduce((acc, item) => safeAdd(acc, item.amountCents), 0),
+        targetMonth: sourceMonthKey,
+        referenceDate: DEFAULT_REFERENCE_DATE,
+      });
+      if (summary.mode === 'off') return null;
+
+      const patch = buildAllowancePeriodClosePatch(
+        summary,
+        nextMonthKey,
+        DEFAULT_REFERENCE_DATE,
+      );
+      commitStateMutation(
+        'Fechamento da mesada aplicado',
+        (prev) => ({
+          ...prev,
+          allowanceCarryoverByMonth: {
+            ...(prev.allowanceCarryoverByMonth ?? {}),
+            [nextMonthKey]: {
+              ...patch,
+              byPartnerId: { ...patch.byPartnerId },
+            },
+          },
+        }),
+        { toastTone: 'success' },
+      );
+      return patch;
+    },
+    [commitStateMutation],
+  );
+
   const actionsValue = useMemo<FinanceActionsContextValue>(
     () => ({
       undoLastAction,
@@ -3458,6 +3572,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       setAlertUserState,
       markAllAlertsRead,
       updateAlertPreferences,
+      updateAllowanceConfig,
+      assignTransactionAllowancePartner,
+      applyAllowanceCarryoverClose,
     }),
     [
       undoLastAction,
@@ -3519,6 +3636,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       setAlertUserState,
       markAllAlertsRead,
       updateAlertPreferences,
+      updateAllowanceConfig,
+      assignTransactionAllowancePartner,
+      applyAllowanceCarryoverClose,
     ],
   );
 

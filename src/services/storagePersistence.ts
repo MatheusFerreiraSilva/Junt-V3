@@ -1,4 +1,5 @@
 import type { SeedScenarioKey } from '../data/seedHouseholdData';
+import { normalizeAllowanceConfig } from '../domain/allowanceEngine';
 import { normalizeDopamineProfile } from '../domain/dopamineDirector';
 import { migrateHouseholdSettingsToFamilyPool } from '../domain/familyPoolHelpers';
 import type {
@@ -217,6 +218,20 @@ export function isValidDomainSnapshot(
     return false;
   }
 
+  if (
+    value.allowanceConfig !== undefined &&
+    !isRecord(value.allowanceConfig)
+  ) {
+    return false;
+  }
+
+  if (
+    value.allowanceCarryoverByMonth !== undefined &&
+    !isRecord(value.allowanceCarryoverByMonth)
+  ) {
+    return false;
+  }
+
   return true;
 }
 
@@ -403,6 +418,26 @@ export function migrateSnapshotToV2(
       : {},
     ...(isRecord(input.alertPreferences)
       ? { alertPreferences: { ...input.alertPreferences } }
+      : {}),
+    ...(isRecord(input.allowanceConfig)
+      ? { allowanceConfig: { ...normalizeAllowanceConfig(input.allowanceConfig) } }
+      : {}),
+    ...(isRecord(input.allowanceCarryoverByMonth)
+      ? {
+          allowanceCarryoverByMonth: Object.fromEntries(
+            Object.entries(input.allowanceCarryoverByMonth)
+              .filter(([, entry]) => isRecord(entry))
+              .map(([mKey, entry]) => [
+                mKey,
+                {
+                  ...entry,
+                  byPartnerId: isRecord(entry.byPartnerId)
+                    ? { ...entry.byPartnerId }
+                    : {},
+                },
+              ]),
+          ),
+        }
       : {}),
   });
 }

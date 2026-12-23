@@ -49,12 +49,12 @@ Sem preencher `.env.local`, o **Juntô** opera integralmente offline-first em **
 
 ---
 
-## 4. Integridade, 56 Suítes, 26 Leis Invioláveis & CI
+## 4. Integridade, 57 Suítes, 26 Leis Invioláveis & CI
 
 - Toda a matemática financeira usa **centavos inteiros** e **basis points (`bps`)**, sem float em reais.
-- As **56 Suítes de Auto-Teste** e as **26 Leis Invioláveis** podem ser executadas ao vivo dentro do app em: **Ajustes & Saúde → Saúde & Dados → Rodar checagem (56/56 · 26/26)** (`SystemDiagnosticsModal.tsx`).
+- As **57 Suítes de Auto-Teste** e as **26 Leis Invioláveis** podem ser executadas ao vivo dentro do app em: **Ajustes & Saúde → Saúde & Dados → Rodar checagem (57/57 · 26/26)** (`SystemDiagnosticsModal.tsx`).
 - No mesmo painel você encontra o checklist **Selo Juntô**, o lembrete local de backup após 7 dias sem cópia (com atenção especial no iPhone/Safari) e o botão **Copiar diagnóstico técnico (sem dados pessoais)**, protegido por validação anti-PII e anti-segredos.
-- O `package.json` não possui `vitest`/`jest` — as suítes são puras e registradas em `src/domain/runAllSelfTests.ts` (executáveis no navegador ou via `tsx`), além de rodarem automaticamente em **`.github/workflows/ci.yml`** (`typecheck`, `build`, 56 suítes e 26 leis).
+- O `package.json` não possui `vitest`/`jest` — as suítes são puras e registradas em `src/domain/runAllSelfTests.ts` (executáveis no navegador ou via `tsx`), além de rodarem automaticamente em **`.github/workflows/ci.yml`** (`typecheck`, `build`, 57 suítes e 26 leis).
 
 ---
 
