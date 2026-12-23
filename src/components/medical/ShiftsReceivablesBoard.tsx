@@ -13,6 +13,7 @@ import {
   groupMedicalShiftsByLifecycle,
   SHIFT_TYPE_META,
 } from '../../domain/creditMedicalHelpers';
+import { resolveShiftReceivableState } from '../../domain/payerReliabilityEngine';
 import { resolveShiftExpectedNetCents } from '../../domain/shiftsEngine';
 import { calculateShiftNetBreakdown } from '../../domain/taxShiftEngine';
 import type {
@@ -49,6 +50,8 @@ export interface ShiftsReceivablesBoardProps {
     },
   ) => void;
   onOpenNewShift: () => void;
+  onOpenPartialPaymentDrawer?: (shift: MedicalShift) => void;
+  onOpenPayerDossier?: (payerKey: string) => void;
 }
 
 export const ShiftsReceivablesBoard: React.FC<ShiftsReceivablesBoardProps> = ({
@@ -62,6 +65,8 @@ export const ShiftsReceivablesBoard: React.FC<ShiftsReceivablesBoardProps> = ({
   emTransitoCents,
   onTransitionShiftStatus,
   onOpenNewShift,
+  onOpenPartialPaymentDrawer,
+  onOpenPayerDossier,
 }) => {
   const { emitEvent } = useDopamineStage();
   const operationalAccounts = useMemo(() => {
@@ -239,8 +244,8 @@ export const ShiftsReceivablesBoard: React.FC<ShiftsReceivablesBoardProps> = ({
 
               <ul className="space-y-2.5">
                 {grouped.completedPending.map((shift) => {
-                  const isOverdue = shift.expectedPaymentDate < referenceDate;
-                  const expectedNetCents = resolveShiftExpectedNetCents(shift);
+                  const recState = resolveShiftReceivableState(shift, referenceDate);
+                  const isOverdue = recState.isOverdue;
                   const isExpanded = reconcilingShiftId === shift.id;
                   const previewGlosaCents = glosaInput.trim()
                     ? parseBRLInput(glosaInput)
@@ -285,23 +290,37 @@ export const ShiftsReceivablesBoard: React.FC<ShiftsReceivablesBoardProps> = ({
                             Bruto {formatBRL(shift.grossAmountCents)} · IR/Imp.{' '}
                             {formatBRL(shift.taxReservedCents)} (
                             {formatPercent(shift.taxRateSnapshot * 100, 1)})
+                            {recState.receivedCents > 0
+                              ? ` · Parcial recebido ${formatBRL(recState.receivedCents)}`
+                              : ''}
+                            {shift.invoiceOrGuideRef ? ` · Guia ${shift.invoiceOrGuideRef}` : ''}
                           </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
                           <div className="text-right">
                             <p className="text-xs text-[var(--text-secondary)]">
-                              Líquido esperado
+                              {recState.receivedCents > 0 ? 'Saldo restante' : 'Líquido esperado'}
                             </p>
                             <p className="text-sm font-bold tabular-nums text-[var(--text-marigold)]">
-                              {formatBRL(expectedNetCents)}
+                              {formatBRL(recState.remainingCents)}
                             </p>
                           </div>
 
+                          {onOpenPartialPaymentDrawer && (
+                            <button type="button" data-testid={`open-partial-drawer-${shift.id}`} onClick={() => onOpenPartialPaymentDrawer(shift)} className="min-h-[44px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] cursor-pointer whitespace-nowrap">
+                              Recebimento parcial / cobrança
+                            </button>
+                          )}
+                          {isOverdue && onOpenPayerDossier && (
+                            <button type="button" onClick={() => onOpenPayerDossier(recState.payerKey)} className="min-h-[44px] px-3 rounded-full border border-[var(--pop-coral)]/40 text-xs font-bold text-[var(--text-coral)] cursor-pointer whitespace-nowrap">
+                              Resumo para cobrança
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => startReconciliation(shift)}
-                            className="min-h-[38px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-95 cursor-pointer whitespace-nowrap"
+                            className="min-h-[44px] px-4 rounded-full bg-[var(--pop-lime)] text-[#141518] text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-95 cursor-pointer whitespace-nowrap"
                           >
                             <Wallet className="w-3.5 h-3.5" />
                             <span>

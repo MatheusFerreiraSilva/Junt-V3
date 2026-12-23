@@ -1,11 +1,14 @@
 import React from 'react';
 import { Building2, Clock } from 'lucide-react';
+import type { PayerReliabilityCardModel } from '../../domain/payerReliabilityViewHelpers';
 import type { HospitalStats } from '../../types/finance';
 import { formatBRL, formatPercent } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 
 export interface HospitalScoreboardCardProps {
   hospitalScoreboard: HospitalStats[];
+  payerReliabilityCards?: readonly PayerReliabilityCardModel[];
+  onOpenPayersTab?: () => void;
 }
 
 function getPayoutSemaphore(days: number): {
@@ -35,6 +38,8 @@ function getPayoutSemaphore(days: number): {
 
 export const HospitalScoreboardCard: React.FC<HospitalScoreboardCardProps> = ({
   hospitalScoreboard,
+  payerReliabilityCards,
+  onOpenPayersTab,
 }) => {
   return (
     <BentoCard
@@ -50,6 +55,9 @@ export const HospitalScoreboardCard: React.FC<HospitalScoreboardCardProps> = ({
         <ul className="space-y-2.5">
           {hospitalScoreboard.map((stat, idx) => {
             const semaphore = getPayoutSemaphore(stat.averagePayoutDays);
+            const payerCard = payerReliabilityCards?.find(
+              (c) => c.displayName.trim().toLowerCase() === stat.hospitalName.trim().toLowerCase(),
+            );
             return (
               <li
                 key={stat.hospitalName}
@@ -79,6 +87,13 @@ export const HospitalScoreboardCard: React.FC<HospitalScoreboardCardProps> = ({
                     </span>
                   </span>
                 </div>
+
+                {(payerCard || onOpenPayersTab) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-[var(--text-secondary)]">Confiabilidade: <strong className="text-[var(--text-primary)]">{payerCard?.tierLabel ?? 'Sem histórico suficiente'}</strong></span>
+                    {onOpenPayersTab && <button type="button" onClick={onOpenPayersTab} className="min-h-[44px] px-1 font-bold text-[var(--pop-cobalt)] hover:underline cursor-pointer">Ver em Pagadores e atrasos</button>}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2">

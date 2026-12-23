@@ -1,42 +1,31 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  Building2,
-  CalendarClock,
-  Lock,
-  Plus,
-  ShieldAlert,
-  Stethoscope,
-} from 'lucide-react';
-import {
-  useFinanceActions,
-  useFinanceData,
-  useFinanceUI,
-} from '../../context/FinanceContext';
+import { ArrowRight, Building2, CalendarClock, Lock, Plus, ShieldAlert, Stethoscope } from 'lucide-react';
+import { useFinanceActions, useFinanceData, useFinanceUI } from '../../context/FinanceContext';
 import { filterMedicalShiftsForScopeAndMonth } from '../../domain/creditMedicalHelpers';
+import { buildMedicalPayersBundle } from '../../domain/payerReliabilityViewHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
 import { StatPill } from '../shared/StatPill';
 import { CareerBreakEvenCard } from './CareerBreakEvenCard';
+import { CollectionDossierDrawer } from './CollectionDossierDrawer';
 import { HospitalScoreboardCard } from './HospitalScoreboardCard';
+import { PayerReliabilityBoard } from './PayerReliabilityBoard';
+import { ReceivablesForecastAndStressCard } from './ReceivablesForecastAndStressCard';
+import { ShiftPartialPaymentDrawer } from './ShiftPartialPaymentDrawer';
 import { ShiftsReceivablesBoard } from './ShiftsReceivablesBoard';
 import { TaxRegimeAndVaultCard } from './TaxRegimeAndVaultCard';
 
-type MedicalSubTab = 'agenda' | 'hospitals' | 'tax';
+type MedicalSubTab = 'agenda' | 'payers' | 'hospitals' | 'tax';
 
 export const MedicalCareerScreen: React.FC = () => {
   const { state, snapshot } = useFinanceData();
-  const {
-    targetMonth,
-    referenceDate,
-    openOmni,
-    openSubModule,
-    openSettingsPanel,
-  } = useFinanceUI();
+  const { targetMonth, referenceDate, openOmni, openSubModule, openSettingsPanel } = useFinanceUI();
   const {
     transitionMedicalShiftStatus,
+    recordShiftPartialPayment,
+    updateShiftCollectionMeta,
     addCareerCost,
     toggleCareerCost,
     deleteCareerCost,
@@ -45,45 +34,26 @@ export const MedicalCareerScreen: React.FC = () => {
   } = useFinanceActions();
 
   const [activeTab, setActiveTab] = useState<MedicalSubTab>('agenda');
+  const [dossierPayerKey, setDossierPayerKey] = useState<string | null>(null);
+  const [partialShiftId, setPartialShiftId] = useState<string | null>(null);
 
   const { medical, visibilityFlags } = snapshot;
-  const { partnerA, partnerB } = useMemo(
-    () => resolveHouseholdPartners(state.household),
-    [state.household],
-  );
+  const { partnerA, partnerB } = useMemo(() => resolveHouseholdPartners(state.household), [state.household]);
 
   const monthShifts = useMemo(
-    () =>
-      filterMedicalShiftsForScopeAndMonth(
-        state.medicalShifts,
-        targetMonth,
-        medical.effectiveScope,
-        state.household,
-      ),
+    () => filterMedicalShiftsForScopeAndMonth(state.medicalShifts, targetMonth, medical.effectiveScope, state.household),
     [state.medicalShifts, targetMonth, medical.effectiveScope, state.household],
   );
 
-  const scopedCareerCosts = useMemo(
-    () =>
-      state.careerCosts.filter((cost) => {
-        if (
-          state.household.profileMode === 'individual_solo' ||
-          medical.effectiveScope === 'couple'
-        ) {
-          return true;
-        }
-        if (medical.effectiveScope === 'partnerA') {
-          return partnerA ? cost.doctorUid === partnerA.uid : true;
-        }
-        return partnerB ? cost.doctorUid === partnerB.uid : true;
-      }),
-    [
-      state.careerCosts,
-      state.household.profileMode,
-      medical.effectiveScope,
-      partnerA,
-      partnerB,
-    ],
+  const scopedCareerCosts = useMemo(() => {
+    const allCosts = state.household.profileMode === 'individual_solo' || medical.effectiveScope === 'couple';
+    const targetDoc = medical.effectiveScope === 'partnerA' ? partnerA?.uid : partnerB?.uid;
+    return state.careerCosts.filter((c) => allCosts || (targetDoc ? c.doctorUid === targetDoc : true));
+  }, [state.careerCosts, state.household.profileMode, medical.effectiveScope, partnerA, partnerB]);
+
+  const payersBundle = useMemo(
+    () => buildMedicalPayersBundle(state, snapshot, referenceDate, targetMonth),
+    [referenceDate, snapshot, state, targetMonth],
   );
 
   if (!visibilityFlags.showMedicalModule) {
@@ -138,6 +108,7 @@ export const MedicalCareerScreen: React.FC = () => {
     icon: React.FC<{ className?: string }>;
   }> = [
     { id: 'agenda', label: 'Agenda & Repasses', icon: CalendarClock },
+    { id: 'payers', label: 'Pagadores e atrasos', icon: ShieldAlert },
     { id: 'hospitals', label: 'Hospitais & Hora', icon: Building2 },
     { id: 'tax', label: 'Impostos PF/PJ', icon: Lock },
   ];
@@ -290,15 +261,22 @@ export const MedicalCareerScreen: React.FC = () => {
               emTransitoCents={medical.emTransitoCents}
               onTransitionShiftStatus={transitionMedicalShiftStatus}
               onOpenNewShift={() => openOmni('medical_shift')}
+              onOpenPartialPaymentDrawer={(s) => setPartialShiftId(s.id)}
+              onOpenPayerDossier={setDossierPayerKey}
             />
+          )}
+
+          {activeTab === 'payers' && (
+            <div className="space-y-5">
+              <PayerReliabilityBoard cards={payersBundle.cards} onOpenCollectionDossier={setDossierPayerKey} onNavigateToShifts={() => setActiveTab('agenda')} />
+              <ReceivablesForecastAndStressCard forecast={payersBundle.forecast} cards={payersBundle.cards} stressBase={payersBundle.stressBase} />
+            </div>
           )}
 
           {activeTab === 'hospitals' && (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
               <div className="xl:col-span-6">
-                <HospitalScoreboardCard
-                  hospitalScoreboard={medical.hospitalScoreboard}
-                />
+                <HospitalScoreboardCard hospitalScoreboard={medical.hospitalScoreboard} payerReliabilityCards={payersBundle.cards} onOpenPayersTab={() => setActiveTab('payers')} />
               </div>
               <div className="xl:col-span-6">
                 <CareerBreakEvenCard
@@ -324,6 +302,9 @@ export const MedicalCareerScreen: React.FC = () => {
           )}
         </>
       )}
+
+      <CollectionDossierDrawer isOpen={Boolean(dossierPayerKey)} onClose={() => setDossierPayerKey(null)} payerProfile={payersBundle.profiles.find((p) => p.payerKey === dossierPayerKey) ?? null} shifts={state.medicalShifts} todayLocal={referenceDate} profileName={partnerA?.name} onOpenShiftPartialDrawer={(s) => setPartialShiftId(s.id)} />
+      <ShiftPartialPaymentDrawer isOpen={Boolean(partialShiftId)} onClose={() => setPartialShiftId(null)} shift={state.medicalShifts.find((s) => s.id === partialShiftId) ?? null} todayLocal={referenceDate} accounts={state.accounts} onRecordPartialPayment={recordShiftPartialPayment} onUpdateCollectionMeta={updateShiftCollectionMeta} />
     </div>
   );
 };

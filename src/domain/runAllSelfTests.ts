@@ -35,6 +35,7 @@ import { runOnboardingCinemaLightSelfTests } from './onboardingCinemaLight.selft
 import { runOracleEnginesSelfTests } from './oracleEngines.selftest';
 import { runPatrimonioCasalSettingsScenariosSelfTests } from './patrimonioCasalSettingsScenarios.selftest';
 import { runPayerReliabilityEngineSelfTests } from './payerReliabilityEngine.selftest';
+import { runPayerReliabilityUiContractsSelfTests } from './payerReliabilityUiContracts.selftest';
 import { runPerfAndA11yContractsSelfTests } from './perfAndA11yContracts.selftest';
 import { runPhase4SelfTests } from './phase4.selftest';
 import { runPhase5SelfTests } from './phase5.selftest';
@@ -83,7 +84,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 59 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-13)
+ * Executa todas as 60 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-14)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -152,6 +153,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V3-11 — Engine "Mesada" Opcional & Fechamento Regras V3-06 / V3-07', run: runAllowanceEngineSelfTests },
     { name: 'Etapa V3-12 — UI "Mesada" Opcional, Carimbo no Extrato, Cockpit & Refino', run: runAllowanceUiContractsSelfTests },
     { name: 'Etapa V3-13 — Engine Pagadores e Atrasos, Regra V3-08 & Dossiê de Cobrança', run: runPayerReliabilityEngineSelfTests },
+    { name: 'Etapa V3-14 — UI Pagadores e Atrasos, Simulador de Estresse & Contratos Refino', run: runPayerReliabilityUiContractsSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

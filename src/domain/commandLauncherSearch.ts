@@ -82,6 +82,10 @@ const SUB_MODULE_KEYWORDS: Record<SubModuleId, string[]> = {
     'carne leao',
     'carne-leao',
     'simples nacional',
+    'pagadores',
+    'atrasos',
+    'cobranca',
+    'recebimento parcial',
   ],
   ledger: [
     'extrato',
