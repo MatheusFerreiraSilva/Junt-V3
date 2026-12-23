@@ -13,6 +13,7 @@ export interface SvgHorizontalComparisonBarsProps {
   emptyTitle?: string;
   emptyDescription?: string;
   testId?: string;
+  scalePerRow?: boolean;
 }
 
 const FILL_COLOR_BY_TONE: Record<ComparisonBarTone, string> = {
@@ -41,6 +42,7 @@ export const SvgHorizontalComparisonBars: React.FC<
   emptyTitle = 'Nenhum item comparativo disponível',
   emptyDescription = 'Assim que houver categorias ou metas configuradas no ciclo, as barras comparativas aparecem aqui.',
   testId = 'svg-horizontal-comparison-bars',
+  scalePerRow = false,
 }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -88,8 +90,11 @@ export const SvgHorizontalComparisonBars: React.FC<
       <div className="space-y-2">
         {items.map((item, idx) => {
           const isSelected = idx === safeIndex;
-          const actualRatio = Math.min(1, Math.max(0, item.actualCents / maxRef));
-          const targetRatio = Math.min(1, Math.max(0, item.targetCents / maxRef));
+          const rowDenom = scalePerRow
+            ? Math.max(1, item.actualCents, item.targetCents)
+            : maxRef;
+          const actualRatio = Math.min(1, Math.max(0, item.actualCents / rowDenom));
+          const targetRatio = Math.min(1, Math.max(0, item.targetCents / rowDenom));
           const fillColor = FILL_COLOR_BY_TONE[item.tone];
           const barWidth = Math.max(0, Math.round(actualRatio * 400));
           const markerX = Math.min(397, Math.max(3, Math.round(targetRatio * 400)));

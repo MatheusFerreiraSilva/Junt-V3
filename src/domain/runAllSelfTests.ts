@@ -1,6 +1,7 @@
 import { runSecurityResilienceSelfTests } from '../services/securityResilience.test';
 import { runCurrencySelfTests } from '../utils/currency.test';
 import { runAllowanceEngineSelfTests } from './allowanceEngine.selftest';
+import { runAllowanceUiContractsSelfTests } from './allowanceUiContracts.selftest';
 import { runBackupReminderHelpersSelfTests } from './backupReminderHelpers.selftest';
 import { runCardCycleEngineSelfTests } from './cardCycleEngine.selftest';
 import { runCinemaVaultAndTier3SelfTests } from './cinemaVaultAndTier3.selftest';
@@ -81,7 +82,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 57 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-11)
+ * Executa todas as 58 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-12)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -148,6 +149,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V3-09 — UI Protocolo 19: Gasto Real, Gasto Programado, Guardado para Fatura & Refino V3', run: runSpendingTruthUiContractsSelfTests },
     { name: 'Etapa V3-10 — Protocolo 20: Próximos dias, Calendário do Mês & Sino de Avisos', run: runUpcomingAndAlertsSelfTests },
     { name: 'Etapa V3-11 — Engine "Mesada" Opcional & Fechamento Regras V3-06 / V3-07', run: runAllowanceEngineSelfTests },
+    { name: 'Etapa V3-12 — UI "Mesada" Opcional, Carimbo no Extrato, Cockpit & Refino', run: runAllowanceUiContractsSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

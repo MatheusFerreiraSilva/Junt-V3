@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useFinanceData, useFinanceUI } from '../../context/FinanceContext';
 import { buildInvoiceReserveSummary } from '../../domain/spendingTruthEngine';
+import { useFamilyFinancialSnapshot } from '../../hooks/useFamilyFinancialSnapshot';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
@@ -23,6 +24,7 @@ export const SafeToSpendDetailView: React.FC = () => {
     openOmni,
     setReconcilingAccountId,
   } = useFinanceUI();
+  const { allowanceSummary } = useFamilyFinancialSnapshot();
 
   const { cockpit, visibilityFlags, medical } = snapshot;
   const { safeToSpend } = cockpit;
@@ -309,6 +311,30 @@ export const SafeToSpendDetailView: React.FC = () => {
             </span>
           </div>
         )}
+
+        {allowanceSummary.mode === 'optional_enabled' &&
+          allowanceSummary.safeToSpendImpact.netSafeToSpendDeductionCents > 0 && (
+            <div
+              data-testid="safe-detail-allowance-reserve-note"
+              className="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+            >
+              <div className="min-w-0">
+                <p className="font-semibold text-[var(--text-primary)]">
+                  Mesada reservada (sem descontar faturas duas vezes)
+                </p>
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  Saldo ainda disponível para gastos da mesada neste mês.
+                  Compras no cartão já entram uma única vez na fatura acima.
+                </p>
+              </div>
+              <span className="font-bold text-[var(--pop-cobalt)] tabular-nums whitespace-nowrap">
+                {formatBRL(
+                  allowanceSummary.safeToSpendImpact
+                    .netSafeToSpendDeductionCents,
+                )}
+              </span>
+            </div>
+          )}
       </BentoCard>
 
       {/* Caixa de Honestidade Médica (Leis #2 e #6) */}

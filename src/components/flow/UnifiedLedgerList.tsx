@@ -19,6 +19,7 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { getLedgerAllowanceUiModel } from '../../domain/allowanceViewHelpers';
 import { FAMILY_POOL_COPY } from '../../domain/familyPoolHelpers';
 import {
   filterLedgerEntries,
@@ -57,8 +58,7 @@ function formatDatePtBr(isoDate: ISODate): string {
 export const UnifiedLedgerList: React.FC = () => {
   const { state, snapshot } = useFinanceData();
   const { targetMonth, openOmni } = useFinanceUI();
-  const { resolveTransactionTriage, deleteTransaction, setTransactionOutlier } =
-    useFinanceActions();
+  const { resolveTransactionTriage, deleteTransaction, setTransactionOutlier, assignTransactionAllowancePartner } = useFinanceActions();
 
   const {
     ledgerEntries,
@@ -425,6 +425,12 @@ export const UnifiedLedgerList: React.FC = () => {
                   );
                   const isMarkedOutOfRoutine = Boolean(sourceTx?.isOutlier);
 
+                  const allowUi = getLedgerAllowanceUiModel({
+                    config: state.allowanceConfig,
+                    household: state.household,
+                    tx: sourceTx,
+                  });
+
                   return (
                     <li
                       key={entry.id}
@@ -465,6 +471,12 @@ export const UnifiedLedgerList: React.FC = () => {
                                 >
                                   <Sparkles className="w-3 h-3" />
                                   <span>Fora da rotina</span>
+                                </span>
+                              )}
+
+                              {allowUi?.badgeText && (
+                                <span data-testid={`ledger-allowance-badge-${entry.id}`} className="px-2 py-0.5 rounded-md bg-[var(--pop-emerald)]/15 text-[11px] font-bold text-[var(--text-emerald)] whitespace-nowrap">
+                                  {allowUi.badgeText}
                                 </span>
                               )}
 
@@ -584,6 +596,17 @@ export const UnifiedLedgerList: React.FC = () => {
                               </span>
                             </button>
                           )}
+
+                          {allowUi && sourceTx && allowUi.partnerActions.map((act) => (
+                            <button
+                              key={`${entry.id}-a-${act.partnerId}`} type="button" aria-pressed={act.isSelected}
+                              data-testid={`ledger-allowance-toggle-${entry.id}-${act.partnerId}`}
+                              onClick={() => assignTransactionAllowancePartner(sourceTx.id, act.isSelected ? null : act.partnerId)}
+                              className={`min-h-[34px] px-2.5 rounded-full border text-[11px] font-semibold cursor-pointer whitespace-nowrap ${act.isSelected ? 'bg-[var(--pop-emerald)]/15 border-[var(--pop-emerald)]/40 text-[var(--text-emerald)]' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'}`}
+                            >
+                              {act.label}
+                            </button>
+                          ))}
 
                           {entry.sourceKind === 'transaction' && (
                             <button

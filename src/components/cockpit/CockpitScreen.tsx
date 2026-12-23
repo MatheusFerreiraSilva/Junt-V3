@@ -37,6 +37,7 @@ import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
 import { BackupReminderBanner } from '../ui/BackupReminderBanner';
 import type { FlowSubTab } from '../flow/FlowHubScreen';
+import { AllowanceMiniCard } from './AllowanceMiniCard';
 import { FixedCommitmentsView } from './FixedCommitmentsView';
 import { PacingDetailView } from './PacingDetailView';
 import { SafeToSpendDetailView } from './SafeToSpendDetailView';
@@ -421,6 +422,9 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
                 : undefined
             }
           />
+
+          {/* Resumo opcional da Mesada do Mês (V3-12) */}
+          <AllowanceMiniCard onOpenMesada={() => onNavigateFlow('ledger')} />
 
           {/* Resumo em 2 Colunas: Ritmo Diário + Contas Próximas */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">

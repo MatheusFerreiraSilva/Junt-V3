@@ -10,11 +10,19 @@ import {
   Scale,
   SlidersHorizontal,
 } from 'lucide-react';
-import { useFinanceData, useFinanceUI } from '../../context/FinanceContext';
+import {
+  useFinanceActions,
+  useFinanceData,
+  useFinanceUI,
+} from '../../context/FinanceContext';
+import { buildAllowanceDisplayModel } from '../../domain/allowanceViewHelpers';
 import { countBudgetOverruns } from '../../domain/flowLedgerHelpers';
 import { buildRealSpendingAndSixMonthAverage } from '../../domain/spendingTruthEngine';
 import { buildRoutineAverageDisplayModel } from '../../domain/spendingTruthViewHelpers';
+import { useFamilyFinancialSnapshot } from '../../hooks/useFamilyFinancialSnapshot';
 import { AccountReconciliationPanel } from './AccountReconciliationPanel';
+import { AllowanceConfigDrawer } from './AllowanceConfigDrawer';
+import { AllowanceDashboardCard } from './AllowanceDashboardCard';
 import { CashflowCalendarForecast } from './CashflowCalendarForecast';
 import { CategoryBudgetsPanel } from './CategoryBudgetsPanel';
 import { ElasticityRolloverPanel } from './ElasticityRolloverPanel';
@@ -43,9 +51,21 @@ export const FlowHubScreen: React.FC<FlowHubScreenProps> = ({
     openOmni,
     reconcilingAccountId,
   } = useFinanceUI();
+  const { applyAllowanceCarryoverClose } = useFinanceActions();
+  const familySnapshot = useFamilyFinancialSnapshot();
 
   const [budgetPill, setBudgetPill] =
     useState<BudgetRolloverPill>('categories');
+  const [allowanceDrawerOpen, setAllowanceDrawerOpen] = useState(false);
+
+  const allowanceModel = useMemo(
+    () =>
+      buildAllowanceDisplayModel({
+        summary: familySnapshot.allowanceSummary,
+        household: state.household,
+      }),
+    [familySnapshot.allowanceSummary, state.household],
+  );
 
   useEffect(() => {
     if (mode === 'budgets_rollover' && reconcilingAccountId) {
@@ -310,6 +330,16 @@ export const FlowHubScreen: React.FC<FlowHubScreenProps> = ({
 
       {effectiveLedgerTab === 'ledger' && (
         <div className="space-y-5">
+          <AllowanceDashboardCard
+            model={allowanceModel}
+            onOpenConfig={() => setAllowanceDrawerOpen(true)}
+            onConfirmCloseMonth={() =>
+              applyAllowanceCarryoverClose(
+                allowanceModel.monthKey,
+                allowanceModel.nextMonthKey,
+              )
+            }
+          />
           <UnifiedLedgerList />
           <RoutineAverageSixMonthsCard
             model={routineAverageModel}
@@ -319,6 +349,17 @@ export const FlowHubScreen: React.FC<FlowHubScreenProps> = ({
       )}
       {effectiveLedgerTab === 'recurrences' && <RecurringRulesManagerPanel />}
       {effectiveLedgerTab === 'calendar' && <CashflowCalendarForecast />}
+
+      <AllowanceConfigDrawer
+        isOpen={allowanceDrawerOpen}
+        onClose={() => setAllowanceDrawerOpen(false)}
+        availableSurplusCents={
+          familySnapshot.allowanceSummary.surplus.availableSurplusCents
+        }
+        pendingFireContributionsCents={
+          familySnapshot.potsAndFireBridge.inTransitToFireCents
+        }
+      />
     </div>
   );
 };
