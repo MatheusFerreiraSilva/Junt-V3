@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useMemo } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo } from 'react';
 import { Cloud, HardDrive, RotateCcw, User } from 'lucide-react';
 import type { SeedScenarioKey } from '../../data/seedHouseholdData';
 import {
@@ -10,10 +10,15 @@ import {
 import { getSuperTabMeta } from '../../domain/microenvironmentConfig';
 import { buildUpcomingAndAlertsReport } from '../../domain/upcomingAndAlertsEngine';
 import { mergeBellEntries } from '../../domain/upcomingAndAlertsViewHelpers';
+import {
+  applyA11yDocumentAttributes,
+  readA11yPreferences,
+} from '../../domain/medicalA11yPwaHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import { LazyModuleFallback } from '../shared/LazyModuleFallback';
 import { FloatingPillDock } from './FloatingPillDock';
 import { GlobalHeader } from './GlobalHeader';
+import { OfflineQueueBanner } from './OfflineQueueBanner';
 import type { PartnerAvatarSpec } from './PartnerMonogram';
 
 const LazyCommandLauncherModal = lazy(() =>
@@ -59,6 +64,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   } = useFinanceUI();
   const { switchScenario, switchProfileMode, resetScenario } =
     useFinanceActions();
+
+  useEffect(() => {
+    applyA11yDocumentAttributes(readA11yPreferences());
+  }, []);
 
   const { partnerA, partnerB } = resolveHouseholdPartners(state.household);
   const isMedical = state.household.profileMode === 'medical_shift';
@@ -184,11 +193,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           onOpenAssistant={() => setAssistantOpen(true)}
         />
 
-        <main
+          <main
           id="main-content"
           tabIndex={-1}
           className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-10 space-y-5 outline-none focus-visible:outline-none"
         >
+          <OfflineQueueBanner />
           {/* Estúdio de Cenários Juntô (barra discreta conectada ao FinanceContext) */}
           <section
             aria-label="Estúdio de Cenários Juntô"

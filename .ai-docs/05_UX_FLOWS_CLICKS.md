@@ -281,3 +281,8 @@ A V2 preserva a disciplina de **zero menus profundos** e reduz o esforço operac
 - **`Resumo para cobrança` (`CollectionDossierDrawer`) & `Hospitais & Hora`:** O drawer lista os plantões incluídos com link `Baixa parcial`, mensagem pronta em pt-BR e botão **`Copiar mensagem de cobrança`** (sem envio automático, com fallback de seleção manual). Na aba `Hospitais & Hora`, cada hospital mostra **`Confiabilidade: ...`** e atalho **`Ver em Pagadores e atrasos`**.
 - **Busca `⌘K`:** Keywords ocultas `pagadores`, `atrasos`, `cobranca` e `recebimento parcial` adicionadas em `SUB_MODULE_KEYWORDS.shifts`.
 
+## Adendo V3-15 — Acessibilidade Avançada, Uso Offline / Fila sob Demanda & Resumo Médico
+- **`Ajustes e saúde → Aparência & Atalhos` (`AccessibilityAndPwaCard`):** Controles imediatos salvos em `junto_a11y_prefs_v1` para `Alto contraste`, `Contorno de foco reforçado`, `Tamanho do texto` (`Padrão | Confortável | Grande`) e `Movimento e animações` (`Sistema | Reduzido | Completo` — com preferência do sistema sempre vencendo).
+- **`Uso offline e fila de sincronização` + `OfflineQueueBanner`:** Banner discreto e ocultável que aparece apenas quando sem internet, com registros pendentes na fila offline (`Organizar fila` remove duplicatas antigas) ou quando há nova versão pronta (`Atualizar com calma`, acionando `SKIP_WAITING` sem recarga abrupta).
+- **Atalho PWA (`/?action=omni`):** Abrir pelo atalho do manifesto abre automaticamente o `OmniInputDrawer` e limpa a query da URL.
+- **Resumo rápido do Modo Médico:** Exibido em `Ajustes` apenas quando `profileMode === 'medical_shift'`, com salto direto `Abrir Plantões` e nota explícita de que valores a receber ficam fora do `Livre Hoje`.

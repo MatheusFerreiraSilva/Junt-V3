@@ -1,4 +1,5 @@
-const CACHE_VERSION = 'junto-v1.0.0';
+const CACHE_VERSION = 'junto-v1.0.2';
+const MAX_DYNAMIC_ASSET_ENTRIES = 60;
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -22,12 +23,26 @@ function shouldBypassRequest(request, url) {
   return BYPASS_HOSTS.some((blocked) => host === blocked || host.endsWith(`.${blocked}`));
 }
 
+async function trimAssetCache(cache) {
+  const keys = await cache.keys();
+  const assetKeys = keys.filter((req) => {
+    try {
+      const p = new URL(req.url).pathname;
+      return p.startsWith('/assets/');
+    } catch {
+      return false;
+    }
+  });
+  if (assetKeys.length <= MAX_DYNAMIC_ASSET_ENTRIES) return;
+  const overflow = assetKeys.length - MAX_DYNAMIC_ASSET_ENTRIES;
+  await Promise.all(assetKeys.slice(0, overflow).map((req) => cache.delete(req)));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_VERSION)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
-      .then(() => self.skipWaiting()),
+    caches.open(CACHE_VERSION).then(async (cache) => {
+      await Promise.allSettled(SHELL_ASSETS.map((asset) => cache.add(asset)));
+    }),
   );
 });
 
@@ -44,6 +59,32 @@ self.addEventListener('activate', (event) => {
       )
       .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'SKIP_WAITING') {
+    void self.skipWaiting();
+    return;
+  }
+  if (data.type === 'GET_CACHE_STATUS' && event.ports && event.ports[0]) {
+    void caches
+      .open(CACHE_VERSION)
+      .then((cache) => cache.keys())
+      .then((keys) => {
+        event.ports[0].postMessage({
+          version: CACHE_VERSION,
+          entriesCount: keys.length,
+        });
+      })
+      .catch(() => {
+        event.ports[0].postMessage({
+          version: CACHE_VERSION,
+          entriesCount: 0,
+        });
+      });
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -74,7 +115,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Chunks com hash do Vite (/assets/*.js, /assets/*.css): Cache-First com gravação dinâmica
+  // Chunks com hash do Vite (/assets/*.js, /assets/*.css): Cache-First com gravação e poda segura
   if (
     url.pathname.startsWith('/assets/') &&
     (url.pathname.endsWith('.js') || url.pathname.endsWith('.css'))
@@ -85,9 +126,10 @@ self.addEventListener('fetch', (event) => {
         return fetch(request).then((networkResponse) => {
           if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
             const copy = networkResponse.clone();
-            void caches
-              .open(CACHE_VERSION)
-              .then((cache) => cache.put(request, copy));
+            void caches.open(CACHE_VERSION).then(async (cache) => {
+              await cache.put(request, copy);
+              await trimAssetCache(cache);
+            });
           }
           return networkResponse;
         });

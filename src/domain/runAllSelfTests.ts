@@ -28,6 +28,7 @@ import { runFireWhatIfSandboxSelfTests } from './fireWhatIfSandbox.selftest';
 import { runFlowLedgerSelfTests } from './flowLedgerHelpers.test';
 import { runFreedomFireBridgeSelfTests } from './freedomFireBridge.selftest';
 import { runFreedomFireUiContractsSelfTests } from './freedomFireUiContracts.selftest';
+import { runMedicalA11yPwaSelfTests } from './medicalA11yPwa.selftest';
 import { runMicroenvironmentConfigSelfTests } from './microenvironmentConfig.selftest';
 import { runMonthlyClosingEngineSelfTests } from './monthlyClosingEngine.selftest';
 import { runMotionAndLauncherSelfTests } from './motionAndLauncher.selftest';
@@ -84,7 +85,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 60 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-14)
+ * Executa todas as 61 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-15)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -154,6 +155,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V3-12 — UI "Mesada" Opcional, Carimbo no Extrato, Cockpit & Refino', run: runAllowanceUiContractsSelfTests },
     { name: 'Etapa V3-13 — Engine Pagadores e Atrasos, Regra V3-08 & Dossiê de Cobrança', run: runPayerReliabilityEngineSelfTests },
     { name: 'Etapa V3-14 — UI Pagadores e Atrasos, Simulador de Estresse & Contratos Refino', run: runPayerReliabilityUiContractsSelfTests },
+    { name: 'Etapa V3-15 — Modo Médico, Acessibilidade Avançada, PWA Offline & Regra V3-09', run: runMedicalA11yPwaSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

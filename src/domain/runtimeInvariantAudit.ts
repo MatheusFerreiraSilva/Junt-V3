@@ -42,6 +42,16 @@ import {
   type PayerReliabilityProfile,
   type RiskAdjustedReceivablesForecast,
 } from './payerReliabilityEngine';
+import {
+  MAX_OFFLINE_QUEUE_ITEMS,
+  SW_BYPASS_HOSTS,
+  compactOfflineQueueEntries,
+  resolveEffectiveMotionMode,
+  shouldBypassSwRequestPolicy,
+  type A11yPreferences,
+  type MedicalReadinessSummary,
+  type OfflineQueueLikeEntry,
+} from './medicalA11yPwaHelpers';
 import { auditShieldLiquidityGuard } from './wealthProjectionEngine';
 
 export interface RuntimeLawAuditItem {
@@ -1437,3 +1447,118 @@ export function auditSnapshotInvariants(
 }
 
 export const runRuntimeInvariantAudit = auditSnapshotInvariants;
+
+export interface MedicalA11yPwaAuditResult {
+  passed: boolean;
+  issues: string[];
+}
+
+/**
+ * Regra V3-09 (Etapa V3-15): Modo Médico isolado & fora do Livre Hoje,
+ * acessibilidade com precedência do sistema operacional, política de bypass do Service Worker
+ * e compactação conservativa da fila offline.
+ */
+export function auditMedicalA11yPwaRule(input: {
+  medicalSummary: MedicalReadinessSummary;
+  profileMode: DomainSnapshotInput['household']['profileMode'];
+  a11yPrefs: A11yPreferences;
+  osPrefersReducedMotion: boolean;
+  queueEntries: readonly OfflineQueueLikeEntry[];
+  maxQueueItems?: number;
+}): MedicalA11yPwaAuditResult {
+  const issues: string[] = [];
+  const { medicalSummary, profileMode, a11yPrefs, osPrefersReducedMotion } = input;
+  const maxQueue = input.maxQueueItems ?? MAX_OFFLINE_QUEUE_ITEMS;
+
+  // 1. Isolamento estrito do Modo Médico e impacto zero no Livre Hoje
+  if (profileMode !== 'medical_shift' && medicalSummary.enabled) {
+    issues.push('Modo Médico não pode estar ativo fora do perfil medical_shift.');
+  }
+  if (medicalSummary.safeToSpendImpactCents !== 0) {
+    issues.push('Valores a receber do Modo Médico nunca podem alterar o Livre Hoje.');
+  }
+  if (
+    !Number.isInteger(medicalSummary.taxReserveRatioBps) ||
+    Object.is(medicalSummary.taxReserveRatioBps, -0) ||
+    medicalSummary.taxReserveRatioBps < 0 ||
+    medicalSummary.taxReserveRatioBps > BPS_TOTAL
+  ) {
+    issues.push('taxReserveRatioBps fora de [0..10000] inteiro.');
+  }
+  for (const val of [
+    medicalSummary.receivedNetCents,
+    medicalSummary.openReceivablesCents,
+    medicalSummary.taxReserveVaultCents,
+    medicalSummary.breakEvenShiftsNeeded,
+  ]) {
+    if (!Number.isInteger(val) || !Number.isFinite(val) || Object.is(val, -0) || val < 0) {
+      issues.push('Contagem ou centavo inválido no resumo médico.');
+      break;
+    }
+  }
+
+  // 2. Precedência de acessibilidade do sistema
+  if (
+    osPrefersReducedMotion &&
+    resolveEffectiveMotionMode(osPrefersReducedMotion, a11yPrefs.motionOverride) !== 'reduce'
+  ) {
+    issues.push('Preferência do sistema prefers-reduced-motion deve sempre vencer.');
+  }
+
+  // 3. Conservação e limite da fila offline
+  const compacted = compactOfflineQueueEntries(input.queueEntries, maxQueue);
+  if (compacted.keptCount > maxQueue) {
+    issues.push('Fila offline compactada ultrapassou o teto configurado.');
+  }
+  if (compacted.keptCount + compacted.compactedCount + compacted.droppedCount !== compacted.inputCount) {
+    issues.push('Perda de conservação na compactação da fila offline.');
+  }
+  const seenKeys = new Set<string>();
+  for (const item of compacted.entries) {
+    const key = item.householdId.trim();
+    if (seenKeys.has(key)) {
+      issues.push('Fila offline compactada contém householdId duplicado.');
+      break;
+    }
+    seenKeys.add(key);
+  }
+
+  // 4. Bypass obrigatório para APIs de nuvem, auth, IA e requisições com Authorization/não-GET
+  for (const host of SW_BYPASS_HOSTS) {
+    if (
+      !shouldBypassSwRequestPolicy({
+        method: 'GET',
+        hasAuthorization: false,
+        urlOrigin: 'https://junto.app',
+        selfOrigin: 'https://junto.app',
+        hostname: host,
+      })
+    ) {
+      issues.push(`Host sensível sem bypass no Service Worker: ${host}`);
+    }
+  }
+  if (
+    !shouldBypassSwRequestPolicy({
+      method: 'POST',
+      hasAuthorization: false,
+      urlOrigin: 'https://junto.app',
+      selfOrigin: 'https://junto.app',
+      hostname: 'junto.app',
+    }) ||
+    !shouldBypassSwRequestPolicy({
+      method: 'GET',
+      hasAuthorization: true,
+      urlOrigin: 'https://junto.app',
+      selfOrigin: 'https://junto.app',
+      hostname: 'junto.app',
+    })
+  ) {
+    issues.push('Requisições POST ou com Authorization devem sempre fazer bypass do cache.');
+  }
+
+  return {
+    passed: issues.length === 0,
+    issues,
+  };
+}
+

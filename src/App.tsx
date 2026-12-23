@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { DopamineStageProvider } from './components/dopamine/DopamineStageProvider';
 import { CockpitScreen } from './components/cockpit/CockpitScreen';
 import type { FlowSubTab } from './components/flow/FlowHubScreen';
@@ -24,6 +24,7 @@ import {
   type FirePortfolioSyncEnv,
 } from './context/FirePortfolioContext';
 import type { FirePortfolioPrefillAction } from './components/wealth/WealthProtocolXScreen';
+import { parseManifestShortcutAction } from './domain/medicalA11yPwaHelpers';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
 // Telas secundárias carregadas sob demanda (Code-Splitting React.lazy)
@@ -93,6 +94,7 @@ const JuntoWorkspace: React.FC = () => {
     activeSubModule,
     activeViewMode,
     openSubModule,
+    openOmni,
     isOmniOpen,
     isImportOpen,
     isOnboardingOpen,
@@ -104,6 +106,14 @@ const JuntoWorkspace: React.FC = () => {
   const [prefillFireAction, setPrefillFireAction] =
     useState<FirePortfolioPrefillAction | null>(null);
   const { visibilityFlags } = snapshot;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (parseManifestShortcutAction(window.location.search) !== 'omni') return;
+    openOmni();
+    const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+    window.history.replaceState({}, '', cleanUrl);
+  }, [openOmni]);
 
   const handleNavigateFlow = (tab: FlowSubTab = 'ledger') => {
     if (tab === 'budgets') {

@@ -417,3 +417,18 @@ As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva para 
   - Auditoria programática ativa em `runtimeInvariantAudit.ts` via **`auditPayerReliabilityRule`** e validada pela **Suíte `#59`** (`payerReliabilityEngine.selftest.ts`).
   - *Nota técnica:* o comentário JSDoc de `auditSpendingTruthRule` em `runtimeInvariantAudit.ts` ainda menciona `Regra V3-08` por legado anterior à numeração oficial da V3-13; ele foi preservado intacto (`0` risco de regressão) e a fonte de verdade oficial é esta seção (**Regra V3-05** = Gasto Real/Programado/Fatura; **Regra V3-08** = Pagadores e Atrasos).
 
+---
+
+## 13. Expansão V3 (Etapa V3-15) — Regra V3-09: *Modo Médico, Acessibilidade Avançada, PWA Offline & Fila sob Demanda*
+
+- **Isolamento Estrito do Modo Médico (`buildMedicalReadinessSummary`):**
+  - Fora de `profileMode === 'medical_shift'`, `enabled === false` e nenhum valor ou termo médico é exposto.
+  - Em `medical_shift`, `safeToSpendImpactCents === 0` em todos os cenários (valores a receber permanecem fora do `Livre Hoje`).
+  - `taxReserveRatioBps` é inteiro finito em `[0..10000]` sem `-0`/`NaN`.
+- **Acessibilidade & Precedência do Sistema (`resolveEffectiveMotionMode`):**
+  - `osPrefersReducedMotion === true` força `'reduce'` independentemente do override salvo em `junto_a11y_prefs_v1`.
+  - Alto contraste (`data-a11y-contrast="high"` + `@media (prefers-contrast: more)`), escala de texto (`normal | comfortable | large`) e contorno de foco reforçado (`data-a11y-focus="strong"`).
+- **Conservação da Fila Offline & Bypass do Service Worker (`public/sw.js` `junto-v1.0.2`):**
+  - `compactOfflineQueueEntries` deduplica por `householdId` mantendo o timestamp mais recente, descarta entradas inválidas e respeita `MAX_OFFLINE_QUEUE_ITEMS = 50` satisfazendo `keptCount + compactedCount + droppedCount === inputCount`.
+  - `shouldBypassSwRequestPolicy` bloqueia cache para `firestore.googleapis.com`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firebaseio.com`, `generativelanguage.googleapis.com`, qualquer cross-origin, headers `Authorization` e métodos não-`GET`.
+  - Auditoria programática ativa em `runtimeInvariantAudit.ts` via **`auditMedicalA11yPwaRule`** e validada pela **Suíte `#61`** (`medicalA11yPwa.selftest.ts`).

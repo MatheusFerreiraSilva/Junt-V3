@@ -610,4 +610,53 @@ html[data-seal-toast="1"] .junto-toast-feedback {
   transform: translate3d(0, -6.25rem, 0);
 }
 
+/* Etapa V3-15 — Acessibilidade Avançada (opt-in + preferência do sistema) */
+html[data-a11y-scale="comfortable"] {
+  font-size: 106.25%;
+}
 
+html[data-a11y-scale="large"] {
+  font-size: 112.5%;
+}
+
+html[data-a11y-contrast="high"] {
+  --border-subtle: rgba(15, 23, 42, 0.34);
+  --border-strong: rgba(15, 23, 42, 0.62);
+}
+
+html[data-a11y-contrast="high"] [data-theme="obsidian_dark"],
+[data-theme="obsidian_dark"][data-a11y-contrast="high"] {
+  --border-subtle: rgba(255, 255, 255, 0.3);
+  --border-strong: rgba(255, 255, 255, 0.56);
+}
+
+@media (prefers-contrast: more) {
+  .bento-card,
+  .bento-subcard {
+    border-width: 1.5px;
+  }
+}
+
+html[data-a11y-focus="strong"] :focus-visible {
+  outline: 3px solid var(--pop-cobalt);
+  outline-offset: 3px;
+}
+
+html[data-a11y-focus="strong"] [data-theme="obsidian_dark"] :focus-visible {
+  outline-color: var(--pop-lime);
+}
+
+html[data-a11y-motion="reduce"] .junto-mesh-orb,
+html[data-a11y-motion="reduce"] .junto-celebration-wave,
+html[data-a11y-motion="reduce"] .junto-mascot-breathe,
+html[data-a11y-motion="reduce"] .junto-mascot-cheer,
+html[data-a11y-motion="reduce"] .junto-seal-ring {
+  animation: none !important;
+}
+
+html[data-a11y-motion="reduce"] *,
+html[data-a11y-motion="reduce"] *::before,
+html[data-a11y-motion="reduce"] *::after {
+  transition-duration: 90ms !important;
+  scroll-behavior: auto !important;
+}
