@@ -356,3 +356,18 @@ As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva para 
   - Conservação exata por cartão e no consolidado: `effectiveReservedCents + remainingToCoverCents === totalInvoiceCents` e `configuredReserveCents = effectiveReservedCents + excessReservedCents` (`configured + remaining - excess === totalInvoice`).
   - Bloqueio explícito contra dupla contagem com o `Livre Hoje`: como `calculateSafeToSpend` já subtrai a fatura aberta integral uma única vez em `currentConsumptionCents`, `safeToSpendExtraDeductionCents === 0` (`isDoubleCountingBlocked: true`) **sempre**.
   - Integridade contínua validada por `auditSpendingTruthRule` (`runtimeInvariantAudit.ts`) e pelas Suítes `#54` e `#55`.
+
+---
+
+## 10. Expansão V3 (Protocolo 20 · Etapa V3-10) — Regra V3-06: *Próximos dias, Calendário Local & Sino de Avisos*
+
+- **Calendário Civil Local Puro (`upcomingAndAlertsEngine.ts`):**
+  - Toda aritmética de datas (`isLeapYearLocal`, `getDaysInMonthLocal`, `localDateToEpochDay`, `epochDayToLocalDate`, `addLocalDays`, `diffLocalDays`, `buildClampedLocalDate`) opera em inteiros puros `(ano, mês, dia)` locais, com **zero** uso de `toISOString().slice(0, 10)` e sem desvios de fuso horário ou horário de verão (DST).
+  - Datas acima do fim do mês (ex.: dia `31` em fevereiro) são limitadas deterministicamente via `buildClampedLocalDate` (`28/02` ou `29/02` em ano bissexto).
+- **Fonte Única & Deduplicação Estrita (Cockpit · Sino · Calendário):**
+  - `Cockpit → Próximos dias` (`UpcomingDaysCard`), `Sino de Avisos` (`NotificationDrawer` + badge em `AppShell`) e `Fluxo → Calendário` (`CashflowCalendarForecast`) derivam do mesmo relatório `buildUpcomingAndAlertsReport` (que reaproveita `buildPlannedExpenseMonthSummary` e `buildInvoiceTripartiteSummary` sem recalcular faturas ou recorrências).
+  - O badge numérico do sino em `AppShell.tsx` usa exatamente `mergeBellEntries(upcomingReport, snapshot.notifications).unreadCount`, mantendo paridade 1:1 com os avisos não lidos e não adiados dentro de `NotificationDrawer.tsx`.
+- **Segurança dos Plantões Médicos (Zero Impacto no Caixa Livre):**
+  - Lembretes de plantões (`scheduled` / `completed_pending`) aparecem exclusivamente quando `profileMode === 'medical_shift'` e `showShiftReminders === true`, marcados com `Informativo` e `Não entra no Livre Hoje`.
+  - Invariante inviolável: `safeToSpendImpactFromShiftsCents === 0` em todos os cenários e janelas (**Lei #6** + Suíte `#56`).
+

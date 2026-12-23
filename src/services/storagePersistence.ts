@@ -203,6 +203,20 @@ export function isValidDomainSnapshot(
     return false;
   }
 
+  if (
+    value.alertUserStates !== undefined &&
+    !isRecord(value.alertUserStates)
+  ) {
+    return false;
+  }
+
+  if (
+    value.alertPreferences !== undefined &&
+    !isRecord(value.alertPreferences)
+  ) {
+    return false;
+  }
+
   return true;
 }
 
@@ -380,6 +394,16 @@ export function migrateSnapshotToV2(
             .map(([k, item]) => [k, { ...item }]),
         )
       : {},
+    alertUserStates: isRecord(input.alertUserStates)
+      ? Object.fromEntries(
+          Object.entries(input.alertUserStates)
+            .filter(([, item]) => isRecord(item))
+            .map(([k, item]) => [k, { ...item }]),
+        )
+      : {},
+    ...(isRecord(input.alertPreferences)
+      ? { alertPreferences: { ...input.alertPreferences } }
+      : {}),
   });
 }
 

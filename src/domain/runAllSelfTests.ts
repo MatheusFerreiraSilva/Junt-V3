@@ -48,6 +48,7 @@ import { runSpendingTruthEngineSelfTests } from './spendingTruthEngine.selftest'
 import { runSpendingTruthUiContractsSelfTests } from './spendingTruthUiContracts.selftest';
 import { runStatementImportSelfTests } from './statementImportParser.selftest';
 import { runSyncAndSecurityHelpersSelfTests } from './syncAndSecurityHelpers.selftest';
+import { runUpcomingAndAlertsSelfTests } from './upcomingAndAlerts.selftest';
 import { runWealthCoupleSelfTests } from './wealthCoupleHelpers.selftest';
 import { runWealthAndFireChartsHelpersSelfTests } from './wealthAndFireChartsHelpers.selftest';
 import { runWealthProjectionEngineSelfTests } from './wealthProjectionEngine.selftest';
@@ -79,7 +80,7 @@ function nowMs(): number {
 }
 
 /**
- * Executa todas as 55 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-09)
+ * Executa todas as 56 suítes determinísticas de regressão do Juntô (V1 Etapas 02–21 + V2 Etapas V2-04–V2-39 + V3 Etapas V3-02–V3-10)
  * de forma pura no navegador ou em Node.
  */
 export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
@@ -144,6 +145,7 @@ export function runAllJuntoSelfTests(): AllJuntoSelfTestsReport {
     { name: 'Etapa V3-07 — UI Liberdade = Carteira FIRE, Fila Pendente & Contratos Refino V3', run: runFreedomFireUiContractsSelfTests },
     { name: 'Etapa V3-08 — Engine 3 Pilares: Gasto Real, Gasto Programado & Guardado para Fatura', run: runSpendingTruthEngineSelfTests },
     { name: 'Etapa V3-09 — UI Protocolo 19: Gasto Real, Gasto Programado, Guardado para Fatura & Refino V3', run: runSpendingTruthUiContractsSelfTests },
+    { name: 'Etapa V3-10 — Protocolo 20: Próximos dias, Calendário do Mês & Sino de Avisos', run: runUpcomingAndAlertsSelfTests },
   ];
 
   const suites: SelfTestSuiteResult[] = definitions.map(({ name, run }) => {

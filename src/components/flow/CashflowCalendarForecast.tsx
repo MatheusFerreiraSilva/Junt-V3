@@ -10,6 +10,11 @@ import {
 import { useFinanceData, useFinanceUI } from '../../context/FinanceContext';
 import { buildCashflowChartSeries } from '../../domain/flowChartsViewHelpers';
 import { detectInstallmentDropMonths } from '../../domain/flowLedgerHelpers';
+import { buildUpcomingAndAlertsReport } from '../../domain/upcomingAndAlertsEngine';
+import {
+  summarizeCalendarDayMarkers,
+  UPCOMING_ALERTS_COPY,
+} from '../../domain/upcomingAndAlertsViewHelpers';
 import { formatBRL, formatCompactBRL } from '../../utils/currency';
 import { SvgAreaTrendChart } from '../charts/SvgAreaTrendChart';
 import { BentoCard } from '../shared/BentoCard';
@@ -18,14 +23,49 @@ import { StatPill } from '../shared/StatPill';
 const HORIZON_OPTIONS = [3, 6, 12, 24] as const;
 
 export const CashflowCalendarForecast: React.FC = () => {
-  const { snapshot } = useFinanceData();
+  const { state, snapshot } = useFinanceData();
   const {
     targetMonth,
+    referenceDate,
     forecastHorizonMonths,
     setForecastHorizonMonths,
   } = useFinanceUI();
 
   const { calendarCashflow, macroForecast } = snapshot.flowHub;
+
+  const upcomingReport = useMemo(
+    () =>
+      buildUpcomingAndAlertsReport({
+        household: state.household,
+        creditCards: state.creditCards,
+        transactions: state.transactions,
+        installments: state.installments,
+        fixedBills: state.fixedBills,
+        recurringRules: state.recurringRules,
+        medicalShifts: state.medicalShifts,
+        plannedExpenseConfirmations: state.plannedExpenseConfirmations,
+        alertUserStates: state.alertUserStates,
+        alertPreferences: state.alertPreferences,
+        targetMonth,
+        todayLocal: referenceDate,
+        scope: snapshot.effectiveScope,
+      }),
+    [
+      referenceDate,
+      snapshot.effectiveScope,
+      state.alertPreferences,
+      state.alertUserStates,
+      state.creditCards,
+      state.fixedBills,
+      state.household,
+      state.installments,
+      state.medicalShifts,
+      state.plannedExpenseConfirmations,
+      state.recurringRules,
+      state.transactions,
+      targetMonth,
+    ],
+  );
 
   const [selectedDay, setSelectedDay] = useState<number>(() => {
     const firstValley = calendarCashflow.days.find((d) => d.isCashValley);
@@ -92,7 +132,7 @@ export const CashflowCalendarForecast: React.FC = () => {
 
       {/* 1. Calendário Diário de Fluxo */}
       <BentoCard
-        title="Calendário Diário de Caixa"
+        title={UPCOMING_ALERTS_COPY.monthCalendar}
         subtitle={`Competência ${targetMonth} · Saldo de abertura: ${formatBRL(calendarCashflow.openingBalanceCents)}`}
         rightAction={
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
@@ -180,11 +220,42 @@ export const CashflowCalendarForecast: React.FC = () => {
           )}
         </div>
 
+        {/* Legenda unificada (Protocolo 20) */}
+        <div
+          data-testid="calendar-unified-legend"
+          className="mb-2.5 flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-secondary)]"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[var(--pop-cobalt)]" />
+            <span>{UPCOMING_ALERTS_COPY.plannedExpense}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[var(--pop-marigold)]" />
+            <span>{UPCOMING_ALERTS_COPY.invoiceClosing}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[var(--pop-pink)]" />
+            <span>{UPCOMING_ALERTS_COPY.invoiceDue}</span>
+          </span>
+          {state.household.profileMode === 'medical_shift' && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#8B5CF6]" />
+              <span>{UPCOMING_ALERTS_COPY.plannedShift} (informativo)</span>
+            </span>
+          )}
+        </div>
+
         {/* Grade de Dias 1..daysInMonth */}
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
           {calendarCashflow.days.map((day) => {
             const isSelected = activeDayPoint?.dayOfMonth === day.dayOfMonth;
-            const hasEvents = day.inflowsCents > 0 || day.outflowsCents > 0;
+            const dayMarkers = summarizeCalendarDayMarkers(
+              upcomingReport.calendarMarkersByDate[day.date],
+            );
+            const hasEvents =
+              day.inflowsCents > 0 ||
+              day.outflowsCents > 0 ||
+              dayMarkers.labels.length > 0;
 
             return (
               <button
@@ -207,9 +278,24 @@ export const CashflowCalendarForecast: React.FC = () => {
                   <span className="font-bold tabular-nums text-[var(--text-primary)]">
                     {day.dayOfMonth}
                   </span>
-                  {day.isCashValley && (
+                  {day.isCashValley ? (
                     <span className="text-[10px] font-bold text-[var(--text-coral)]">
                       Vale
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-0.5">
+                      {dayMarkers.hasPlanned && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--pop-cobalt)]" />
+                      )}
+                      {dayMarkers.hasInvoiceClosing && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--pop-marigold)]" />
+                      )}
+                      {dayMarkers.hasInvoiceDue && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--pop-pink)]" />
+                      )}
+                      {dayMarkers.hasShift && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />
+                      )}
                     </span>
                   )}
                 </div>
@@ -262,6 +348,16 @@ export const CashflowCalendarForecast: React.FC = () => {
                   ? activeDayPoint.eventLabels.join(' · ')
                   : 'Sem movimentações previstas para este dia.'}
               </p>
+              {(upcomingReport.calendarMarkersByDate[activeDayPoint.date]?.length ?? 0) > 0 && (
+                <p
+                  data-testid="calendar-selected-day-markers"
+                  className="text-[11px] text-[var(--text-secondary)] font-medium"
+                >
+                  {summarizeCalendarDayMarkers(
+                    upcomingReport.calendarMarkersByDate[activeDayPoint.date],
+                  ).labels.join(' · ')}
+                </p>
+              )}
             </div>
 
             <div className="flex items-center gap-3 text-xs tabular-nums shrink-0">

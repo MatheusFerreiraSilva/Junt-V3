@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useMemo } from 'react';
 import { Cloud, HardDrive, RotateCcw, User } from 'lucide-react';
 import type { SeedScenarioKey } from '../../data/seedHouseholdData';
 import {
@@ -8,6 +8,8 @@ import {
   useFinanceUI,
 } from '../../context/FinanceContext';
 import { getSuperTabMeta } from '../../domain/microenvironmentConfig';
+import { buildUpcomingAndAlertsReport } from '../../domain/upcomingAndAlertsEngine';
+import { mergeBellEntries } from '../../domain/upcomingAndAlertsViewHelpers';
 import { resolveHouseholdPartners } from '../../domain/unifiedLedger';
 import { LazyModuleFallback } from '../shared/LazyModuleFallback';
 import { FloatingPillDock } from './FloatingPillDock';
@@ -45,6 +47,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     setClosingRitualOpen,
     targetMonth,
     stepMonth,
+    referenceDate,
     viewScope,
     setViewScope,
     setThemeMode,
@@ -85,9 +88,44 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         }
       : undefined;
 
-  const unreadNotificationsCount = snapshot.notifications.filter(
-    (item) => !item.isRead,
-  ).length;
+  const upcomingReport = useMemo(
+    () =>
+      buildUpcomingAndAlertsReport({
+        household: state.household,
+        creditCards: state.creditCards,
+        transactions: state.transactions,
+        installments: state.installments,
+        fixedBills: state.fixedBills,
+        recurringRules: state.recurringRules,
+        medicalShifts: state.medicalShifts,
+        plannedExpenseConfirmations: state.plannedExpenseConfirmations,
+        alertUserStates: state.alertUserStates,
+        alertPreferences: state.alertPreferences,
+        targetMonth,
+        todayLocal: referenceDate,
+        scope: snapshot.effectiveScope,
+      }),
+    [
+      referenceDate,
+      snapshot.effectiveScope,
+      state.alertPreferences,
+      state.alertUserStates,
+      state.creditCards,
+      state.fixedBills,
+      state.household,
+      state.installments,
+      state.medicalShifts,
+      state.plannedExpenseConfirmations,
+      state.recurringRules,
+      state.transactions,
+      targetMonth,
+    ],
+  );
+
+  const unreadNotificationsCount = useMemo(
+    () => mergeBellEntries(upcomingReport, snapshot.notifications).unreadCount,
+    [upcomingReport, snapshot.notifications],
+  );
 
   const isCloudSynced = syncStatus === 'synced';
   const activeSuperTabMeta = getSuperTabMeta(

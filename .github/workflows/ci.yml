@@ -32,7 +32,7 @@ jobs:
           if [ -f package-lock.json ]; then
             npm ci
           else
-            npm install --no-audit --no-fund
+            npm install --no-audit --no-fund --legacy-peer-deps
           fi
 
       - name: Verificar tipos TypeScript
@@ -41,7 +41,7 @@ jobs:
       - name: Gerar build de produção
         run: npm run build
 
-      - name: Executar 55 suítes determinísticas e 26 Leis Invioláveis
+      - name: Executar 56 suítes determinísticas e 26 Leis Invioláveis
         run: |
           ./node_modules/.bin/tsx -e "
             import { runAllJuntoSelfTests } from './src/domain/runAllSelfTests';

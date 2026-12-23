@@ -849,6 +849,10 @@ export interface DomainSnapshotInput {
   plannedExpenseConfirmations?: Record<string, PlannedExpenseConfirmation>;
   /** Reservas manuais de fatura de cartão ("Guardado para fatura") sem dupla contagem (Etapa V3-08). */
   invoiceReserves?: Record<string, InvoiceReserveEntry>;
+  /** Estado por aviso no Sino de Avisos: lido, adiado ou dispensado (Etapa V3-10). */
+  alertUserStates?: Record<string, AlertUserState>;
+  /** Preferências locais de antecedência e conferência dos avisos (Etapa V3-10). */
+  alertPreferences?: AlertPreferences;
 }
 
 export interface SelectorQueryParams {
@@ -1369,3 +1373,38 @@ export interface InvoiceReserveEntry {
   /** Data local no formato AAAA-MM-DD (sem desvio UTC). */
   updatedAtDateLocal?: ISODate | null;
 }
+
+// ============================================================================
+// CONTRATOS V3-10 — PROTOCOLO 20: PRÓXIMOS DIAS, CALENDÁRIO DO MÊS & SINO DE AVISOS
+// ============================================================================
+
+export type AlertKind =
+  | 'planned_eve'
+  | 'planned_post_day_x'
+  | 'invoice_closing_eve'
+  | 'invoice_due_eve'
+  | 'invoice_due_overdue'
+  | 'shift_expected_day';
+
+export type AlertUserStatus = 'read' | 'snoozed' | 'dismissed';
+
+export interface AlertUserState {
+  key: string;
+  status: AlertUserStatus;
+  /** Data local AAAA-MM-DD até quando o aviso permanece adiado (ressurge quando hoje >= data). */
+  snoozedUntilDateLocal?: ISODate | null;
+  /** Data local AAAA-MM-DD da última interação do usuário. */
+  updatedAtDateLocal: ISODate;
+}
+
+export interface AlertPreferences {
+  /** Dias de antecedência para o aviso de Véspera (0..5, padrão 1). */
+  reminderDaysBefore: number;
+  /** Janela em dias exibida no bloco Próximos dias (3..30, padrão 7). */
+  upcomingWindowDays: number;
+  /** Dias após a data esperada para o aviso de conferência (0..5, padrão 1). */
+  checkInDayOffset: number;
+  /** Exibe lembretes informativos de plantão previsto quando modo médico está ativo (padrão true). */
+  showShiftReminders: boolean;
+}
+

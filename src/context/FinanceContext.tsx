@@ -70,6 +70,11 @@ import {
   calculateShiftNetBreakdown,
   resolveEffectiveTaxRate,
 } from '../domain/taxShiftEngine';
+import {
+  markAlertKeysAsRead,
+  mergeAlertPreferences,
+  setAlertUserStateEntry,
+} from '../domain/upcomingAndAlertsEngine';
 import { resolveHouseholdPartners } from '../domain/unifiedLedger';
 import {
   defaultCloudSyncAdapter,
@@ -84,6 +89,8 @@ import {
   saveUIPreferences,
 } from '../services/storagePersistence';
 import type {
+  AlertPreferences,
+  AlertUserStatus,
   AllowanceFundingSource,
   BankAccount,
   BudgetElasticityConfig,
@@ -430,6 +437,14 @@ export interface FinanceActionsContextValue {
     note?: string;
   }) => void;
   upsertInvoiceReserveEntry: (input: UpsertInvoiceReserveInput) => void;
+  // Próximos dias & Sino de Avisos (Etapa V3-10 · Protocolo 20)
+  setAlertUserState: (
+    key: string,
+    status: AlertUserStatus,
+    snoozedUntilDateLocal?: ISODate | null,
+  ) => void;
+  markAllAlertsRead: (keys: readonly string[]) => void;
+  updateAlertPreferences: (patch: Partial<AlertPreferences>) => void;
 }
 
 const FinanceDataContext = createContext<FinanceDataContextValue | null>(null);
@@ -3332,6 +3347,56 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
     );
   }, [commitStateMutation]);
 
+  const setAlertUserState = useCallback<
+    FinanceActionsContextValue['setAlertUserState']
+  >(
+    (key, status, snoozedUntilDateLocal) => {
+      setState((prev) => ({
+        ...prev,
+        alertUserStates: setAlertUserStateEntry(
+          prev.alertUserStates,
+          key,
+          status,
+          DEFAULT_REFERENCE_DATE,
+          snoozedUntilDateLocal,
+        ),
+      }));
+      if (status === 'snoozed') {
+        showToast('Aviso adiado até amanhã', 'info', false);
+      }
+    },
+    [showToast],
+  );
+
+  const markAllAlertsRead = useCallback<
+    FinanceActionsContextValue['markAllAlertsRead']
+  >((keys) => {
+    if (keys.length === 0) return;
+    setState((prev) => ({
+      ...prev,
+      alertUserStates: markAlertKeysAsRead(
+        prev.alertUserStates,
+        keys,
+        DEFAULT_REFERENCE_DATE,
+      ),
+    }));
+    setReadNotificationIds((prev) => {
+      const merged = new Set(prev);
+      for (const k of keys) merged.add(k);
+      return Array.from(merged);
+    });
+    showToast('Todos os avisos marcados como lidos', 'info', false);
+  }, [showToast]);
+
+  const updateAlertPreferences = useCallback<
+    FinanceActionsContextValue['updateAlertPreferences']
+  >((patch) => {
+    setState((prev) => ({
+      ...prev,
+      alertPreferences: mergeAlertPreferences(prev.alertPreferences, patch),
+    }));
+  }, []);
+
   const actionsValue = useMemo<FinanceActionsContextValue>(
     () => ({
       undoLastAction,
@@ -3390,6 +3455,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       upsertPlannedExpenseStatus,
       skipPlannedExpenseMonth,
       upsertInvoiceReserveEntry,
+      setAlertUserState,
+      markAllAlertsRead,
+      updateAlertPreferences,
     }),
     [
       undoLastAction,
@@ -3448,6 +3516,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       upsertPlannedExpenseStatus,
       skipPlannedExpenseMonth,
       upsertInvoiceReserveEntry,
+      setAlertUserState,
+      markAllAlertsRead,
+      updateAlertPreferences,
     ],
   );
 

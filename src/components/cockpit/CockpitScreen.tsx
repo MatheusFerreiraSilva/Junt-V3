@@ -41,6 +41,7 @@ import { FixedCommitmentsView } from './FixedCommitmentsView';
 import { PacingDetailView } from './PacingDetailView';
 import { SafeToSpendDetailView } from './SafeToSpendDetailView';
 import { SafeToSpendHeroCard } from './SafeToSpendHeroCard';
+import { UpcomingDaysCard } from './UpcomingDaysCard';
 
 export interface CockpitScreenProps {
   subModule?: SubModuleId;
@@ -409,6 +410,17 @@ export const CockpitScreen: React.FC<CockpitScreenProps> = ({
               )}
             </div>
           )}
+
+          {/* Bloco Próximos dias (Protocolo 20 · V3-10) */}
+          <UpcomingDaysCard
+            onNavigateFlow={onNavigateFlow}
+            onNavigateCredit={onNavigateCredit}
+            onNavigateShifts={
+              visibilityFlags.showMedicalModule
+                ? () => navigateSub('operations', 'shifts')
+                : undefined
+            }
+          />
 
           {/* Resumo em 2 Colunas: Ritmo Diário + Contas Próximas */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">

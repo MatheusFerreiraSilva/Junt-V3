@@ -220,7 +220,7 @@ const JuntoWorkspace: React.FC = () => {
       </Suspense>
 
       <QuickBridgeModals />
-      <NotificationDrawer />
+      <NotificationDrawer onNavigateFlow={handleNavigateFlow} />
       <ToastFeedback />
     </AppShell>
   );
