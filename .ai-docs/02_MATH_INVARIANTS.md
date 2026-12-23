@@ -393,3 +393,27 @@ As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva para 
   - Somente `tx.type === 'expense'` com `amountCents > 0` entra em `spentCents` (`income`, `internal_transfer`, `pot_movement`, `invoice_payment` e `vault_reserve` são estritamente excluídos).
   - `netSafeToSpendDeductionCents <= reservedUnspentAllowanceCents` e `<= availableSurplusCents`, com `isDoubleCountingBlocked: true` e modos `credit_1x_only` / `full_open_invoice` para rastrear sobreposição com `invoiceReserve.effectiveReservedCents`.
   - Auditoria programática ativa em `runtimeInvariantAudit.ts` via **`auditAllowanceRule`** e validada pela **Suíte `#57`** (`allowanceEngine.selftest.ts`).
+
+---
+
+## 12. Expansão V3 (Protocolo 22 · Etapa V3-13) — Regra V3-08: *Pagadores, Atrasos e Honestidade de Caixa*
+
+- **Conservação Exata por Plantão & Pagamentos Parciais (`payerReliabilityEngine.ts`):**
+  - Para todo plantão não cancelado: `receivedCents + remainingCents === netExpectedCents`, onde `receivedCents` é limitado ao líquido previsto e `remainingCents >= 0` (tentativas de recebimento acima do líquido previsto ativam `hasOverpaymentAttempt: true` e são bloqueadas tanto nas ações do `FinanceContext` quanto na auditoria).
+  - Plantões `cancelled` sempre têm `remainingCents === 0` e ficam fora das estatísticas de atraso.
+- **Lei de Honestidade de Caixa (Isolamento do `Livre Hoje`):**
+  - Plantões em `pending_future` (`scheduled` / `completed_pending`), `overdue`, `partial` e `disputed` **nunca** entram no `Livre Hoje` (`safeToSpendImpactCents === 0` e `isGuaranteedCash === false` na previsão ajustada por risco).
+- **Anti-Viés Estatístico & Taxas em `bps`:**
+  - Normalização determinística via `normalizePayerKey` (remove acentos, caixa e espaços excedentes) para agrupar variações de nome do mesmo pagador.
+  - Pagamentos adiantados são truncados em atraso `0` (`Math.max(0, delayDays)`) para não mascarar atrasos recorrentes.
+  - Quando `settledOrDueCount > 0`, vale exatamente `onTimeRateBps + lateRateBps === 10000` (inteiros em `0..10000`).
+  - **Regra anti-viés (`< 3` eventos):** pagadores com `settledOrDueCount < DEFAULT_MIN_HISTORY_COUNT (3)` ficam estritamente em `tier: 'insufficient_history'`, `confidenceBand: 'insufficient'`, `reliabilityScore: null` e `expectedLagDaysForForecast: 0`.
+- **Previsão Ajustada & Calendário Civil Local:**
+  - Todas as datas operam em `AAAA-MM-DD` local via `upcomingAndAlertsEngine.ts` (`addLocalDays`, `diffLocalDays`, `parseLocalDateParts`), com zero desvio UTC.
+  - Plantões `overdue` sem `promisedPaymentDateLocal >= todayLocal` e todos os plantões `disputed` caem automaticamente no balde `uncertain` (`Sem previsão segura / contestado`).
+  - Conservação exata da previsão: `sum(bucket.amountCents) === totalOpenReceivablesCents`.
+- **Dossiê de Cobrança & Auditoria:**
+  - `buildCollectionDossierAndMessage` gera texto calmo e firme em pt-BR para copiar e colar manualmente (zero IA, zero envio automático, zero termos técnicos internos banidos pelo Protocolo Refino).
+  - Auditoria programática ativa em `runtimeInvariantAudit.ts` via **`auditPayerReliabilityRule`** e validada pela **Suíte `#59`** (`payerReliabilityEngine.selftest.ts`).
+  - *Nota técnica:* o comentário JSDoc de `auditSpendingTruthRule` em `runtimeInvariantAudit.ts` ainda menciona `Regra V3-08` por legado anterior à numeração oficial da V3-13; ele foi preservado intacto (`0` risco de regressão) e a fonte de verdade oficial é esta seção (**Regra V3-05** = Gasto Real/Programado/Fatura; **Regra V3-08** = Pagadores e Atrasos).
+

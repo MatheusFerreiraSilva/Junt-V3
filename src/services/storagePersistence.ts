@@ -357,6 +357,18 @@ export function migrateSnapshotToV2(
       }),
     },
     pots: migratedPots,
+    medicalShifts: Array.isArray(input.medicalShifts)
+      ? input.medicalShifts.map((shift) => ({
+          ...shift,
+          ...(Array.isArray(shift.partialPayments)
+            ? {
+                partialPayments: shift.partialPayments.map((entry) => ({
+                  ...entry,
+                })),
+              }
+            : {}),
+        }))
+      : [],
     recurringRules: Array.isArray(input.recurringRules)
       ? input.recurringRules.map((rule) => ({
           ...rule,

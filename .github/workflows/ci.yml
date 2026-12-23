@@ -27,21 +27,28 @@ jobs:
         with:
           node-version: 22
 
+      - name: Configurar Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
       - name: Instalar dependências
         run: |
-          if [ -f package-lock.json ]; then
+          if [ -f bun.lock ]; then
+            bun install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
             npm ci
           else
             npm install --no-audit --no-fund --legacy-peer-deps
           fi
 
       - name: Verificar tipos TypeScript
-        run: npm run typecheck
+        run: bun run typecheck
 
       - name: Gerar build de produção
-        run: npm run build
+        run: bun run build
 
-      - name: Executar 58 suítes determinísticas e 26 Leis Invioláveis
+      - name: Executar 59 suítes determinísticas e 26 Leis Invioláveis
         run: |
           ./node_modules/.bin/tsx -e "
             import { runAllJuntoSelfTests } from './src/domain/runAllSelfTests';

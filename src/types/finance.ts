@@ -305,6 +305,22 @@ export type ShiftLifecycleStatus =
   | 'completed_pending'
   | 'paid_reconciled';
 
+export interface ShiftPaymentEntry {
+  id: string;
+  /** Valor recebido nesta parcela/repasse em centavos inteiros > 0 (sem `-0`). */
+  amountCents: Cents;
+  /** Data local do recebimento no formato estrito AAAA-MM-DD (zero desvio UTC). */
+  receivedDateLocal: ISODate;
+  targetAccountId?: string;
+  note?: string;
+}
+
+export type PayerReliabilityTier =
+  | 'high'
+  | 'watch'
+  | 'risk'
+  | 'insufficient_history';
+
 export interface MedicalShift {
   id: string;
   householdId: string;
@@ -325,6 +341,14 @@ export interface MedicalShift {
   targetAccountId?: string;
   /** Referência idempotente para escala recorrente originadora (Protocolo CADÊNCIA). */
   recurringRuleId?: string;
+  /** Recebimentos parciais registrados antes da quitação integral (Etapa V3-13). */
+  partialPayments?: ShiftPaymentEntry[];
+  /** Número de nota fiscal, guia ou protocolo de faturamento (Etapa V3-13). */
+  invoiceOrGuideRef?: string;
+  /** Observação de contestação ou glosa em disputa (Etapa V3-13). */
+  disputeNote?: string;
+  /** Data local AAAA-MM-DD prometida pelo pagador para repasse após cobrança (Etapa V3-13). */
+  promisedPaymentDateLocal?: ISODate;
   notes?: string;
 }
 

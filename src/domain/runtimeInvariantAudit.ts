@@ -35,6 +35,13 @@ import {
 } from './spendingTruthEngine';
 import type { AllowanceMonthlySummary } from './allowanceEngine';
 import type { UpcomingAndAlertsReport } from './upcomingAndAlertsEngine';
+import {
+  DEFAULT_MIN_HISTORY_COUNT,
+  isValidLocalDate,
+  resolveShiftReceivableState,
+  type PayerReliabilityProfile,
+  type RiskAdjustedReceivablesForecast,
+} from './payerReliabilityEngine';
 import { auditShieldLiquidityGuard } from './wealthProjectionEngine';
 
 export interface RuntimeLawAuditItem {
@@ -575,6 +582,178 @@ export function auditAllowanceRule(
     allocatedTotalCents,
     netSafeToSpendDeductionCents:
       summary.safeToSpendImpact.netSafeToSpendDeductionCents,
+    issues,
+  };
+}
+
+export interface PayerReliabilityAuditResult {
+  passed: boolean;
+  checkedShiftsCount: number;
+  checkedProfilesCount: number;
+  issues: string[];
+}
+
+/**
+ * Regra V3-08 (Etapa V3-13 · Protocolo 22 — Pagadores, Atrasos e Honestidade de Caixa):
+ * - Conservação exata por plantão: `receivedCents + remainingCents === netExpectedCents`.
+ * - Plantões não pagos (`scheduled`, `completed_pending`, `overdue`, `partial`, `disputed`) nunca inflam o SafeToSpend.
+ * - Taxas em bps válidas (`0..10000`), `onTimeRateBps + lateRateBps === 10000` e `reliabilityScore` em `0..100` (ou `null`).
+ * - Anti-viés: `settledOrDueCount < 3` implica estritamente `tier === 'insufficient_history'` e `reliabilityScore === null`.
+ * - Datas em calendário local `AAAA-MM-DD`, zero `NaN`, `Infinity` ou `-0`.
+ */
+export function auditPayerReliabilityRule(
+  state: DomainSnapshotInput,
+  todayLocal: string,
+  options?: {
+    profiles?: readonly PayerReliabilityProfile[];
+    forecast?: RiskAdjustedReceivablesForecast;
+    minHistoryCount?: number;
+  },
+): PayerReliabilityAuditResult {
+  const issues: string[] = [];
+  const minHistoryCount = options?.minHistoryCount ?? DEFAULT_MIN_HISTORY_COUNT;
+
+  if (!isValidLocalDate(todayLocal)) {
+    issues.push(`Data local inválida em todayLocal: ${todayLocal}`);
+  }
+
+  for (const shift of state.medicalShifts ?? []) {
+    const st = resolveShiftReceivableState(shift, todayLocal);
+
+    if (!isValidLocalDate(shift.date)) {
+      issues.push(`Data de plantão inválida em ${shift.id}: ${shift.date}`);
+    }
+    if (shift.expectedPaymentDate && !isValidLocalDate(shift.expectedPaymentDate)) {
+      issues.push(`Data prevista inválida em ${shift.id}: ${shift.expectedPaymentDate}`);
+    }
+    if (shift.actualPaymentDate && !isValidLocalDate(shift.actualPaymentDate)) {
+      issues.push(`Data real de recebimento inválida em ${shift.id}: ${shift.actualPaymentDate}`);
+    }
+    if (shift.promisedPaymentDateLocal && !isValidLocalDate(shift.promisedPaymentDateLocal)) {
+      issues.push(`Data prometida inválida em ${shift.id}: ${shift.promisedPaymentDateLocal}`);
+    }
+
+    const shiftInts = [
+      st.grossAmountCents,
+      st.taxReservedCents,
+      st.deductionsOrGlosasCents,
+      st.netExpectedCents,
+      st.receivedCents,
+      st.remainingCents,
+      st.daysOverdue,
+      st.safeToSpendImpactCents,
+    ];
+    if (!shiftInts.every((v) => isStrictNonNegativeIntNoNegZero(v))) {
+      issues.push(`Plantão ${shift.id} contém inteiro inválido, negativo ou -0.`);
+    }
+
+    if (st.receivedCents + st.remainingCents !== st.netExpectedCents) {
+      issues.push(
+        `Conservação violada no plantão ${shift.id}: ${st.receivedCents} + ${st.remainingCents} ≠ ${st.netExpectedCents}.`,
+      );
+    }
+
+    if (st.hasOverpaymentAttempt) {
+      issues.push(`Recebimento acima do líquido previsto detectado no plantão ${shift.id}.`);
+    }
+
+    if (
+      (st.bucket === 'pending_future' ||
+        st.bucket === 'overdue' ||
+        st.bucket === 'partial' ||
+        st.bucket === 'disputed') &&
+      st.safeToSpendImpactCents !== 0
+    ) {
+      issues.push(`Plantão em aberto (${shift.id}) impactou o SafeToSpend.`);
+    }
+
+    for (const entry of shift.partialPayments ?? []) {
+      if (!isStrictNonNegativeIntNoNegZero(entry.amountCents) || entry.amountCents <= 0) {
+        issues.push(`Pagamento parcial inválido no plantão ${shift.id}.`);
+      }
+      if (!isValidLocalDate(entry.receivedDateLocal)) {
+        issues.push(`Data local inválida em pagamento parcial do plantão ${shift.id}.`);
+      }
+    }
+  }
+
+  const profiles = options?.profiles ?? [];
+  for (const p of profiles) {
+    const pInts = [
+      p.totalShiftsCount,
+      p.settledOrDueCount,
+      p.paidOnTimeCount,
+      p.paidLateCount,
+      p.overdueCount,
+      p.partialCount,
+      p.disputedCount,
+      p.pendingFutureCount,
+      p.cancelledCount,
+      p.totalExpectedNetCents,
+      p.totalReceivedCents,
+      p.totalRemainingCents,
+      p.overdueOpenCents,
+      p.pendingOpenCents,
+      p.partialOpenCents,
+      p.disputedOpenCents,
+      p.averageDelayDays,
+      p.medianDelayDays,
+      p.maxDelayDays,
+      p.expectedLagDaysForForecast,
+    ];
+    if (!pInts.every((v) => isStrictNonNegativeIntNoNegZero(v))) {
+      issues.push(`Perfil de pagador ${p.payerKey} contém valor inválido.`);
+    }
+    if (p.totalReceivedCents + p.totalRemainingCents !== p.totalExpectedNetCents) {
+      issues.push(
+        `Conservação violada no perfil ${p.payerKey}: recebido + restante ≠ previsto.`,
+      );
+    }
+    if (p.onTimeRateBps !== null || p.lateRateBps !== null) {
+      if (
+        p.onTimeRateBps === null ||
+        p.lateRateBps === null ||
+        !isStrictNonNegativeIntNoNegZero(p.onTimeRateBps) ||
+        !isStrictNonNegativeIntNoNegZero(p.lateRateBps) ||
+        p.onTimeRateBps > 10_000 ||
+        p.lateRateBps > 10_000 ||
+        p.onTimeRateBps + p.lateRateBps !== 10_000
+      ) {
+        issues.push(`Taxas bps inválidas no perfil ${p.payerKey}.`);
+      }
+    }
+    if (p.settledOrDueCount < minHistoryCount) {
+      if (p.tier !== 'insufficient_history' || p.reliabilityScore !== null) {
+        issues.push(
+          `Anti-viés violado em ${p.payerKey}: histórico=${p.settledOrDueCount} < ${minHistoryCount} deve ser insufficient_history com score null.`,
+        );
+      }
+    } else if (
+      p.reliabilityScore === null ||
+      !isStrictNonNegativeIntNoNegZero(p.reliabilityScore) ||
+      p.reliabilityScore > 100
+    ) {
+      issues.push(`reliabilityScore fora de 0..100 em ${p.payerKey}.`);
+    }
+  }
+
+  if (options?.forecast) {
+    const fc = options.forecast;
+    if (fc.isGuaranteedCash !== false || fc.safeToSpendImpactCents !== 0) {
+      issues.push('Previsão ajustada não pode ser tratada como caixa garantido nem alterar SafeToSpend.');
+    }
+    const bucketSum = fc.buckets.reduce((acc, b) => safeAdd(acc, b.amountCents), 0);
+    if (bucketSum !== fc.totalOpenReceivablesCents) {
+      issues.push(
+        `Conservação violada na previsão ajustada: soma das faixas (${bucketSum}) ≠ total em aberto (${fc.totalOpenReceivablesCents}).`,
+      );
+    }
+  }
+
+  return {
+    passed: issues.length === 0,
+    checkedShiftsCount: (state.medicalShifts ?? []).length,
+    checkedProfilesCount: profiles.length,
     issues,
   };
 }

@@ -76,9 +76,11 @@ import {
   calculateShiftNetBreakdown,
   resolveEffectiveTaxRate,
 } from '../domain/taxShiftEngine';
+import { resolveShiftExpectedNetCents } from '../domain/shiftsEngine';
 import {
   markAlertKeysAsRead,
   mergeAlertPreferences,
+  parseLocalDateParts,
   setAlertUserStateEntry,
 } from '../domain/upcomingAndAlertsEngine';
 import { resolveHouseholdPartners } from '../domain/unifiedLedger';
@@ -126,6 +128,7 @@ import type {
   ReconciliationReason,
   RecurringRule,
   ShiftLifecycleStatus,
+  ShiftPaymentEntry,
   SplitRuleMode,
   SubModuleId,
   SuperTabId,
@@ -284,6 +287,18 @@ export interface FinanceActionsContextValue {
       targetAccountId?: string;
     },
   ) => void;
+  recordShiftPartialPayment: (
+    shiftId: string,
+    entry: Omit<ShiftPaymentEntry, 'id'>,
+  ) => { ok: boolean; error?: string };
+  updateShiftCollectionMeta: (
+    shiftId: string,
+    patch: {
+      invoiceOrGuideRef?: string | null;
+      disputeNote?: string | null;
+      promisedPaymentDateLocal?: ISODate | null;
+    },
+  ) => { ok: boolean; error?: string };
   addCareerCost: (input: Omit<CareerCost, 'id' | 'householdId'>) => void;
   toggleCareerCost: (costId: string) => void;
   deleteCareerCost: (costId: string) => void;
@@ -1477,6 +1492,166 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
           ),
         };
       });
+    },
+    [commitStateMutation],
+  );
+
+  const recordShiftPartialPayment = useCallback<
+    FinanceActionsContextValue['recordShiftPartialPayment']
+  >(
+    (shiftId, entry) => {
+      const target = stateRef.current.medicalShifts.find(
+        (s) => s.id === shiftId,
+      );
+      if (!target) {
+        return { ok: false, error: 'Plantão não encontrado.' };
+      }
+      if (target.status === 'paid_reconciled') {
+        return { ok: false, error: 'Este plantão já está quitado.' };
+      }
+      if (
+        typeof entry.amountCents !== 'number' ||
+        !Number.isFinite(entry.amountCents) ||
+        !Number.isInteger(entry.amountCents) ||
+        entry.amountCents <= 0
+      ) {
+        return {
+          ok: false,
+          error: 'Informe um valor de recebimento parcial maior que zero.',
+        };
+      }
+      if (!parseLocalDateParts(entry.receivedDateLocal)) {
+        return {
+          ok: false,
+          error: 'Data local de recebimento inválida (use AAAA-MM-DD).',
+        };
+      }
+
+      const netExpectedCents = Math.max(0, resolveShiftExpectedNetCents(target));
+      const existingPartials = target.partialPayments ?? [];
+      const receivedSoFar = existingPartials.reduce(
+        (acc, p) => safeAdd(acc, p.amountCents),
+        0,
+      );
+      if (safeAdd(receivedSoFar, entry.amountCents) > netExpectedCents) {
+        return {
+          ok: false,
+          error: 'O valor ultrapassa o saldo líquido a receber deste plantão.',
+        };
+      }
+
+      const newEntry: ShiftPaymentEntry = {
+        id: createUniqueId('shift_pay'),
+        amountCents: entry.amountCents,
+        receivedDateLocal: entry.receivedDateLocal.trim(),
+        ...(entry.targetAccountId
+          ? { targetAccountId: entry.targetAccountId }
+          : {}),
+        ...(entry.note?.trim() ? { note: entry.note.trim() } : {}),
+      };
+      const nextTotalReceived = safeAdd(receivedSoFar, newEntry.amountCents);
+      const isNowFullyPaid = nextTotalReceived === netExpectedCents;
+
+      commitStateMutation(
+        isNowFullyPaid
+          ? `Plantão quitado: ${target.hospitalName}`
+          : `Recebimento parcial registrado: ${target.hospitalName}`,
+        (prev) => {
+          const accountId =
+            newEntry.targetAccountId ??
+            target.targetAccountId ??
+            prev.accounts.find((a) => !a.isVaultAccount)?.id;
+          const nextAccounts = accountId
+            ? prev.accounts.map((acc) =>
+                acc.id === accountId
+                  ? {
+                      ...acc,
+                      currentBalanceCents: safeAdd(
+                        acc.currentBalanceCents,
+                        newEntry.amountCents,
+                      ),
+                    }
+                  : acc,
+              )
+            : prev.accounts;
+
+          return {
+            ...prev,
+            accounts: nextAccounts,
+            medicalShifts: prev.medicalShifts.map((s) =>
+              s.id === shiftId
+                ? {
+                    ...s,
+                    partialPayments: [...(s.partialPayments ?? []), newEntry],
+                    ...(isNowFullyPaid
+                      ? {
+                          status: 'paid_reconciled' as const,
+                          actualPaymentDate: newEntry.receivedDateLocal,
+                          netReceivedCents: netExpectedCents,
+                        }
+                      : {}),
+                  }
+                : s,
+            ),
+          };
+        },
+      );
+
+      return { ok: true };
+    },
+    [commitStateMutation],
+  );
+
+  const updateShiftCollectionMeta = useCallback<
+    FinanceActionsContextValue['updateShiftCollectionMeta']
+  >(
+    (shiftId, patch) => {
+      const target = stateRef.current.medicalShifts.find(
+        (s) => s.id === shiftId,
+      );
+      if (!target) {
+        return { ok: false, error: 'Plantão não encontrado.' };
+      }
+      if (
+        patch.promisedPaymentDateLocal !== undefined &&
+        patch.promisedPaymentDateLocal !== null &&
+        patch.promisedPaymentDateLocal.trim() !== '' &&
+        !parseLocalDateParts(patch.promisedPaymentDateLocal)
+      ) {
+        return {
+          ok: false,
+          error: 'Data prometida inválida (use AAAA-MM-DD).',
+        };
+      }
+
+      commitStateMutation(
+        `Dados de cobrança atualizados: ${target.hospitalName}`,
+        (prev) => ({
+          ...prev,
+          medicalShifts: prev.medicalShifts.map((s) => {
+            if (s.id !== shiftId) return s;
+            const updated: MedicalShift = { ...s };
+            if (patch.invoiceOrGuideRef !== undefined) {
+              const cleaned = patch.invoiceOrGuideRef?.trim();
+              if (cleaned) updated.invoiceOrGuideRef = cleaned;
+              else delete updated.invoiceOrGuideRef;
+            }
+            if (patch.disputeNote !== undefined) {
+              const cleaned = patch.disputeNote?.trim();
+              if (cleaned) updated.disputeNote = cleaned;
+              else delete updated.disputeNote;
+            }
+            if (patch.promisedPaymentDateLocal !== undefined) {
+              const cleaned = patch.promisedPaymentDateLocal?.trim();
+              if (cleaned) updated.promisedPaymentDateLocal = cleaned;
+              else delete updated.promisedPaymentDateLocal;
+            }
+            return updated;
+          }),
+        }),
+      );
+
+      return { ok: true };
     },
     [commitStateMutation],
   );
@@ -3525,6 +3700,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       setCategoryBaseBudget,
       addMedicalShift,
       transitionMedicalShiftStatus,
+      recordShiftPartialPayment,
+      updateShiftCollectionMeta,
       addCareerCost,
       toggleCareerCost,
       deleteCareerCost,
@@ -3589,6 +3766,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({
       setCategoryBaseBudget,
       addMedicalShift,
       transitionMedicalShiftStatus,
+      recordShiftPartialPayment,
+      updateShiftCollectionMeta,
       addCareerCost,
       toggleCareerCost,
       deleteCareerCost,
