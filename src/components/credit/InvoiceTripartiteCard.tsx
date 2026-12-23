@@ -12,6 +12,7 @@ export interface InvoiceTripartiteCardProps {
   selectedCardId: string | 'all';
   onSelectCard: (cardId: string | 'all') => void;
   tripartiteSummary: InvoiceTripartiteSummary;
+  savedForInvoiceCents?: number;
 }
 
 export const InvoiceTripartiteCard: React.FC<InvoiceTripartiteCardProps> = ({
@@ -19,6 +20,7 @@ export const InvoiceTripartiteCard: React.FC<InvoiceTripartiteCardProps> = ({
   selectedCardId,
   onSelectCard,
   tripartiteSummary,
+  savedForInvoiceCents,
 }) => {
   const {
     totalInvoiceCents,
@@ -277,6 +279,18 @@ export const InvoiceTripartiteCard: React.FC<InvoiceTripartiteCardProps> = ({
             {formatBRL(availableLimitCents)}
           </span>
         </div>
+
+        {savedForInvoiceCents !== undefined && savedForInvoiceCents > 0 && (
+          <div
+            data-testid="tripartite-saved-for-invoice-line"
+            className="flex items-center justify-between text-xs text-[var(--text-secondary)] pt-1 border-t border-[var(--border-subtle)]/60"
+          >
+            <span>Guardado para fatura</span>
+            <span className="font-bold text-[var(--text-primary)] tabular-nums">
+              {formatBRL(savedForInvoiceCents)}
+            </span>
+          </div>
+        )}
       </div>
     </BentoCard>
   );

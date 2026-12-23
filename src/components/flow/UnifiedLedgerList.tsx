@@ -11,6 +11,7 @@ import {
   Layers,
   Plus,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import {
@@ -24,6 +25,7 @@ import {
   groupLedgerEntriesByDate,
   type LedgerTypeFilter,
 } from '../../domain/flowLedgerHelpers';
+import { isEligibleRealExpenseTransaction } from '../../domain/spendingTruthEngine';
 import type { ISODate, PaymentMethod } from '../../types/finance';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
@@ -55,7 +57,8 @@ function formatDatePtBr(isoDate: ISODate): string {
 export const UnifiedLedgerList: React.FC = () => {
   const { state, snapshot } = useFinanceData();
   const { targetMonth, openOmni } = useFinanceUI();
-  const { resolveTransactionTriage, deleteTransaction } = useFinanceActions();
+  const { resolveTransactionTriage, deleteTransaction, setTransactionOutlier } =
+    useFinanceActions();
 
   const {
     ledgerEntries,
@@ -417,6 +420,10 @@ export const UnifiedLedgerList: React.FC = () => {
                   const needsTriage =
                     entry.sourceKind === 'transaction' &&
                     entry.triageStatus !== 'verified';
+                  const canToggleRoutineException = Boolean(
+                    sourceTx && isEligibleRealExpenseTransaction(sourceTx),
+                  );
+                  const isMarkedOutOfRoutine = Boolean(sourceTx?.isOutlier);
 
                   return (
                     <li
@@ -448,6 +455,16 @@ export const UnifiedLedgerList: React.FC = () => {
                               {isNeutral && (
                                 <span className="px-2 py-0.5 rounded-md bg-[var(--pop-cobalt)]/12 text-[11px] font-semibold text-[var(--pop-cobalt)] whitespace-nowrap">
                                   Soma Zero • Não afeta gasto
+                                </span>
+                              )}
+
+                              {canToggleRoutineException && isMarkedOutOfRoutine && (
+                                <span
+                                  data-testid={`ledger-outlier-badge-${entry.id}`}
+                                  className="px-2 py-0.5 rounded-md bg-[var(--pop-marigold)]/18 text-[11px] font-bold text-[var(--text-marigold)] inline-flex items-center gap-1 whitespace-nowrap"
+                                >
+                                  <Sparkles className="w-3 h-3" />
+                                  <span>Fora da rotina</span>
                                 </span>
                               )}
 
@@ -540,6 +557,31 @@ export const UnifiedLedgerList: React.FC = () => {
                               className="min-h-[34px] min-w-[34px] rounded-full bg-[var(--pop-emerald)]/15 text-[var(--text-emerald)] inline-flex items-center justify-center cursor-pointer"
                             >
                               <Check className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          {canToggleRoutineException && sourceTx && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTransactionOutlier(
+                                  sourceTx.id,
+                                  !isMarkedOutOfRoutine,
+                                )
+                              }
+                              data-testid={`ledger-outlier-toggle-${entry.id}`}
+                              className={`min-h-[34px] px-2.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                                isMarkedOutOfRoutine
+                                  ? 'bg-[var(--pop-marigold)]/15 border-[var(--pop-marigold)]/40 text-[var(--text-marigold)]'
+                                  : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              <Sparkles className="w-3 h-3 shrink-0" />
+                              <span>
+                                {isMarkedOutOfRoutine
+                                  ? 'Voltar para a rotina'
+                                  : 'Marcar fora da rotina'}
+                              </span>
                             </button>
                           )}
 

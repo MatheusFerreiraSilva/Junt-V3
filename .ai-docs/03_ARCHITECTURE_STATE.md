@@ -1205,4 +1205,13 @@ Para evitar re-renderizações em cascata quando apenas uma fatia muda e manter 
 - **Persistência, Snapshot, Auditoria & Contexto:** `storagePersistence.ts` valida/clona os mapas opcionais; `familyFinancialSnapshot.ts` expõe a seção somente leitura `spendingTruth` e deriva `reservedForInvoiceCents` de `invoiceReserve.effectiveReservedCents` (`0` quando não configurado); `runtimeInvariantAudit.ts` exporta `auditSpendingTruthRule` (mantendo `26/26` Leis); `FinanceContext.tsx` adiciona 4 ações cirúrgicas (`setTransactionOutlier`, `upsertPlannedExpenseStatus`, `skipPlannedExpenseMonth`, `upsertInvoiceReserveEntry`).
 - **Suíte #54:** `src/domain/spendingTruthEngine.selftest.ts` registrada em `runAllSelfTests.ts` (`54/54` suítes · `26/26` Leis) e CI atualizado.
 
+## Adendo V3-09 — Telas Gasto Real, Gasto Programado e Guardado para Fatura (`2026-12-22` · `55/55` Suítes · `26/26` Leis)
+- **`src/domain/spendingTruthViewHelpers.ts`:** helpers puros de exibição (`buildRoutineAverageDisplayModel`, `buildPlannedExpenseRowModels`, `buildInvoiceReserveDisplayModel`) consumindo exclusivamente `spendingTruthEngine.ts`, com suporte aos 4 estados (`ready | loading | empty | error`), texto adaptado entre `Solo` e `Casal`, zero `NaN`/`-0` e dicionário 100% compatível com o Protocolo Refino V3.
+- **3 Componentes Enxutos (`< 10 KB` cada):**
+  - `src/components/flow/RoutineAverageSixMonthsCard.tsx`: card comparativo `Gasto real vs. Média de 6 meses` reutilizando `SvgHorizontalComparisonBars` (mesma primitiva SVG da V2), sem distorcer o `Gasto real no mês` por itens `Fora da rotina`.
+  - `src/components/flow/PlannedExpenseQuickRow.tsx`: linha interativa com confirmação inline em `parseBRLInput`, `Editar valor real`, `Pular este mês` / `Desfazer pulo` e exibição da `Diferença do previsto`.
+  - `src/components/credit/InvoiceReserveVaultCard.tsx`: 3 modos (`Desligado` | `Só compras à vista` | `Fatura aberta inteira`), KPIs `tabular-nums`, alertas de falta de caixa ou excesso liberável com 1 clique e nota explícita anti-dupla contagem.
+- **Integrações Cirúrgicas (Parede de Vidro Mantida):** `UnifiedLedgerList.tsx` (`Marcar fora da rotina` apenas em despesas reais elegíveis), `FlowHubScreen.tsx` & `CategoryBudgetsPanel.tsx`, `RecurringRulesManagerPanel.tsx`, `CreditScreen.tsx` (sincronização limpa quando `selectedCreditCardId === 'all'`), `InvoiceTripartiteCard.tsx`, `SafeToSpendDetailView.tsx` (nota informativa `Guardado para fatura`, mantendo `safeToSpendCents` intocado) e `FixedCommitmentsView.tsx` (resumo + salto para confirmação no Fluxo).
+- **Suíte #55:** `src/domain/spendingTruthUiContracts.selftest.ts` registrada em `runAllSelfTests.ts` (`55/55` suítes · `26/26` Leis).
+
 

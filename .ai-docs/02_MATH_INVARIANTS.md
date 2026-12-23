@@ -339,5 +339,20 @@ As leis da V2 somam-se às **Leis #1 a #10** de forma estritamente aditiva para 
   - `shouldCreateBankDebitForFireContribution` retorna `false` para `'windfall_split'`, `'monthly_closing'` e `'migration_adjustment'`.
   - Variações de mercado dos ETFs, `PendingFireContribution` e `pot_movement` **nunca** alteram `SafeToSpend`, receitas ou despesas do mês (integrado à **Lei #23** via `auditFreedomFireBridgeRule`).
 
+---
 
+## 9. Expansão V3 (Protocolo 19 · Etapas V3-08 & V3-09) — Regra V3-05: *Gasto Real, Gasto Programado & Guardado para Fatura*
 
+- **Pilar 1 — `Gasto real`, `Fora da rotina` e `Média de 6 meses` (`spendingTruthEngine.ts`):**
+  - Janela fechada estrita: `buildClosedSixMonthWindow(referenceMonthKey)` usa exatamente os 6 meses fechados imediatamente anteriores ao mês de referência — o mês corrente em aberto **nunca** entra na média para evitar queda artificial.
+  - Histórico curto honesto: `monthsUsed` varia de `0` a `6` conforme os meses fechados com despesa válida na janela, evitando diluir 1–2 meses por 6 e sinalizando explicitamente o histórico parcial (`Sem histórico completo ainda`).
+  - Somente despesas elegíveis (`tx.type === 'expense'` e `amountCents > 0`) entram na apuração; receitas, transferências internas, movimentos de pote, reservas de cofre e pagamentos de fatura são excluídos, e lançamentos com `splitPayments` contam **1 única vez**.
+  - Separação entre orçamento e rotina: marcar `isOutlier: true` (*Fora da rotina*) nunca remove o valor de `currentMonthRealCents` (*Gasto real* do mês), removendo-o apenas da `Média de 6 meses` (`routineAverageCents`).
+- **Pilar 2 — `Gasto programado` (Reaproveitamento de `recurringRules` e `fixedBills`):**
+  - Chave idempotente única `${ruleId}:${monthKey}` em `plannedExpenseConfirmations`, com valores inteiros `>= 0` sem `-0` e data local `AAAA-MM-DD`.
+  - Regra de valor efetivo no mês: `status === 'skipped'` (*Pulou este mês*) → `0` centavos; `status === 'confirmed'` → `confirmedAmountCents`; `status === 'estimated'` → `estimatedAmountCents`.
+  - `deltaFromEstimatedCents = confirmedAmountCents - estimatedAmountCents` quando confirmado (`0` nos demais estados).
+- **Pilar 3 — `Guardado para fatura` (Cobertura Sem Dupla Contagem):**
+  - Conservação exata por cartão e no consolidado: `effectiveReservedCents + remainingToCoverCents === totalInvoiceCents` e `configuredReserveCents = effectiveReservedCents + excessReservedCents` (`configured + remaining - excess === totalInvoice`).
+  - Bloqueio explícito contra dupla contagem com o `Livre Hoje`: como `calculateSafeToSpend` já subtrai a fatura aberta integral uma única vez em `currentConsumptionCents`, `safeToSpendExtraDeductionCents === 0` (`isDoubleCountingBlocked: true`) **sempre**.
+  - Integridade contínua validada por `auditSpendingTruthRule` (`runtimeInvariantAudit.ts`) e pelas Suítes `#54` e `#55`.

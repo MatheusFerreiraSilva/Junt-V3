@@ -23,6 +23,7 @@ import type {
 } from '../../types/finance';
 import type { ProjectedRecurringOccurrence } from '../../domain/recurringEngine';
 import { getDaysInMonth } from '../../domain/occurrenceProjection';
+import { buildPlannedExpenseMonthSummary } from '../../domain/spendingTruthEngine';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { StatPill } from '../shared/StatPill';
@@ -97,6 +98,28 @@ export const FixedCommitmentsView: React.FC<FixedCommitmentsViewProps> = ({
 
   const { cockpit, recurrences, cardCycles, visibilityFlags } = snapshot;
   const { fixedBillsSummary, safeToSpend, programmedExpenses } = cockpit;
+
+  const plannedExpenseSummary = useMemo(
+    () =>
+      buildPlannedExpenseMonthSummary({
+        recurringRules: state.recurringRules ?? [],
+        fixedBills: state.fixedBills,
+        transactions: state.transactions,
+        confirmations: state.plannedExpenseConfirmations,
+        targetMonth,
+        scope: cockpit.effectiveScope,
+        household: state.household,
+      }),
+    [
+      cockpit.effectiveScope,
+      state.fixedBills,
+      state.household,
+      state.plannedExpenseConfirmations,
+      state.recurringRules,
+      state.transactions,
+      targetMonth,
+    ],
+  );
 
   const unifiedItems = useMemo<UnifiedCommitmentItem[]>(() => {
     const items: UnifiedCommitmentItem[] = [];
@@ -270,6 +293,40 @@ export const FixedCommitmentsView: React.FC<FixedCommitmentsViewProps> = ({
             tone={anomalyCount > 0 ? 'coral' : 'neutral'}
           />
         </div>
+
+        {plannedExpenseSummary.items.length > 0 && (
+          <div
+            data-testid="commitments-planned-count-line"
+            className="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums"
+          >
+            <span className="font-semibold text-[var(--text-primary)]">
+              Gastos programados do mês:{' '}
+              {plannedExpenseSummary.confirmedCount} de{' '}
+              {Math.max(
+                0,
+                plannedExpenseSummary.items.length -
+                  plannedExpenseSummary.skippedCount,
+              )}{' '}
+              confirmado(s)
+              {plannedExpenseSummary.skippedCount > 0
+                ? ` · ${plannedExpenseSummary.skippedCount} pulado(s)`
+                : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (onNavigateFlow) {
+                  onNavigateFlow('recurrences');
+                } else {
+                  openSubModule('operations', 'ledger');
+                }
+              }}
+              className="font-bold text-[var(--pop-cobalt)] hover:underline cursor-pointer"
+            >
+              Confirmar valor real no Fluxo
+            </button>
+          </div>
+        )}
 
         {visibilityFlags.showMedicalModule &&
           safeToSpend.taxReserveVaultCents > 0 && (

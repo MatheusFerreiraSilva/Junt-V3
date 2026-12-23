@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   AlertCircle,
   Calendar,
@@ -9,6 +9,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { useFinanceData, useFinanceUI } from '../../context/FinanceContext';
+import { buildInvoiceReserveSummary } from '../../domain/spendingTruthEngine';
 import { formatBRL } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
@@ -25,6 +26,30 @@ export const SafeToSpendDetailView: React.FC = () => {
 
   const { cockpit, visibilityFlags, medical } = snapshot;
   const { safeToSpend } = cockpit;
+
+  const invoiceReserveSummary = useMemo(
+    () =>
+      buildInvoiceReserveSummary({
+        creditCards: state.creditCards,
+        accounts: state.accounts,
+        transactions: state.transactions,
+        installments: state.installments,
+        invoiceReserves: state.invoiceReserves,
+        targetMonth,
+        scope: cockpit.effectiveScope,
+        household: state.household,
+      }),
+    [
+      cockpit.effectiveScope,
+      state.accounts,
+      state.creditCards,
+      state.household,
+      state.installments,
+      state.invoiceReserves,
+      state.transactions,
+      targetMonth,
+    ],
+  );
 
   const isDeficit = safeToSpend.rawNetBalanceCents < 0;
   const isAttention =
@@ -259,6 +284,31 @@ export const SafeToSpendDetailView: React.FC = () => {
             );
           })}
         </div>
+
+        {(invoiceReserveSummary.totalInvoiceCents > 0 ||
+          invoiceReserveSummary.effectiveReservedCents > 0) && (
+          <div
+            data-testid="safe-detail-invoice-reserve-note"
+            className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+          >
+            <div className="min-w-0">
+              <p className="font-semibold text-[var(--text-primary)]">
+                Guardado para fatura (informativo, sem descontar duas vezes)
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                A fatura aberta de{' '}
+                <span className="tabular-nums">
+                  {formatBRL(invoiceReserveSummary.totalInvoiceCents)}
+                </span>{' '}
+                já entra uma única vez no cálculo acima.
+              </p>
+            </div>
+            <span className="font-bold text-[var(--text-emerald)] tabular-nums whitespace-nowrap">
+              {formatBRL(invoiceReserveSummary.effectiveReservedCents)} de{' '}
+              {formatBRL(invoiceReserveSummary.totalInvoiceCents)}
+            </span>
+          </div>
+        )}
       </BentoCard>
 
       {/* Caixa de Honestidade Médica (Leis #2 e #6) */}

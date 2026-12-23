@@ -23,6 +23,7 @@ import {
   useFinanceUI,
 } from '../../context/FinanceContext';
 import { buildCategoryBudgetBarsData } from '../../domain/flowChartsViewHelpers';
+import type { RoutineAverageDisplayModel } from '../../domain/spendingTruthViewHelpers';
 import type { CategoryBudgetStatus } from '../../types/finance';
 import { formatBRL, parseBRLInput } from '../../utils/currency';
 import { SvgHorizontalComparisonBars } from '../charts/SvgHorizontalComparisonBars';
@@ -30,6 +31,12 @@ import { BentoCard } from '../shared/BentoCard';
 import { StatPill } from '../shared/StatPill';
 import { QuickRebalanceModal } from './QuickRebalanceModal';
 import { ReinforcementProvenanceBar } from './ReinforcementProvenanceBar';
+import { RoutineAverageSixMonthsCard } from './RoutineAverageSixMonthsCard';
+
+export interface CategoryBudgetsPanelProps {
+  routineAverageModel?: RoutineAverageDisplayModel;
+  onQuickAddExpense?: () => void;
+}
 
 function renderCategoryIcon(iconName: string): React.ReactNode {
   const cls = 'w-4 h-4';
@@ -53,7 +60,10 @@ function renderCategoryIcon(iconName: string): React.ReactNode {
   }
 }
 
-export const CategoryBudgetsPanel: React.FC = () => {
+export const CategoryBudgetsPanel: React.FC<CategoryBudgetsPanelProps> = ({
+  routineAverageModel,
+  onQuickAddExpense,
+}) => {
   const { snapshot } = useFinanceData();
   const { targetMonth } = useFinanceUI();
   const { applyBudgetRebalance, setCategoryBaseBudget } = useFinanceActions();
@@ -195,6 +205,13 @@ export const CategoryBudgetsPanel: React.FC = () => {
           </p>
         )}
       </BentoCard>
+
+      {routineAverageModel && (
+        <RoutineAverageSixMonthsCard
+          model={routineAverageModel}
+          onQuickAddExpense={onQuickAddExpense}
+        />
+      )}
 
       {/* Grid de Categorias */}
       {viewMode === 'chart' ? null : statuses.length === 0 ? (
@@ -342,6 +359,14 @@ export const CategoryBudgetsPanel: React.FC = () => {
                           : `Folga ${formatBRL(st.remainingCents)}`}
                       </span>
                     </div>
+
+                    <p
+                      data-testid={`category-six-month-avg-${st.categoryId}`}
+                      className="text-[11px] text-[var(--text-secondary)] tabular-nums"
+                    >
+                      {routineAverageModel?.categoryAverageMap[st.categoryId]
+                        ?.labelText ?? 'Média de 6 meses: —'}
+                    </p>
                   </div>
 
                   {/* Barra de Proveniência (Lei #4) */}

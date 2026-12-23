@@ -1,15 +1,23 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Calculator, CreditCard, Plus } from 'lucide-react';
 import {
   useFinanceActions,
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { buildInvoiceTripartiteSummary } from '../../domain/creditDebitEngine';
+import { computeFamilyCashPoolSummary } from '../../domain/familyPoolHelpers';
+import { buildInvoiceReserveSummary } from '../../domain/spendingTruthEngine';
+import {
+  buildInvoiceReserveDisplayModel,
+  type InvoiceReserveChoiceOption,
+} from '../../domain/spendingTruthViewHelpers';
 import { BentoCard } from '../shared/BentoCard';
 import { JuntoMascot } from '../shared/JuntoMascot';
 import { BestCardTodayCard } from './BestCardTodayCard';
 import { CreditHealthAndInstallments } from './CreditHealthAndInstallments';
 import { InstallmentCapGauge } from './InstallmentCapGauge';
+import { InvoiceReserveVaultCard } from './InvoiceReserveVaultCard';
 import { InvoiceTripartiteCard } from './InvoiceTripartiteCard';
 import { PurchaseSimulatorModal } from './PurchaseSimulatorModal';
 
@@ -17,6 +25,7 @@ export const CreditScreen: React.FC = () => {
   const { state, snapshot } = useFinanceData();
   const {
     targetMonth,
+    referenceDate,
     selectedCreditCardId,
     setSelectedCreditCardId,
     openOmni,
@@ -25,16 +34,111 @@ export const CreditScreen: React.FC = () => {
     anticipateInstallment,
     updateHouseholdSettings,
     switchScenario,
+    upsertInvoiceReserveEntry,
   } = useFinanceActions();
 
   const [isSimulatorOpen, setSimulatorOpen] = useState(false);
 
-  const { credit, cardCycles } = snapshot;
+  const { credit, cardCycles, cockpit } = snapshot;
   const hasCards = state.creditCards.length > 0;
   const hasAnyCreditActivity =
     hasCards &&
     (credit.tripartiteSummary.totalInvoiceCents > 0 ||
       credit.activeCarnets.length > 0);
+
+  const invoiceReserveModel = useMemo(() => {
+    const summary = buildInvoiceReserveSummary({
+      creditCards: state.creditCards,
+      accounts: state.accounts,
+      transactions: state.transactions,
+      installments: state.installments,
+      invoiceReserves: state.invoiceReserves,
+      targetMonth,
+      scope: cockpit.effectiveScope,
+      household: state.household,
+    });
+    const poolSummary = computeFamilyCashPoolSummary(
+      state.accounts,
+      state.household,
+    );
+    return buildInvoiceReserveDisplayModel({
+      summary,
+      selectedCardId: selectedCreditCardId,
+      spotCreditCents: credit.tripartiteSummary.spotCreditCents,
+      availableCashCents: poolSummary.totalFamilyCashCents,
+      isSolo: state.household.profileMode === 'individual_solo',
+    });
+  }, [
+    cockpit.effectiveScope,
+    credit.tripartiteSummary.spotCreditCents,
+    selectedCreditCardId,
+    state.accounts,
+    state.creditCards,
+    state.household,
+    state.installments,
+    state.invoiceReserves,
+    state.transactions,
+    targetMonth,
+  ]);
+
+  const handleSelectReserveOption = (option: InvoiceReserveChoiceOption) => {
+    if (selectedCreditCardId !== 'all') {
+      upsertInvoiceReserveEntry({
+        creditCardId: selectedCreditCardId,
+        monthKey: targetMonth,
+        mode: option.engineMode,
+        reservedAmountCents: option.targetAmountCents,
+        updatedAtDateLocal: referenceDate,
+      });
+      return;
+    }
+
+    if (state.creditCards.length === 0) {
+      upsertInvoiceReserveEntry({
+        creditCardId: 'all',
+        monthKey: targetMonth,
+        mode: option.engineMode,
+        reservedAmountCents: option.targetAmountCents,
+        updatedAtDateLocal: referenceDate,
+      });
+      return;
+    }
+
+    for (const card of state.creditCards) {
+      const cardTrip = buildInvoiceTripartiteSummary({
+        creditCards: state.creditCards,
+        transactions: state.transactions,
+        installments: state.installments,
+        targetMonth,
+        scope: cockpit.effectiveScope,
+        household: state.household,
+        creditCardId: card.id,
+      });
+      const amountCents =
+        option.id === 'off'
+          ? 0
+          : option.id === 'spot_only'
+            ? cardTrip.spotCreditCents
+            : cardTrip.totalInvoiceCents;
+
+      upsertInvoiceReserveEntry({
+        creditCardId: card.id,
+        monthKey: targetMonth,
+        mode: option.engineMode,
+        reservedAmountCents: amountCents,
+        updatedAtDateLocal: referenceDate,
+      });
+    }
+    if (option.id === 'off' && state.invoiceReserves?.[`all:${targetMonth}`]) {
+      upsertInvoiceReserveEntry({
+        creditCardId: 'all',
+        monthKey: targetMonth,
+        mode: 'off',
+        reservedAmountCents: 0,
+        updatedAtDateLocal: referenceDate,
+      });
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -140,6 +244,7 @@ export const CreditScreen: React.FC = () => {
                 selectedCardId={selectedCreditCardId}
                 onSelectCard={setSelectedCreditCardId}
                 tripartiteSummary={credit.tripartiteSummary}
+                savedForInvoiceCents={invoiceReserveModel.effectiveSavedCents}
               />
             </div>
 
@@ -154,6 +259,21 @@ export const CreditScreen: React.FC = () => {
               />
             </div>
           </div>
+
+          {/* Guardado para fatura (Protocolo 19) */}
+          <InvoiceReserveVaultCard
+            model={invoiceReserveModel}
+            onSelectReserveOption={handleSelectReserveOption}
+            onAdjustCardReserve={(creditCardId, mode, amountCents) =>
+              upsertInvoiceReserveEntry({
+                creditCardId,
+                monthKey: targetMonth,
+                mode,
+                reservedAmountCents: amountCents,
+                updatedAtDateLocal: referenceDate,
+              })
+            }
+          />
 
           {/* Score Inteligente + Carnês Ativos com Antecipação */}
           <CreditHealthAndInstallments

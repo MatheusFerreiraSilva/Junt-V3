@@ -14,6 +14,8 @@ import {
   useFinanceData,
   useFinanceUI,
 } from '../../context/FinanceContext';
+import { buildPlannedExpenseMonthSummary } from '../../domain/spendingTruthEngine';
+import { buildPlannedExpenseRowModels } from '../../domain/spendingTruthViewHelpers';
 import { useDopamineStage } from '../dopamine/DopamineStageProvider';
 import type {
   RecurringFrequency,
@@ -24,6 +26,7 @@ import type {
 import { formatBRL, parseBRLInput, sanitizeNumber } from '../../utils/currency';
 import { BentoCard } from '../shared/BentoCard';
 import { StatPill } from '../shared/StatPill';
+import { PlannedExpenseQuickRow } from './PlannedExpenseQuickRow';
 
 const FREQUENCY_LABEL: Record<RecurringFrequency, string> = {
   monthly: 'Mensal',
@@ -39,12 +42,14 @@ const KIND_LABEL: Record<RecurringRuleKind, string> = {
 
 export const RecurringRulesManagerPanel: React.FC = () => {
   const { state, snapshot } = useFinanceData();
-  const { targetMonth } = useFinanceUI();
+  const { targetMonth, referenceDate } = useFinanceUI();
   const {
     upsertRecurringRule,
     deleteRecurringRule,
     materializeRecurringOccurrence,
     toggleFixedBillStatus,
+    upsertPlannedExpenseStatus,
+    skipPlannedExpenseMonth,
   } = useFinanceActions();
   const { emitEvent } = useDopamineStage();
 
@@ -88,6 +93,36 @@ export const RecurringRulesManagerPanel: React.FC = () => {
     }
     return map;
   }, [recurrences.occurrences]);
+
+  const plannedExpenseDisplay = useMemo(() => {
+    const categoryNamesById: Record<string, string> = {};
+    for (const cat of state.categories) {
+      categoryNamesById[cat.id] = cat.name;
+    }
+    const summary = buildPlannedExpenseMonthSummary({
+      recurringRules: state.recurringRules ?? [],
+      fixedBills: state.fixedBills,
+      transactions: state.transactions,
+      confirmations: state.plannedExpenseConfirmations,
+      targetMonth,
+      scope: cockpit.effectiveScope,
+      household: state.household,
+    });
+    return buildPlannedExpenseRowModels({
+      summary,
+      categoryNamesById,
+      isSolo: state.household.profileMode === 'individual_solo',
+    });
+  }, [
+    cockpit.effectiveScope,
+    state.categories,
+    state.fixedBills,
+    state.household,
+    state.plannedExpenseConfirmations,
+    state.recurringRules,
+    state.transactions,
+    targetMonth,
+  ]);
 
   const handleCreateRule = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,6 +228,72 @@ export const RecurringRulesManagerPanel: React.FC = () => {
             tone={recurrences.anomalies.length > 0 ? 'coral' : 'neutral'}
           />
         </div>
+      </BentoCard>
+
+      {/* Gasto Programado do Mês (Valor Previsto vs. Valor Real Confirmado) */}
+      <BentoCard
+        title="Gasto programado do mês"
+        subtitle={plannedExpenseDisplay.helperNote}
+        rightAction={
+          <span
+            data-testid="planned-expenses-progress-label"
+            className="text-xs font-bold text-[var(--text-secondary)] tabular-nums whitespace-nowrap"
+          >
+            {plannedExpenseDisplay.progressSummaryText}
+          </span>
+        }
+      >
+        {plannedExpenseDisplay.state === 'empty' ? (
+          <div
+            data-testid="planned-expenses-empty"
+            className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]/60 p-5 text-center space-y-1"
+          >
+            <p className="text-sm font-bold text-[var(--text-primary)]">
+              {plannedExpenseDisplay.emptyTitle}
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {plannedExpenseDisplay.emptyDescription}
+            </p>
+          </div>
+        ) : (
+          <ul
+            data-testid="planned-expenses-list"
+            className="space-y-2.5"
+          >
+            {plannedExpenseDisplay.rows.map((row) => (
+              <PlannedExpenseQuickRow
+                key={row.key}
+                row={row}
+                onConfirmRealValue={(item, confirmedCents) =>
+                  upsertPlannedExpenseStatus({
+                    ruleId: item.ruleId,
+                    monthKey: targetMonth,
+                    status: 'confirmed',
+                    estimatedAmountCents: item.estimatedAmountCents,
+                    confirmedAmountCents: confirmedCents,
+                    linkedTransactionId: item.linkedTransactionId,
+                    confirmedAtDateLocal: referenceDate,
+                  })
+                }
+                onSkipMonth={(item) =>
+                  skipPlannedExpenseMonth({
+                    ruleId: item.ruleId,
+                    monthKey: targetMonth,
+                    estimatedAmountCents: item.estimatedAmountCents,
+                  })
+                }
+                onUndoSkip={(item) =>
+                  upsertPlannedExpenseStatus({
+                    ruleId: item.ruleId,
+                    monthKey: targetMonth,
+                    status: 'estimated',
+                    estimatedAmountCents: item.estimatedAmountCents,
+                  })
+                }
+              />
+            ))}
+          </ul>
+        )}
       </BentoCard>
 
       {/* Formulário de Nova Regra Recorrente */}

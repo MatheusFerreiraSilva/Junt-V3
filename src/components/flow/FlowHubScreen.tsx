@@ -12,11 +12,14 @@ import {
 } from 'lucide-react';
 import { useFinanceData, useFinanceUI } from '../../context/FinanceContext';
 import { countBudgetOverruns } from '../../domain/flowLedgerHelpers';
+import { buildRealSpendingAndSixMonthAverage } from '../../domain/spendingTruthEngine';
+import { buildRoutineAverageDisplayModel } from '../../domain/spendingTruthViewHelpers';
 import { AccountReconciliationPanel } from './AccountReconciliationPanel';
 import { CashflowCalendarForecast } from './CashflowCalendarForecast';
 import { CategoryBudgetsPanel } from './CategoryBudgetsPanel';
 import { ElasticityRolloverPanel } from './ElasticityRolloverPanel';
 import { RecurringRulesManagerPanel } from './RecurringRulesManagerPanel';
+import { RoutineAverageSixMonthsCard } from './RoutineAverageSixMonthsCard';
 import { UnifiedLedgerList } from './UnifiedLedgerList';
 
 export type FlowSubTab = 'ledger' | 'budgets' | 'calendar' | 'recurrences';
@@ -35,6 +38,7 @@ export const FlowHubScreen: React.FC<FlowHubScreenProps> = ({
 }) => {
   const { state, snapshot } = useFinanceData();
   const {
+    targetMonth,
     setImportOpen,
     openOmni,
     reconcilingAccountId,
@@ -62,6 +66,31 @@ export const FlowHubScreen: React.FC<FlowHubScreenProps> = ({
   const hasCashValley = flowHub.calendarCashflow.hasCashValley;
   const learnedRulesCount =
     state.household.settings.learnedMerchantCategories?.length ?? 0;
+
+  const routineAverageModel = useMemo(() => {
+    const categoryNamesById: Record<string, string> = {};
+    for (const cat of state.categories) {
+      categoryNamesById[cat.id] = cat.name;
+    }
+    const report = buildRealSpendingAndSixMonthAverage({
+      transactions: state.transactions,
+      referenceMonthKey: targetMonth,
+      scope: cockpit.effectiveScope,
+      household: state.household,
+      categoryIds: state.categories.map((c) => c.id),
+      categoryNamesById,
+    });
+    return buildRoutineAverageDisplayModel({
+      report,
+      isSolo: state.household.profileMode === 'individual_solo',
+    });
+  }, [
+    cockpit.effectiveScope,
+    state.categories,
+    state.household,
+    state.transactions,
+    targetMonth,
+  ]);
 
   // Garante aba válida no modo 'ledger'
   const effectiveLedgerTab: 'ledger' | 'recurrences' | 'calendar' =
@@ -149,7 +178,12 @@ export const FlowHubScreen: React.FC<FlowHubScreenProps> = ({
           </nav>
         </div>
 
-        {budgetPill === 'categories' && <CategoryBudgetsPanel />}
+        {budgetPill === 'categories' && (
+          <CategoryBudgetsPanel
+            routineAverageModel={routineAverageModel}
+            onQuickAddExpense={() => openOmni('expense')}
+          />
+        )}
         {budgetPill === 'elasticity' && <ElasticityRolloverPanel />}
         {budgetPill === 'reconcile' && <AccountReconciliationPanel />}
       </div>
@@ -274,7 +308,15 @@ export const FlowHubScreen: React.FC<FlowHubScreenProps> = ({
         </div>
       </div>
 
-      {effectiveLedgerTab === 'ledger' && <UnifiedLedgerList />}
+      {effectiveLedgerTab === 'ledger' && (
+        <div className="space-y-5">
+          <UnifiedLedgerList />
+          <RoutineAverageSixMonthsCard
+            model={routineAverageModel}
+            onQuickAddExpense={() => openOmni('expense')}
+          />
+        </div>
+      )}
       {effectiveLedgerTab === 'recurrences' && <RecurringRulesManagerPanel />}
       {effectiveLedgerTab === 'calendar' && <CashflowCalendarForecast />}
     </div>
